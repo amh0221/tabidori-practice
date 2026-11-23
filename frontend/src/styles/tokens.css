@@ -21,6 +21,16 @@
   --color-border: #d9e0ec;
   --color-surface: #ffffff;
 
+  /* 시작 연출 — 종이 일정표·종이새 (UIUX 설계노트 2부 6-25절) */
+  --color-night: #1b3059; /* 지도가 뜨기 전·키가 없을 때 바탕 */
+  --color-paper: #f6f1e6;
+  --color-paper-shade: #eae2d0;
+  --color-paper-line: #ddd3bf;
+  --color-paper-sub: #7a7461;
+  --font-hand: 'Nanum Pen Script', cursive;
+  --shadow-paper: 0 24px 36px rgb(5 12 28 / 0.5);
+  --color-surface-glass: rgb(255 255 255 / 0.9); /* 지도 위 작은 버튼 */
+
   --radius-card: 12px;
   --radius-control: 8px;
   --space-1: 4px;
@@ -33,6 +43,10 @@
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* 시작 연출 단계 시각은 features/intro/timeline.ts 가 정한다. 여기는 각 움직임의 길이 */
+  --duration-intro-step: 400ms;
+  --duration-intro-quick: 180ms;
+  --ease-dive: cubic-bezier(0.6, 0, 0.9, 0.6);
 
   font-family:
     system-ui,
@@ -47,6 +61,8 @@
   :root {
     --duration-fast: 0ms;
     --duration-base: 0ms;
+    --duration-intro-step: 0ms;
+    --duration-intro-quick: 0ms;
   }
 }
 

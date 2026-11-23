@@ -1,0 +1,223 @@
+// 시작 연출: 종이 일정표 → 접기 → 1인칭으로 던지기 → 새 등 뒤 시점으로 비행 → 급강하 → 착지
+// 설계: notes/map.md · UIUX 설계노트 2부 6-24~6-27절. 스파이크 — 핀·대화·2D 대체·경로 투어는 다음 이슈
+import { AnimatePresence, motion } from 'motion/react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import {
+  DailyLimitError,
+  hasMapsKey,
+  mountMap3D,
+  onAuthFailure,
+  type Camera,
+  type Map3D,
+} from '../../map/maps3d'
+import type { BirdMode } from './BirdOverlay'
+import Hand from './Hand'
+import PaperSheet from './PaperSheet'
+import { EXAMPLE_LINE, fillFromExample, type Itinerary } from './oneLine'
+import { FILL_MS, LAUNCH_TIMELINE, reached, reachedClasses, type Phase } from './timeline'
+import './intro.css'
+
+// three.js 는 크므로(약 0.5MB) 종이새가 필요해질 때 따로 불러온다
+const BirdOverlay = lazy(() => import('./BirdOverlay'))
+
+// 카메라 위치 (교토 시조 가와라마치 부근)
+const JAPAN: Camera = { lat: 36.2, lng: 137.6, range: 2_400_000, tilt: 0, heading: 0 }
+const KYOTO_HIGH: Camera = { lat: 35.0035, lng: 135.768, range: 9000, tilt: 62, heading: 10 }
+const KYOTO_LOW: Camera = { lat: 35.0035, lng: 135.768, range: 1500, tilt: 55, heading: 10 }
+
+const EMPTY: Itinerary = { where: '', when: '', modes: [], wish: '' }
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+function birdMode(phase: Phase): BirdMode {
+  if (phase === 'fly') return 'fly'
+  if (phase === 'dive') return 'dive'
+  if (phase === 'land' || phase === 'done') return 'land'
+  return 'hidden'
+}
+
+export default function IntroScreen() {
+  const [phase, setPhase] = useState<Phase>('write')
+  const [line, setLine] = useState('')
+  const [trip, setTrip] = useState<Itinerary>(EMPTY)
+  const [mapState, setMapState] = useState<'nokey' | 'loading' | 'ready' | 'error' | 'limit'>(
+    hasMapsKey() ? 'loading' : 'nokey',
+  )
+  const mapHost = useRef<HTMLDivElement>(null)
+  const map = useRef<Map3D | null>(null)
+  const timers = useRef<number[]>([])
+  const phaseRef = useRef<Phase>(phase)
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
+
+  // 지도는 페이지당 한 번만 만든다 (로드 1회 = 과금 1건). 다시 붙을 땐 같은 요소를 재사용 — map/maps3d.ts
+  useEffect(() => {
+    if (!hasMapsKey() || !mapHost.current) return
+    let alive = true
+    const stopListening = onAuthFailure(() => alive && setMapState('error'))
+    mountMap3D(mapHost.current, JAPAN)
+      .then((m) => {
+        if (!alive) return m.detach()
+        map.current = m
+        // 지도가 늦게 떠서 연출이 이미 지나갔으면 도착 위치로 맞춘다
+        if (reached(phaseRef.current, 'fly')) m.jump(KYOTO_LOW)
+        // 인증 실패가 먼저 왔으면 그대로 둔다
+        setMapState((s) => (s === 'error' ? s : 'ready'))
+      })
+      .catch((e: unknown) => alive && setMapState(e instanceof DailyLimitError ? 'limit' : 'error'))
+    return () => {
+      alive = false
+      stopListening()
+      map.current?.detach()
+      map.current = null
+    }
+  }, [])
+
+  const clearTimers = () => {
+    timers.current.forEach((t) => window.clearTimeout(t))
+    timers.current = []
+  }
+  useEffect(() => clearTimers, [])
+
+  // 단계가 바뀔 때 지도 카메라를 움직인다
+  useEffect(() => {
+    const m = map.current
+    if (!m) return
+    if (phase === 'fly') m.flyTo(KYOTO_HIGH, 1200)
+    if (phase === 'dive') {
+      m.flyTo(KYOTO_LOW, 700)
+      m.setFov(m.baseFov + 20) // 급강하 속도감
+    }
+    if (phase === 'land') m.setFov(m.baseFov)
+  }, [phase])
+
+  const finish = useCallback(() => {
+    clearTimers()
+    map.current?.setFov(map.current.baseFov)
+    map.current?.jump(KYOTO_LOW)
+    setPhase('done')
+  }, [])
+
+  const fill = () => {
+    if (!line) setLine(EXAMPLE_LINE)
+    setTrip(fillFromExample(new Date()))
+    setPhase('filled')
+  }
+
+  const launch = () => {
+    if (reached(phase, 'fold')) return
+    clearTimers()
+    // 한 줄만 쓰고 바로 Enter 를 친 경우: 먼저 받아 적고, 다 적히면 접는다
+    const delay = phase === 'write' && !prefersReducedMotion() ? FILL_MS : 0
+    if (phase === 'write') fill()
+    if (prefersReducedMotion()) return finish()
+    for (const [p, at] of LAUNCH_TIMELINE) {
+      timers.current.push(window.setTimeout(() => setPhase(p), delay + at))
+    }
+  }
+
+  const restart = () => {
+    clearTimers()
+    map.current?.jump(JAPAN)
+    setPhase('write')
+  }
+
+  const playing = reached(phase, 'fold') && phase !== 'done'
+
+  return (
+    <div className={`intro ${reachedClasses(phase)}`}>
+      {/* 실패하면 구글 오류 창째 숨기고 우리 안내만 남긴다. 안 숨기면 종이새가 오류 창을 가린다 */}
+      <div className="map-host" ref={mapHost} hidden={mapState === 'error'} />
+      <div className="dim" />
+      <div className="wind" aria-hidden="true">
+        {Array.from({ length: 14 }, (_, i) => (
+          <span
+            key={i}
+            style={{
+              ['--a' as string]: `${(360 / 14) * i}deg`,
+              ['--d' as string]: `${(i % 5) * 0.07}s`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="clouds" aria-hidden="true">
+        <span className="c1" />
+        <span className="c2" />
+        <span className="c3" />
+      </div>
+      <div className="ripple" aria-hidden="true" />
+
+      <PaperSheet
+        line={line}
+        onLineChange={setLine}
+        value={trip}
+        onChange={setTrip}
+        filled={reached(phase, 'filled')}
+        onFill={fill}
+        onLaunch={launch}
+        locked={playing || phase === 'done'}
+      />
+      <Hand />
+      {reached(phase, 'fold') && (
+        <Suspense fallback={null}>
+          <BirdOverlay mode={birdMode(phase)} still={prefersReducedMotion()} />
+        </Suspense>
+      )}
+
+      <AnimatePresence>
+        {playing && (
+          <motion.button
+            key="skip"
+            type="button"
+            className="btn skip"
+            onClick={finish}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            건너뛰기
+          </motion.button>
+        )}
+        {phase === 'done' && (
+          <motion.div
+            key="dock"
+            className="dock"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+          >
+            <p>
+              {trip.where.split('·')[0]?.trim() || '교토'}에 내려앉았어요.{' '}
+              {trip.when && `${trip.when}, `}다음 단계에서 핀과 대화가 이어져요.
+            </p>
+            <button type="button" className="btn ghost" onClick={restart}>
+              처음부터
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* 맨 뒤에 둬서 종이새 캔버스보다 위에 그린다 */}
+      {mapState !== 'ready' && (
+        <div className="map-fallback">
+          {mapState === 'nokey' && (
+            <p>구글 지도 키가 없어 지도 없이 재생해요 (.env 의 VITE_GOOGLE_MAPS_BROWSER_KEY)</p>
+          )}
+          {mapState === 'error' && (
+            <p>
+              지도를 불러오지 못해 지도 없이 재생해요. 브라우저 콘솔의 Google Maps 오류를 확인하세요
+            </p>
+          )}
+          {mapState === 'limit' && (
+            <p>오늘 3D 지도 로드 한도에 닿아 지도 없이 재생해요 (map/maps3d.ts DAILY_LIMIT)</p>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
