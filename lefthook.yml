@@ -22,6 +22,9 @@ pre-commit:
     frontend-lint:
       root: "frontend/"
       glob: "*.{ts,tsx}"
+      # .oxlintrc.json 이 무시하는 생성 파일만 커밋하면 oxlint 가 "No files found" 로 실패한다 — 넘기기 전에 뺀다
+      exclude:
+        - "frontend/src/api/generated/**"
       run: npx oxlint {staged_files}
 
 commit-msg:
