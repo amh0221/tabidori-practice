@@ -13,7 +13,15 @@ import {
 import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
-import { EXAMPLE_LINE, fillFromExample, type Itinerary } from './oneLine'
+import { api } from '../../api/client'
+import {
+  EMPTY_ITINERARY,
+  EXAMPLE_LINE,
+  fromReading,
+  hasAnyField,
+  type FieldNotes,
+  type Itinerary,
+} from './oneLine'
 import { FILL_MS, LAUNCH_TIMELINE, reached, reachedClasses, type Phase } from './timeline'
 import './intro.css'
 
@@ -24,8 +32,6 @@ const BirdOverlay = lazy(() => import('./BirdOverlay'))
 const JAPAN: Camera = { lat: 36.2, lng: 137.6, range: 2_400_000, tilt: 0, heading: 0 }
 const KYOTO_HIGH: Camera = { lat: 35.0035, lng: 135.768, range: 9000, tilt: 62, heading: 10 }
 const KYOTO_LOW: Camera = { lat: 35.0035, lng: 135.768, range: 1500, tilt: 55, heading: 10 }
-
-const EMPTY: Itinerary = { where: '', when: '', modes: [], wish: '' }
 
 function prefersReducedMotion(): boolean {
   return (
@@ -44,7 +50,17 @@ function birdMode(phase: Phase): BirdMode {
 export default function IntroScreen() {
   const [phase, setPhase] = useState<Phase>('write')
   const [line, setLine] = useState('')
-  const [trip, setTrip] = useState<Itinerary>(EMPTY)
+  const [trip, setTrip] = useState<Itinerary>(EMPTY_ITINERARY)
+  const [notes, setNotes] = useState<FieldNotes>({})
+  // 받아 적기 상태. error 면 "칸에 직접 써 주세요"
+  const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
   const [mapState, setMapState] = useState<'nokey' | 'loading' | 'ready' | 'error' | 'limit'>(
     hasMapsKey() ? 'loading' : 'nokey',
   )
@@ -104,27 +120,49 @@ export default function IntroScreen() {
     setPhase('done')
   }, [])
 
-  const fill = () => {
-    if (!line) setLine(EXAMPLE_LINE)
-    setTrip(fillFromExample(new Date()))
-    setPhase('filled')
+  /** 한 줄을 Claude에게 보내 칸을 채운다. 비어 있으면 예시 문장으로. 성공하면 true */
+  const fill = async (): Promise<boolean> => {
+    if (reading === 'busy') return false
+    const text = line.trim() || EXAMPLE_LINE
+    if (!line.trim()) setLine(EXAMPLE_LINE)
+    setReading('busy')
+    try {
+      const res = fromReading(await api.readLine(text))
+      if (!alive.current) return false
+      setTrip(res.trip)
+      setNotes(res.notes)
+      setReading('idle')
+      setPhase('filled')
+      return true
+    } catch {
+      if (alive.current) setReading('error')
+      return false
+    }
   }
 
-  const launch = () => {
-    if (reached(phase, 'fold')) return
-    clearTimers()
-    // 한 줄만 쓰고 바로 Enter 를 친 경우: 먼저 받아 적고, 다 적히면 접는다
-    const delay = phase === 'write' && !prefersReducedMotion() ? FILL_MS : 0
-    if (phase === 'write') fill()
+  const startTimeline = (delay: number) => {
     if (prefersReducedMotion()) return finish()
     for (const [p, at] of LAUNCH_TIMELINE) {
       timers.current.push(window.setTimeout(() => setPhase(p), delay + at))
     }
   }
 
+  const launch = async () => {
+    if (reached(phase, 'fold') || reading === 'busy') return
+    clearTimers()
+    // 한 줄만 쓰고 바로 Enter: 먼저 받아 적고, 손글씨가 다 적힌 뒤(FILL_MS) 접는다.
+    // 칸에 직접 써 둔 게 있으면 그대로 날린다 — 예시로 덮어쓰지 않는다
+    if (phase === 'write' && !hasAnyField(trip)) {
+      if (!(await fill()) || !alive.current) return
+      return startTimeline(prefersReducedMotion() ? 0 : FILL_MS)
+    }
+    startTimeline(0)
+  }
+
   const restart = () => {
     clearTimers()
     map.current?.jump(JAPAN)
+    setReading('idle')
     setPhase('write')
   }
 
@@ -158,9 +196,11 @@ export default function IntroScreen() {
         onLineChange={setLine}
         value={trip}
         onChange={setTrip}
+        notes={notes}
         filled={reached(phase, 'filled')}
-        onFill={fill}
-        onLaunch={launch}
+        reading={reading}
+        onFill={() => void fill()}
+        onLaunch={() => void launch()}
         locked={playing || phase === 'done'}
       />
       <Hand />

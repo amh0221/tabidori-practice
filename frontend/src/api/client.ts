@@ -2,16 +2,29 @@
 // 응답 타입은 src/api/generated/schema.ts (OpenAPI 자동 생성)에서 가져온다
 import type { components } from './generated/schema'
 
-export type HealthResponse = components['schemas']['HealthResponse']
+type Schemas = components['schemas']
+export type HealthResponse = Schemas['HealthResponse']
+export type ReadLineResponse = Schemas['ReadLineResponse']
+export type FieldNote = Schemas['FieldNote']
+export type TravelMode = ReadLineResponse['modes'][number]
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`)
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BASE}${path}`, init)
   if (!res.ok) throw new Error(`${path} → ${res.status}`)
   return (await res.json()) as T
 }
 
+const postJson = <T>(path: string, body: unknown) =>
+  request<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
 export const api = {
-  health: () => getJson<HealthResponse>('/api/health'),
+  health: () => request<HealthResponse>('/api/health'),
+  /** 한 줄 → 일정표 칸. Claude가 읽고 서버가 날짜·지역·이동수단을 검사한다 */
+  readLine: (line: string) => postJson<ReadLineResponse>('/api/intake/read-line', { line }),
 }

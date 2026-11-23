@@ -175,6 +175,14 @@
   font-weight: 600;
   color: var(--color-text-sub);
 }
+/* 서버가 칸을 비운 이유 — 질문과 같은 줄에 둬서 종이 높이가 변하지 않게 */
+.field-note {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  font-style: normal;
+  color: var(--color-paper-sub);
+}
 /* 어드바이저가 받아 적는 손글씨 — 왼쪽부터 드러남 */
 .reveal {
   clip-path: inset(0 0 0 0);
