@@ -49,13 +49,52 @@ describe('시작 연출 흐름', () => {
     readLine.mockResolvedValue({
       ...KYOTO,
       area: null,
-      notes: [{ field: 'area', message: "'삿포로'은 아직 준비 중이에요" }],
+      notes: [{ field: 'area', message: "'삿포로'는 아직 준비 중이에요" }],
     })
     render(<IntroScreen />)
     fireEvent.click(screen.getByRole('button', { name: '적어 줘' }))
     await advance(0)
     expect(screen.getByLabelText(/어디로 떠나요/)).toHaveProperty('value', '')
     expect(screen.getByText(/삿포로.*준비 중/)).toBeTruthy()
+  })
+
+  it('Enter 했는데 비운 칸이 있으면 멈춘다 — 고치고 다시 날리면 그 지역에 내려앉는다', async () => {
+    readLine.mockResolvedValue({
+      ...KYOTO,
+      area: null,
+      notes: [{ field: 'area', message: "'삿포로'는 아직 준비 중이에요" }],
+    })
+    render(<IntroScreen />)
+    fireEvent.change(lineInput(), { target: { value: '삿포로 내일' } })
+    submit()
+    await advance(FILL_MS + LAUNCH_TOTAL_MS)
+    expect(screen.queryByText(/내려앉았어요/)).toBeNull()
+    expect(lineInput()).toHaveProperty('disabled', false)
+
+    // 칸을 고치면 그 칸의 이유는 사라진다
+    fireEvent.change(screen.getByLabelText(/어디로 떠나요/), { target: { value: '오사카' } })
+    expect(screen.queryByText(/준비 중/)).toBeNull()
+
+    submit()
+    await advance(LAUNCH_TOTAL_MS)
+    expect(readLine).toHaveBeenCalledTimes(1)
+    expect(screen.getByText(/오사카에 내려앉았어요/)).toBeTruthy()
+  })
+
+  it('서버가 오사카로 읽으면 오사카에 내려앉는다', async () => {
+    readLine.mockResolvedValue({ ...KYOTO, area: '오사카' })
+    render(<IntroScreen />)
+    submit()
+    await advance(FILL_MS + LAUNCH_TOTAL_MS)
+    expect(screen.getByText(/오사카에 내려앉았어요/)).toBeTruthy()
+  })
+
+  it('목록에 없는 지역을 직접 쓰면 기본 지역(교토)에 내려앉는다', async () => {
+    render(<IntroScreen />)
+    fireEvent.change(screen.getByLabelText(/어디로 떠나요/), { target: { value: '도쿄' } })
+    submit()
+    await advance(LAUNCH_TOTAL_MS)
+    expect(screen.getByText(/교토에 내려앉았어요/)).toBeTruthy()
   })
 
   it('받아 적기가 실패하면 날리지 않고 직접 쓰라고 안내한다', async () => {

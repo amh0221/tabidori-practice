@@ -59,6 +59,19 @@ export function fromReading(
 }
 
 /** 칸에 이미 뭔가 써 있으면 Enter로 날릴 때 받아 적기를 건너뛴다 (직접 쓴 것을 덮어쓰지 않게) */
+/** 사용자가 고친 칸의 메모는 지운다 — 고친 뒤에도 '준비 중'이 남아 있으면 틀린 안내가 된다 */
+export function dropEditedNotes(
+  notes: FieldNotes,
+  before: Itinerary,
+  after: Itinerary,
+): FieldNotes {
+  const next = { ...notes }
+  if (before.where !== after.where) delete next.area
+  if (before.when !== after.when) delete next.date
+  if (before.modes.join() !== after.modes.join()) delete next.modes
+  return next
+}
+
 export function hasAnyField(t: Itinerary): boolean {
   return Boolean(t.where || t.when || t.wish || t.modes.length)
 }

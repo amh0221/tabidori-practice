@@ -13,8 +13,10 @@ import {
 import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
+import { landingArea, landingCamera } from './areas'
 import { api } from '../../api/client'
 import {
+  dropEditedNotes,
   EMPTY_ITINERARY,
   EXAMPLE_LINE,
   fromReading,
@@ -28,10 +30,8 @@ import './intro.css'
 // three.js 는 크므로(약 0.5MB) 종이새가 필요해질 때 따로 불러온다
 const BirdOverlay = lazy(() => import('./BirdOverlay'))
 
-// 카메라 위치 (교토 시조 가와라마치 부근)
+// 출발 카메라. 착지 카메라는 지역마다 — areas.ts
 const JAPAN: Camera = { lat: 36.2, lng: 137.6, range: 2_400_000, tilt: 0, heading: 0 }
-const KYOTO_HIGH: Camera = { lat: 35.0035, lng: 135.768, range: 9000, tilt: 62, heading: 10 }
-const KYOTO_LOW: Camera = { lat: 35.0035, lng: 135.768, range: 1500, tilt: 55, heading: 10 }
 
 function prefersReducedMotion(): boolean {
   return (
@@ -71,6 +71,12 @@ export default function IntroScreen() {
   useEffect(() => {
     phaseRef.current = phase
   }, [phase])
+  const area = landingArea(trip.where)
+  // 지도 콜백 · 타이머가 읽는다. 카메라 effect 보다 먼저 선언해야 같은 렌더의 값을 본다
+  const landingRef = useRef(landingCamera(area))
+  useEffect(() => {
+    landingRef.current = landingCamera(area)
+  }, [area])
 
   // 지도는 페이지당 한 번만 만든다 (로드 1회 = 과금 1건). 다시 붙을 땐 같은 요소를 재사용 — map/maps3d.ts
   useEffect(() => {
@@ -82,7 +88,7 @@ export default function IntroScreen() {
         if (!alive) return m.detach()
         map.current = m
         // 지도가 늦게 떠서 연출이 이미 지나갔으면 도착 위치로 맞춘다
-        if (reached(phaseRef.current, 'fly')) m.jump(KYOTO_LOW)
+        if (reached(phaseRef.current, 'fly')) m.jump(landingRef.current.low)
         // 인증 실패가 먼저 왔으면 그대로 둔다
         setMapState((s) => (s === 'error' ? s : 'ready'))
       })
@@ -105,9 +111,9 @@ export default function IntroScreen() {
   useEffect(() => {
     const m = map.current
     if (!m) return
-    if (phase === 'fly') m.flyTo(KYOTO_HIGH, 1200)
+    if (phase === 'fly') m.flyTo(landingRef.current.high, 1200)
     if (phase === 'dive') {
-      m.flyTo(KYOTO_LOW, 700)
+      m.flyTo(landingRef.current.low, 700)
       m.setFov(m.baseFov + 20) // 급강하 속도감
     }
     if (phase === 'land') m.setFov(m.baseFov)
@@ -116,27 +122,27 @@ export default function IntroScreen() {
   const finish = useCallback(() => {
     clearTimers()
     map.current?.setFov(map.current.baseFov)
-    map.current?.jump(KYOTO_LOW)
+    map.current?.jump(landingRef.current.low)
     setPhase('done')
   }, [])
 
-  /** 한 줄을 Claude에게 보내 칸을 채운다. 비어 있으면 예시 문장으로. 성공하면 true */
-  const fill = async (): Promise<boolean> => {
-    if (reading === 'busy') return false
+  /** 한 줄을 Claude에게 보내 칸을 채운다. 비어 있으면 예시 문장으로. 실패하면 null */
+  const fill = async (): Promise<FieldNotes | null> => {
+    if (reading === 'busy') return null
     const text = line.trim() || EXAMPLE_LINE
     if (!line.trim()) setLine(EXAMPLE_LINE)
     setReading('busy')
     try {
       const res = fromReading(await api.readLine(text))
-      if (!alive.current) return false
+      if (!alive.current) return null
       setTrip(res.trip)
       setNotes(res.notes)
       setReading('idle')
       setPhase('filled')
-      return true
+      return res.notes
     } catch {
       if (alive.current) setReading('error')
-      return false
+      return null
     }
   }
 
@@ -153,7 +159,10 @@ export default function IntroScreen() {
     // 한 줄만 쓰고 바로 Enter: 먼저 받아 적고, 손글씨가 다 적힌 뒤(FILL_MS) 접는다.
     // 칸에 직접 써 둔 게 있으면 그대로 날린다 — 예시로 덮어쓰지 않는다
     if (phase === 'write' && !hasAnyField(trip)) {
-      if (!(await fill()) || !alive.current) return
+      const got = await fill()
+      if (!got || !alive.current) return
+      // 비운 칸이 있으면 이유를 읽고 고칠 수 있게 멈춘다. 다시 [접어서 날리기]로 출발
+      if (Object.keys(got).length > 0) return
       return startTimeline(prefersReducedMotion() ? 0 : FILL_MS)
     }
     startTimeline(0)
@@ -195,7 +204,10 @@ export default function IntroScreen() {
         line={line}
         onLineChange={setLine}
         value={trip}
-        onChange={setTrip}
+        onChange={(next) => {
+          setNotes((n) => dropEditedNotes(n, trip, next))
+          setTrip(next)
+        }}
         notes={notes}
         filled={reached(phase, 'filled')}
         reading={reading}
@@ -233,8 +245,8 @@ export default function IntroScreen() {
             exit={{ opacity: 0 }}
           >
             <p>
-              {trip.where.split('·')[0]?.trim() || '교토'}에 내려앉았어요.{' '}
-              {trip.when && `${trip.when}, `}다음 단계에서 핀과 대화가 이어져요.
+              {area}에 내려앉았어요. {trip.when && `${trip.when}, `}다음 단계에서 핀과 대화가
+              이어져요.
             </p>
             <button type="button" className="btn ghost" onClick={restart}>
               처음부터
