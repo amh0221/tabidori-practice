@@ -74,7 +74,7 @@ def test_지난_날짜는_이미_지났다고_알린다():
         meaning(kind="weekday_of_week", weekday=0, week_offset=0, phrase="이번 주 월요일"),
         date(2026, 11, 25),
     )
-    assert "이미 지났어요" in why
+    assert why == "'이번 주 월요일'(11월 23일)은 이미 지났어요"
 
 
 # ── 칸 검사 ──
@@ -84,7 +84,7 @@ def test_목록_밖_지역은_비우고_준비중이라고_알린다():
     res = to_response(reading(area=None, area_phrase="삿포로"), today=MON, areas=AREAS)
     assert res.area is None
     assert res.notes[0].field == "area"
-    assert "삿포로" in res.notes[0].message and "오사카" in res.notes[0].message
+    assert res.notes[0].message == "'삿포로'는 아직 준비 중이에요. 지금은 오사카 · 교토만 돼요"
 
 
 def test_Claude가_목록에_없는_이름을_넣어도_서버가_거른다():
@@ -97,7 +97,8 @@ def test_이동수단은_버튼_순서로_한번씩_지원하지_않는_것은_�
         reading(modes=["car", "walk", "walk"], unsupported_modes=["자전거"]), today=MON, areas=AREAS
     )
     assert res.modes == ["walk", "car"]
-    assert res.notes[0].field == "modes" and "자전거" in res.notes[0].message
+    assert res.notes[0].field == "modes"
+    assert res.notes[0].message.startswith("자전거는 지원하지 않아요")
 
 
 def test_다_맞으면_메모가_없다():
@@ -157,10 +158,17 @@ def test_API는_한_줄을_칸으로_돌려준다(client):
     assert fake.calls == [("내일 오사카", MON, AREAS)]
 
 
-def test_Claude가_실패하면_502(client):
+def test_Claude가_실패하면_502_원인은_로그에만(client, caplog):
     app.dependency_overrides[get_reader] = lambda: FakeReader(error=LineReaderError("timeout"))
     res = client.post("/api/intake/read-line", json={"line": "교토"})
     assert res.status_code == 502
+    assert "timeout" not in res.text
+    assert "timeout" in caplog.text
+
+
+def test_Claude_클라이언트는_요청마다_새로_만들지_않는다(monkeypatch):
+    monkeypatch.setattr("app.domains.intake.router.settings.anthropic_api_key", "sk-test")
+    assert get_reader() is get_reader()
 
 
 def test_키가_없으면_503(client, monkeypatch):

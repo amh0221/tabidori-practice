@@ -6,6 +6,7 @@ Claude는 날짜를 계산하지 않는다 — 계산은 여기서 하고 테스
 
 from datetime import date, timedelta
 
+from app.core.korean import josa
 from app.domains.areas.service import list_area_names
 from app.domains.intake.clients import LineReader
 from tabidori_contracts.intake import (
@@ -32,7 +33,7 @@ def resolve_date(meaning: DateMeaning, today: date) -> tuple[date | None, str | 
         if meaning.weekday is None or not 0 <= meaning.weekday <= 6:
             return None, f"'{phrase}'의 요일을 알아듣지 못했어요"
         if meaning.week_offset is None or not 0 <= meaning.week_offset <= 8:
-            return None, f"'{phrase}'가 몇 주 뒤인지 알아듣지 못했어요"
+            return None, f"'{phrase}'{josa(phrase, '이', '가')} 몇 주 뒤인지 알아듣지 못했어요"
         monday = today - timedelta(days=today.weekday())  # 주는 월요일 시작
         target = monday + timedelta(weeks=meaning.week_offset, days=meaning.weekday)
 
@@ -50,17 +51,17 @@ def resolve_date(meaning: DateMeaning, today: date) -> tuple[date | None, str | 
                 else:
                     target = target.replace(year=today.year + 1)
         except ValueError:
-            return None, f"'{phrase}'는 없는 날짜예요"
+            return None, f"'{phrase}'{josa(phrase, '은', '는')} 없는 날짜예요"
 
     elif meaning.kind == "days_from_today":
         if meaning.days is None or not 0 <= meaning.days <= 365:
-            return None, f"'{phrase}'가 며칠 뒤인지 알아듣지 못했어요"
+            return None, f"'{phrase}'{josa(phrase, '이', '가')} 며칠 뒤인지 알아듣지 못했어요"
         target = today + timedelta(days=meaning.days)
 
     if target is None:
-        return None, f"'{phrase}'를 날짜로 바꾸지 못했어요"
+        return None, f"'{phrase}'{josa(phrase, '을', '를')} 날짜로 바꾸지 못했어요"
     if target < today:
-        return None, f"'{phrase}'({target.month}월 {target.day}일)는 이미 지났어요"
+        return None, f"'{phrase}'({target.month}월 {target.day}일)은 이미 지났어요"
     return target, None
 
 
@@ -73,7 +74,10 @@ def to_response(reading: LineReading, *, today: date, areas: list[str]) -> ReadL
         notes.append(
             FieldNote(
                 field="area",
-                message=f"'{said}'은 아직 준비 중이에요. 지금은 {' · '.join(areas)}만 돼요",
+                message=(
+                    f"'{said}'{josa(said, '은', '는')} 아직 준비 중이에요. "
+                    f"지금은 {' · '.join(areas)}만 돼요"
+                ),
             )
         )
 
@@ -91,7 +95,10 @@ def to_response(reading: LineReading, *, today: date, areas: list[str]) -> ReadL
         notes.append(
             FieldNote(
                 field="modes",
-                message=f"{said}는 지원하지 않아요. 도보 · 전철 · 렌터카 중에서 골라 주세요",
+                message=(
+                    f"{said}{josa(said, '은', '는')} 지원하지 않아요. "
+                    "도보 · 전철 · 렌터카 중에서 골라 주세요"
+                ),
             )
         )
 
