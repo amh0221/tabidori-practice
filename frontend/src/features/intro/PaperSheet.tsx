@@ -1,5 +1,5 @@
 // 종이 일정표(旅のしおり). 한 줄로 쓰면 어드바이저가 칸마다 손글씨로 받아 적고, 칸에 직접 써도 된다
-import type { Itinerary, Mode } from './oneLine'
+import type { FieldNotes, Itinerary, Mode } from './oneLine'
 import { EXAMPLE_LINE, MODE_LABEL } from './oneLine'
 
 interface Props {
@@ -7,7 +7,10 @@ interface Props {
   onLineChange(v: string): void
   value: Itinerary
   onChange(v: Itinerary): void
+  /** 서버가 칸을 비운 이유. 그 칸의 질문 옆에 작게 보인다 */
+  notes: FieldNotes
   filled: boolean
+  reading: 'idle' | 'busy' | 'error'
   onFill(): void
   onLaunch(): void
   locked: boolean
@@ -15,7 +18,16 @@ interface Props {
 
 const MODES: Mode[] = ['walk', 'transit', 'car']
 
+function Note({ id, text }: { id: string; text?: string }) {
+  return text ? (
+    <em id={id} className="field-note">
+      {text}
+    </em>
+  ) : null
+}
+
 export default function PaperSheet(p: Props) {
+  const busy = p.reading === 'busy'
   const set = (patch: Partial<Itinerary>) => p.onChange({ ...p.value, ...patch })
   const toggle = (m: Mode) =>
     set({
@@ -48,34 +60,42 @@ export default function PaperSheet(p: Props) {
               className="hand"
               value={p.line}
               placeholder={EXAMPLE_LINE}
-              disabled={p.locked}
+              disabled={p.locked || busy}
               onChange={(e) => p.onLineChange(e.target.value)}
             />
-            <button type="button" className="btn" onClick={p.onFill} disabled={p.locked}>
-              적어 줘
+            <button type="button" className="btn" onClick={p.onFill} disabled={p.locked || busy}>
+              {busy ? '받아 적는 중…' : '적어 줘'}
             </button>
           </div>
 
           <label className="q">
-            <span className="ql">어디로 떠나요?</span>
+            <span className="ql">
+              어디로 떠나요? <Note id="note-area" text={p.notes.area} />
+            </span>
             <input
               className="hand reveal r1"
+              aria-describedby={p.notes.area ? 'note-area' : undefined}
               value={p.value.where}
               disabled={p.locked}
               onChange={(e) => set({ where: e.target.value })}
             />
           </label>
           <label className="q">
-            <span className="ql">언제 떠나요?</span>
+            <span className="ql">
+              언제 떠나요? <Note id="note-date" text={p.notes.date} />
+            </span>
             <input
               className="hand reveal r2"
+              aria-describedby={p.notes.date ? 'note-date' : undefined}
               value={p.value.when}
               disabled={p.locked}
-              onChange={(e) => set({ when: e.target.value })}
+              onChange={(e) => set({ when: e.target.value, date: null })}
             />
           </label>
           <fieldset className="q">
-            <legend className="ql">무엇을 타고 다닐까요?</legend>
+            <legend className="ql">
+              무엇을 타고 다닐까요? <Note id="note-modes" text={p.notes.modes} />
+            </legend>
             <div className="modes">
               {MODES.map((m) => (
                 <button
@@ -103,12 +123,14 @@ export default function PaperSheet(p: Props) {
           </label>
 
           <div className="foot">
-            <span className="note">
-              {p.filled
-                ? '어드바이저가 받아 적었어요. 고칠 곳은 고쳐도 돼요.'
-                : '한 줄로 써도, 칸마다 써도 돼요.'}
+            <span className="note" role="status">
+              {p.reading === 'error'
+                ? '지금은 받아 적을 수 없어요. 칸에 직접 써 주세요.'
+                : p.filled
+                  ? '어드바이저가 받아 적었어요. 고칠 곳은 고쳐도 돼요.'
+                  : '한 줄로 써도, 칸마다 써도 돼요.'}
             </span>
-            <button type="submit" className="btn launch" disabled={p.locked}>
+            <button type="submit" className="btn launch" disabled={p.locked || busy}>
               접어서 날리기
             </button>
           </div>

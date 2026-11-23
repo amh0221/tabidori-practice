@@ -21,10 +21,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intake/read-line": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Line */
+        post: operations["read_line_api_intake_read_line_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * FieldNote
+         * @description 칸을 비운 이유. 화면이 그 칸 아래에 보여 준다.
+         */
+        FieldNote: {
+            /**
+             * Field
+             * @enum {string}
+             */
+            field: "area" | "date" | "modes";
+            /** Message */
+            message: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /** Service */
@@ -34,6 +69,37 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** ReadLineRequest */
+        ReadLineRequest: {
+            /** Line */
+            line: string;
+        };
+        /** ReadLineResponse */
+        ReadLineResponse: {
+            /** Area */
+            area: string | null;
+            /** Date */
+            date: string | null;
+            /** Modes */
+            modes: ("walk" | "transit" | "car")[];
+            /** Notes */
+            notes: components["schemas"]["FieldNote"][];
+            /** Wish */
+            wish: string | null;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -60,6 +126,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    read_line_api_intake_read_line_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadLineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadLineResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
