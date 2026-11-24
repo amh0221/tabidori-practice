@@ -5,9 +5,10 @@
 #   앱 DB   localhost:5432
 #
 # 코드는 저장소를 통째로 연결(/workspace)해서 저장하면 바로 반영된다.
-# 패키지(uv.lock · package-lock.json)가 바뀌면:  docker compose up --build  가 아니라
-#   docker compose run --rm backend uv sync --frozen --all-packages
-#   docker compose run --rm frontend npm ci
+# 패키지(uv.lock · package-lock.json)가 바뀌면 컨테이너를 다시 시작하면 된다(시작할 때 맞춘다).
+#   직접 맞추려면:  docker compose run --rm backend uv sync --frozen --all-packages
+#                   docker compose run --rm frontend npm ci
+# 프론트 패키지 추가는 컨테이너 안에서:  docker compose run --rm frontend npm install <이름>
 
 name: tabidori
 
@@ -70,7 +71,12 @@ services:
       WATCH_POLLING: "0"
     working_dir: /workspace/frontend
     # node_modules 는 컨테이너 전용 볼륨에 둔다 — Mac/Windows 쪽 node_modules 와 섞이지 않게
-    command: sh -c "[ -d node_modules/.bin ] || npm ci; npm run dev"
+    # 잠금 파일이 바뀌었을 때만 npm ci — 백엔드의 uv sync 처럼 시작할 때 맞춘다.
+    # 패키지가 추가돼도 팀원이 따로 할 일이 없다(평소에는 파일 비교 한 번)
+    command: >
+      sh -c "cmp -s package-lock.json node_modules/.lock-stamp ||
+             (npm ci && cp package-lock.json node_modules/.lock-stamp);
+             npm run dev"
     ports:
       - "5173:5173"
     volumes:
