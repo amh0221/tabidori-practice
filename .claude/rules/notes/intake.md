@@ -3,7 +3,6 @@ paths:
   - "backend/app/domains/intake/**"
   - "contracts/src/tabidori_contracts/intake.py"
   - "frontend/src/features/intro/oneLine.ts"
-  - "frontend/src/features/intro/areas.ts"
   - "backend/app/core/korean.py"
 ---
 
@@ -61,8 +60,7 @@ SDK가 Pydantic 제약을 description으로 옮기고 **응답을 받은 뒤 검
 | Enter 로 받아 적었는데 비운 칸이 있음 | `filled` 에서 멈추고 [접어서 날리기]를 기다린다 | 그대로 날리면 이유를 읽고 고칠 틈이 없다 |
 | 칸을 고침 | 그 칸의 메모를 지운다(`dropEditedNotes`) | 교토로 고쳤는데 '준비 중'이 남으면 틀린 안내다 |
 
-착지 카메라는 지역마다 다르다(`intro/areas.ts`). 목록에 없는 이름을 칸에 직접 쓰면 기본 지역(교토)에 내리고
-문구도 그 지역으로 말한다 — 카메라와 문구가 어긋나지 않게. 지역을 목록에서 고르게 되면(이슈 ③) 이 경우는 사라진다.
+칸 자체(지역 칩 · 달력 · 지역이 없을 때)는 `notes/itinerary-sheet.md`.
 
 ## 지난 날짜는 내년으로, 그때는 연도를 보여 준다
 
