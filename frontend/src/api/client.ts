@@ -4,6 +4,7 @@ import type { components } from './generated/schema'
 
 type Schemas = components['schemas']
 export type HealthResponse = Schemas['HealthResponse']
+export type Area = Schemas['Area']
 export type ReadLineResponse = Schemas['ReadLineResponse']
 export type FieldNote = Schemas['FieldNote']
 export type TravelMode = ReadLineResponse['modes'][number]
@@ -25,6 +26,8 @@ const postJson = <T>(path: string, body: unknown) =>
 
 export const api = {
   health: () => request<HealthResponse>('/api/health'),
+  /** 일정표 "어디로" 칸의 지역 목록과 착지 좌표 */
+  areas: () => request<Area[]>('/api/areas'),
   /** 한 줄 → 일정표 칸. Claude가 읽고 서버가 날짜·지역·이동수단을 검사한다 */
   readLine: (line: string) => postJson<ReadLineResponse>('/api/intake/read-line', { line }),
 }
