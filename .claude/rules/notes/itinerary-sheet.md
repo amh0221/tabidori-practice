@@ -2,6 +2,7 @@
 paths:
   - "frontend/src/features/intro/PaperSheet.tsx"
   - "frontend/src/features/intro/DateField.tsx"
+  - "frontend/src/features/intro/DateSlip.tsx"
   - "frontend/src/features/intro/dates.ts"
   - "frontend/src/features/intro/areas.ts"
   - "backend/app/domains/areas/**"
@@ -55,6 +56,10 @@ paths:
 
 - **달력 쪽지는 body 에 붙인다.** 일정표 종이(`.paper`)는 접기 연출 때문에 `clip-path` 로 잘려 있어
   안에 두면 달력이 잘린다. 위치는 버튼 기준으로 계산하고, 화면 아래로 넘치면 위로 연다.
+- **쪽지 밖으로 나가는 Tab 은 닫고 날짜 버튼으로 돌린다.** body 끝에 붙어 있어 그대로 두면 초점이 페이지 밖으로 샌다.
+  Tab 을 통째로 막으면 달 넘기기 버튼에 못 가므로, 쪽지의 맨 끝(Tab) · 맨 앞(Shift+Tab)에서만 닫는다.
+- **달력은 처음 열 때 불러온다(`DateSlip` lazy).** react-day-picker + date-fns 한국어 로케일이 첫 화면 JS 를
+  377.8KB → 454.0KB(gzip +22KB)로 늘렸다. 한 줄로 쓰는 사람은 달력을 안 열 수도 있다. 테스트는 모듈을 미리 불러 둔다.
 - **잠긴 칩에는 초점이 안 간다.** 받아 적는 중에는 칩이 잠겨 있어, 응답 직후 바로 `focus()` 하면 안 먹는다.
   다시 그린 뒤 effect 에서 옮긴다.
 - 날짜는 `"YYYY-MM-DD"` 문자열로 들고 다닌다. `new Date("2026-11-29")` 는 UTC 자정이라 하루 밀릴 수 있어
