@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Area, ReadLineResponse } from '../../api/client'
 import IntroScreen from './IntroScreen'
 import { FILL_MS, LAUNCH_TOTAL_MS } from './timeline'
@@ -26,6 +26,10 @@ const KYOTO: ReadLineResponse = {
 
 // 지도 키 없이 재생한다 — 연출 흐름만 본다 (지도는 IntroScreen.test.tsx)
 describe('시작 연출 흐름', () => {
+  // 달력 모듈을 처음 불러오는 데 실제 시간이 걸린다(가짜 타이머로는 못 당긴다) — 미리 한 번 불러 둔다
+  beforeAll(async () => {
+    await import('./DateSlip')
+  })
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 10, 23)) // 응답 날짜(2026-11-29)와 같은 해 — 연도가 붙지 않는다
@@ -46,6 +50,12 @@ describe('시작 연출 흐름', () => {
   const open = async () => {
     render(<IntroScreen />)
     await advance(0) // 지역 목록
+  }
+  // 달력 내용은 처음 열 때 따로 불러온다(DateSlip lazy)
+  const openCalendar = async () => {
+    fireEvent.click(dateButton())
+    for (let i = 0; i < 5 && !screen.queryByRole('grid'); i++) await advance(0)
+    return screen.getByRole('dialog', { name: '떠나는 날 고르기' })
   }
 
   it('한 줄만 쓰고 Enter: 받아 적은 뒤 날려서 교토에 내려앉는다', async () => {
@@ -136,8 +146,7 @@ describe('시작 연출 흐름', () => {
   it('달력: 지난 날은 못 고르고, 고르면 칸에 적히고 버튼으로 초점이 돌아온다', async () => {
     await open()
     expect(dateButton().textContent).toBe('날짜 고르기')
-    fireEvent.click(dateButton())
-    const slip = screen.getByRole('dialog', { name: '떠나는 날 고르기' })
+    const slip = await openCalendar()
     // 다가오는 일요일(11/29)이 있는 달이 열린다
     expect(slip.textContent).toContain('11월')
     expect(screen.getByRole('button', { name: /11월 22일/ })).toHaveProperty('disabled', true)
@@ -153,10 +162,40 @@ describe('시작 연출 흐름', () => {
 
   it('달력: Esc 로 닫는다', async () => {
     await open()
-    fireEvent.click(dateButton())
+    await openCalendar()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(dateButton())
+  })
+
+  it('달력: 쪽지 밖으로 나가는 Tab 은 닫고 날짜 버튼으로 돌아온다 — 페이지 밖으로 새지 않게', async () => {
+    await open()
+    const slip = await openCalendar()
+    const stops = slip.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]')
+
+    // 쪽지 안의 이동은 막지 않는다
+    stops[0]!.focus()
+    fireEvent.keyDown(stops[0]!, { key: 'Tab' })
+    expect(screen.queryByRole('dialog')).toBeTruthy()
+
+    const last = stops[stops.length - 1]!
+    last.focus()
+    fireEvent.keyDown(last, { key: 'Tab' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(dateButton())
+
+    const again = await openCalendar()
+    const first = again.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]')[0]!
+    first.focus()
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('달력이 열린 채로 받아 적기가 시작되면 닫는다', async () => {
+    await open()
+    await openCalendar()
+    fireEvent.click(screen.getByRole('button', { name: '적어 줘' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('지역 목록을 못 불러오면 한 줄로 적으라고 안내한다', async () => {

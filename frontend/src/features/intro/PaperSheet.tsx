@@ -74,7 +74,8 @@ export default function PaperSheet(p: Props) {
           </div>
 
           {/* 하나만 고르므로 라디오. 방향키로 옮겨 다닌다 */}
-          <fieldset className="q" aria-describedby={p.notes.area ? 'note-area' : undefined}>
+          {/* 이유 메모는 legend 안에 있어 질문과 함께 읽힌다 — describedby 를 또 걸면 두 번 읽는다 */}
+          <fieldset className="q">
             <legend className="ql">
               어디로 떠나요? <Note id="note-area" text={p.notes.area} />
             </legend>
@@ -107,7 +108,6 @@ export default function PaperSheet(p: Props) {
                 onChange={(date) => set({ date })}
                 disabled={p.locked || busy}
                 labelledBy="q-date"
-                describedBy={p.notes.date ? 'note-date' : undefined}
               />
             </div>
           </div>
