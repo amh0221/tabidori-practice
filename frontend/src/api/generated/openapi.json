@@ -1,6 +1,30 @@
 {
   "components": {
     "schemas": {
+      "Area": {
+        "properties": {
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          },
+          "name": {
+            "description": "화면에 보이는 이름. 한 줄 받아 적기도 이 이름으로 채운다",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "lat",
+          "lng"
+        ],
+        "title": "Area",
+        "type": "object"
+      },
       "FieldNote": {
         "description": "칸을 비운 이유. 화면이 그 칸 아래에 보여 준다.",
         "properties": {
@@ -186,6 +210,31 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/areas": {
+      "get": {
+        "operationId": "get_areas_api_areas_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Area"
+                  },
+                  "title": "Response Get Areas Api Areas Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Areas",
+        "tags": [
+          "areas"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "health_api_health_get",

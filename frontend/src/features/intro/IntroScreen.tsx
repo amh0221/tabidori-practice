@@ -1,7 +1,7 @@
 // 시작 연출: 종이 일정표 → 접기 → 1인칭으로 던지기 → 새 등 뒤 시점으로 비행 → 급강하 → 착지
 // 설계: notes/map.md · UIUX 설계노트 2부 6-24~6-27절. 스파이크 — 핀·대화·2D 대체·경로 투어는 다음 이슈
 import { AnimatePresence, motion } from 'motion/react'
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DailyLimitError,
   hasMapsKey,
@@ -13,14 +13,16 @@ import {
 import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
-import { landingArea, landingCamera } from './areas'
-import { api } from '../../api/client'
+import { landingFor } from './areas'
+import { formatKoreanDate } from './dates'
+import { api, type Area } from '../../api/client'
 import {
   dropEditedNotes,
   EMPTY_ITINERARY,
   EXAMPLE_LINE,
   fromReading,
   hasAnyField,
+  NEED_AREA,
   type FieldNotes,
   type Itinerary,
 } from './oneLine'
@@ -52,7 +54,7 @@ export default function IntroScreen() {
   const [line, setLine] = useState('')
   const [trip, setTrip] = useState<Itinerary>(EMPTY_ITINERARY)
   const [notes, setNotes] = useState<FieldNotes>({})
-  // 받아 적기 상태. error 면 "칸에 직접 써 주세요"
+  // 받아 적기 상태. error 면 "칸에서 직접 골라 주세요"
   const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
   const alive = useRef(true)
   useEffect(() => {
@@ -71,12 +73,28 @@ export default function IntroScreen() {
   useEffect(() => {
     phaseRef.current = phase
   }, [phase])
-  const area = landingArea(trip.where)
-  // 지도 콜백 · 타이머가 읽는다. 카메라 effect 보다 먼저 선언해야 같은 렌더의 값을 본다
-  const landingRef = useRef(landingCamera(area))
+  // 지역 목록(GET /api/areas). 불러오는 중이면 null, 실패하면 빈 목록
+  const [areas, setAreas] = useState<Area[] | null>(null)
   useEffect(() => {
-    landingRef.current = landingCamera(area)
-  }, [area])
+    let on = true
+    api
+      .areas()
+      .then((list) => on && setAreas(list))
+      .catch(() => {
+        if (!on) return
+        setAreas([])
+        setNotes((n) => ({ ...n, area: '지역 목록을 불러오지 못했어요. 한 줄로 적어 주세요' }))
+      })
+    return () => {
+      on = false
+    }
+  }, [])
+  // 지도 콜백 · 타이머가 읽는다. 카메라 effect 보다 먼저 선언해야 같은 렌더의 값을 본다
+  const landing = useMemo(() => landingFor(areas ?? [], trip.area), [areas, trip.area])
+  const landingRef = useRef(landing)
+  useEffect(() => {
+    landingRef.current = landing
+  }, [landing])
 
   // 지도는 페이지당 한 번만 만든다 (로드 1회 = 과금 1건). 다시 붙을 땐 같은 요소를 재사용 — map/maps3d.ts
   useEffect(() => {
@@ -88,7 +106,7 @@ export default function IntroScreen() {
         if (!alive) return m.detach()
         map.current = m
         // 지도가 늦게 떠서 연출이 이미 지나갔으면 도착 위치로 맞춘다
-        if (reached(phaseRef.current, 'fly')) m.jump(landingRef.current.low)
+        if (reached(phaseRef.current, 'fly') && landingRef.current) m.jump(landingRef.current.low)
         // 인증 실패가 먼저 왔으면 그대로 둔다
         setMapState((s) => (s === 'error' ? s : 'ready'))
       })
@@ -110,10 +128,11 @@ export default function IntroScreen() {
   // 단계가 바뀔 때 지도 카메라를 움직인다
   useEffect(() => {
     const m = map.current
-    if (!m) return
-    if (phase === 'fly') m.flyTo(landingRef.current.high, 1200)
+    const to = landingRef.current
+    if (!m || !to) return
+    if (phase === 'fly') m.flyTo(to.high, 1200)
     if (phase === 'dive') {
-      m.flyTo(landingRef.current.low, 700)
+      m.flyTo(to.low, 700)
       m.setFov(m.baseFov + 20) // 급강하 속도감
     }
     if (phase === 'land') m.setFov(m.baseFov)
@@ -122,12 +141,12 @@ export default function IntroScreen() {
   const finish = useCallback(() => {
     clearTimers()
     map.current?.setFov(map.current.baseFov)
-    map.current?.jump(landingRef.current.low)
+    if (landingRef.current) map.current?.jump(landingRef.current.low)
     setPhase('done')
   }, [])
 
   /** 한 줄을 Claude에게 보내 칸을 채운다. 비어 있으면 예시 문장으로. 실패하면 null */
-  const fill = async (): Promise<FieldNotes | null> => {
+  const fill = async (): Promise<{ trip: Itinerary; notes: FieldNotes } | null> => {
     if (reading === 'busy') return null
     const text = line.trim() || EXAMPLE_LINE
     if (!line.trim()) setLine(EXAMPLE_LINE)
@@ -139,7 +158,7 @@ export default function IntroScreen() {
       setNotes(res.notes)
       setReading('idle')
       setPhase('filled')
-      return res.notes
+      return res
     } catch {
       if (alive.current) setReading('error')
       return null
@@ -153,18 +172,34 @@ export default function IntroScreen() {
     }
   }
 
+  // 지역 칩으로 초점을 옮겨, 스크린리더가 질문과 이유(legend)를 읽게 한다.
+  // 받아 적는 중에는 칩이 잠겨 있어 바로 옮기면 안 먹는다 — 다시 그린 뒤에 옮긴다
+  const [focusArea, setFocusArea] = useState(0)
+  useEffect(() => {
+    if (focusArea) document.querySelector<HTMLInputElement>('input[name="area"]')?.focus()
+  }, [focusArea])
+
+  /** 지역이 없으면 날리지 않는다 — 새가 내려앉을 곳이 필요하다. 날짜는 없어도 된다(1부 16-1절) */
+  const needArea = (t: Itinerary): boolean => {
+    if (t.area) return false
+    setNotes((n) => ({ ...n, area: n.area ?? NEED_AREA }))
+    setFocusArea((k) => k + 1)
+    return true
+  }
+
   const launch = async () => {
     if (reached(phase, 'fold') || reading === 'busy') return
     clearTimers()
     // 한 줄만 쓰고 바로 Enter: 먼저 받아 적고, 손글씨가 다 적힌 뒤(FILL_MS) 접는다.
-    // 칸에 직접 써 둔 게 있으면 그대로 날린다 — 예시로 덮어쓰지 않는다
+    // 칸에서 직접 고른 게 있으면 그대로 날린다 — 예시로 덮어쓰지 않는다
     if (phase === 'write' && !hasAnyField(trip)) {
       const got = await fill()
       if (!got || !alive.current) return
       // 비운 칸이 있으면 이유를 읽고 고칠 수 있게 멈춘다. 다시 [접어서 날리기]로 출발
-      if (Object.keys(got).length > 0) return
+      if (Object.keys(got.notes).length > 0 || needArea(got.trip)) return
       return startTimeline(prefersReducedMotion() ? 0 : FILL_MS)
     }
+    if (needArea(trip)) return
     startTimeline(0)
   }
 
@@ -204,6 +239,7 @@ export default function IntroScreen() {
         line={line}
         onLineChange={setLine}
         value={trip}
+        areas={areas}
         onChange={(next) => {
           setNotes((n) => dropEditedNotes(n, trip, next))
           setTrip(next)
@@ -245,8 +281,8 @@ export default function IntroScreen() {
             exit={{ opacity: 0 }}
           >
             <p>
-              {area}에 내려앉았어요. {trip.when && `${trip.when}, `}다음 단계에서 핀과 대화가
-              이어져요.
+              {trip.area}에 내려앉았어요. {trip.date && `${formatKoreanDate(trip.date)}, `}다음
+              단계에서 핀과 대화가 이어져요.
             </p>
             <button type="button" className="btn ghost" onClick={restart}>
               처음부터
