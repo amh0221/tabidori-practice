@@ -9,7 +9,7 @@ export type Mode = TravelMode
 export interface Itinerary {
   /** 서버 지역 목록의 이름. 칩으로만 고른다 */
   area: string | null
-  /** YYYY-MM-DD. 선택 사항 — 날짜가 필요한 곳은 [검증하기]뿐(1부 16-1절) */
+  /** YYYY-MM-DD. 선택 사항 — 날짜가 필요한 곳은 [검증하기]뿐. 처음부터 요구하면 대강 정하고 떠나는 사람을 막는다 */
   date: string | null
   modes: Mode[]
   wish: string

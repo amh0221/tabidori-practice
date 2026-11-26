@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { LAUNCH_TIMELINE, LAUNCH_TOTAL_MS, PHASES, reached, reachedClasses } from './timeline'
 
 describe('시작 연출 타임라인', () => {
-  it('[접어서 날리기]부터 끝까지 4초 이내 (6-25절)', () => {
+  it('[접어서 날리기]부터 끝까지 4초 이내', () => {
     expect(LAUNCH_TOTAL_MS).toBeLessThanOrEqual(4000)
   })
 

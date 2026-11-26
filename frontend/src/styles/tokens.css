@@ -1,6 +1,6 @@
 /*
  * 디자인 토큰 — 색·간격·동작 시간은 여기에만 정의하고 코드에서는 변수로만 쓴다.
- * 색 규칙: .claude/rules/domain.md · UIUX 설계노트 6-21절 4번
+ * 색 규칙: .claude/rules/domain.md 의 "색 규칙"
  */
 :root {
   /* 메인 남색 */
@@ -21,7 +21,7 @@
   --color-border: #d9e0ec;
   --color-surface: #ffffff;
 
-  /* 시작 연출 — 종이 일정표·종이새 (UIUX 설계노트 2부 6-25절) */
+  /* 시작 연출 — 종이 일정표 · 종이새 */
   --color-night: #1b3059; /* 지도가 뜨기 전·키가 없을 때 바탕 */
   --color-paper: #f6f1e6;
   --color-paper-shade: #eae2d0;
@@ -39,7 +39,7 @@
   --space-4: 16px;
   --space-6: 24px;
 
-  /* 동작 — 검증 연출 전체 상한 2초 (6-21절 7번) */
+  /* 동작 — 검증 연출 전체 상한 2초. 결과가 빨리 오면 연출도 빨리 끝낸다(기다리는 시간을 늘리지 않는다) */
   --duration-fast: 150ms;
   --duration-base: 250ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
