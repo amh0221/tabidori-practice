@@ -19,11 +19,13 @@
   color: var(--color-indigo-100);
   font-size: 13px;
 }
+/* 쓰는 동안 지도를 바래게 해 일정표를 앞으로 낸다. 남색으로 덮으면 베이지 지도가 칙칙해지고,
+   날리는 순간 확 밝아져 색이 끊긴다 — 종이색으로 바래게 하면 막이 걷혀도 색이 이어진다 */
 .dim {
   position: absolute;
   inset: 0;
-  background: var(--color-night);
-  opacity: 0.6;
+  background: var(--color-paper);
+  opacity: 0.5;
   transition: opacity var(--duration-intro-step);
   pointer-events: none;
 }
@@ -413,45 +415,6 @@
   }
 }
 
-/* ── 구름층 통과 (급강하) ── */
-.clouds span {
-  position: absolute;
-  left: 50%;
-  top: 45%;
-  width: 360px;
-  height: 160px;
-  margin: -80px 0 0 -180px;
-  border-radius: 50%;
-  background: var(--color-surface);
-  filter: blur(28px);
-  opacity: 0;
-  pointer-events: none;
-}
-.at-dive:not(.at-land) .clouds span {
-  animation: cloud 0.7s var(--ease-dive) both;
-}
-.clouds .c2 {
-  --x: -220px;
-  animation-delay: 0.08s !important;
-}
-.clouds .c3 {
-  --x: 240px;
-  animation-delay: 0.16s !important;
-}
-@keyframes cloud {
-  0% {
-    transform: translateX(var(--x, 0)) scale(0.3);
-    opacity: 0;
-  }
-  40% {
-    opacity: 0.8;
-  }
-  100% {
-    transform: translateX(calc(var(--x, 0) * 3)) scale(4);
-    opacity: 0;
-  }
-}
-
 /* ── 착지 물결 ── */
 .ripple {
   position: absolute;
@@ -510,7 +473,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .wind,
-  .clouds,
   .ripple {
     display: none;
   }

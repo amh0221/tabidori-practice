@@ -1,15 +1,15 @@
 // 시작 연출: 종이 일정표 → 접기 → 1인칭으로 던지기 → 새 등 뒤 시점으로 비행 → 급강하 → 착지
-// 설계: notes/map.md · UIUX 설계노트 2부 6-24~6-27절. 스파이크 — 핀·대화·2D 대체·경로 투어는 다음 이슈
+// 설계: notes/map.md · notes/itinerary-sheet.md. 핀 · 대화 · 경로 투어는 다음 이슈
 import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   DailyLimitError,
   hasMapsKey,
-  mountMap3D,
   onAuthFailure,
   type Camera,
-  type Map3D,
-} from '../../map/maps3d'
+  type MapView,
+} from '../../map/loader'
+import { mountMap2D } from '../../map/maps2d'
 import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
@@ -67,7 +67,7 @@ export default function IntroScreen() {
     hasMapsKey() ? 'loading' : 'nokey',
   )
   const mapHost = useRef<HTMLDivElement>(null)
-  const map = useRef<Map3D | null>(null)
+  const map = useRef<MapView | null>(null)
   const timers = useRef<number[]>([])
   const phaseRef = useRef<Phase>(phase)
   useEffect(() => {
@@ -96,12 +96,12 @@ export default function IntroScreen() {
     landingRef.current = landing
   }, [landing])
 
-  // 지도는 페이지당 한 번만 만든다 (로드 1회 = 과금 1건). 다시 붙을 땐 같은 요소를 재사용 — map/maps3d.ts
+  // 지도는 페이지당 한 번만 만든다 (로드 1회 = 과금 1건). 다시 붙을 땐 같은 지도를 재사용 — map/loader.ts
   useEffect(() => {
     if (!hasMapsKey() || !mapHost.current) return
     let alive = true
     const stopListening = onAuthFailure(() => alive && setMapState('error'))
-    mountMap3D(mapHost.current, JAPAN)
+    mountMap2D(mapHost.current, JAPAN)
       .then((m) => {
         if (!alive) return m.detach()
         map.current = m
@@ -133,7 +133,7 @@ export default function IntroScreen() {
     if (phase === 'fly') m.flyTo(to.high, 1200)
     if (phase === 'dive') {
       m.flyTo(to.low, 700)
-      m.setFov(m.baseFov + 20) // 급강하 속도감
+      m.setFov(m.baseFov + 20) // 급강하 속도감. 3D 지도에서만 효과가 있다(2D 는 시야각이 없다)
     }
     if (phase === 'land') m.setFov(m.baseFov)
   }, [phase])
@@ -179,7 +179,7 @@ export default function IntroScreen() {
     if (focusArea) document.querySelector<HTMLInputElement>('input[name="area"]')?.focus()
   }, [focusArea])
 
-  /** 지역이 없으면 날리지 않는다 — 새가 내려앉을 곳이 필요하다. 날짜는 없어도 된다(1부 16-1절) */
+  /** 지역이 없으면 날리지 않는다 — 새가 내려앉을 곳이 필요하다. 날짜는 없어도 된다(필요한 곳은 [검증하기]뿐) */
   const needArea = (t: Itinerary): boolean => {
     if (t.area) return false
     setNotes((n) => ({ ...n, area: n.area ?? NEED_AREA }))
@@ -227,11 +227,6 @@ export default function IntroScreen() {
             }}
           />
         ))}
-      </div>
-      <div className="clouds" aria-hidden="true">
-        <span className="c1" />
-        <span className="c2" />
-        <span className="c3" />
       </div>
       <div className="ripple" aria-hidden="true" />
 
@@ -302,7 +297,7 @@ export default function IntroScreen() {
             </p>
           )}
           {mapState === 'limit' && (
-            <p>오늘 3D 지도 로드 한도에 닿아 지도 없이 재생해요 (map/maps3d.ts DAILY_LIMIT)</p>
+            <p>오늘 지도 로드 한도에 닿아 지도 없이 재생해요 (map/loader.ts DAILY_LIMIT)</p>
           )}
         </div>
       )}

@@ -1,7 +1,7 @@
 // 설계: notes/itinerary-sheet.md
 // 착지 카메라. 지역과 중심 좌표는 서버가 준다(GET /api/areas). 높이 · 기울기는 지역마다 같게 둔다
 import type { Area } from '../../api/client'
-import type { Camera } from '../../map/maps3d'
+import type { Camera } from '../../map/loader'
 
 export interface Landing {
   /** 급강하 전 */

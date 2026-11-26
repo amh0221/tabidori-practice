@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countLoad, DAILY_LIMIT } from './maps3d'
+import { countLoad, DAILY_LIMIT } from './loader'
 
 function memory() {
   const m = new Map<string, string>()
@@ -9,7 +9,7 @@ function memory() {
   }
 }
 
-describe('3D 지도 하루 로드 한도 (이 브라우저)', () => {
+describe('지도 하루 로드 한도 (이 브라우저)', () => {
   it('한도까지는 허용하고, 넘으면 막는다', () => {
     const s = memory()
     for (let i = 0; i < DAILY_LIMIT; i++) expect(countLoad(s, '2026-11-22')).toBe(true)

@@ -1,7 +1,7 @@
 # 설계: notes/intake.md
 """한 줄 받아 적기. Claude가 돌려준 뜻(LineReading)을 검사하고 날짜를 계산한다.
 
-Claude는 날짜를 계산하지 않는다 — 계산은 여기서 하고 테스트로 보장한다(설계노트 2부 6-24절 1번).
+Claude는 날짜를 계산하지 않는다 — 계산은 여기서 하고 테스트로 보장한다(notes/intake.md).
 """
 
 from datetime import date, timedelta

@@ -72,3 +72,5 @@ feat/<이름>, fix/…, chore/…, docs/…  ← develop에서 딴다 (이슈 �
 파이썬은 uv 워크스페이스 하나(루트 `pyproject.toml`, `uv.lock`)다. 패키지 추가는 `uv add --package tabidori-backend <이름>`처럼 대상 패키지를 지정한다.
 
 프론트 패키지 추가는 **컨테이너 안에서** `docker compose run --rm frontend npm install <이름>` 로 한다. 잠금 파일은 CI와 같은 Node 24(`.nvmrc`) · npm 11로 만든다 — 다른 npm 은 다른 플랫폼용 선택 의존성(`@emnapi/*` 등)을 잠금 파일에서 지워, 컨테이너와 CI의 `npm ci` 가 실패한다(11/24). 맥 쪽 `node_modules` 는 그다음 `cd frontend && npm ci` 로 맞춘다.
+
+`.env` 를 바꾼 뒤에는 `docker compose up -d --force-recreate <서비스>` 로 **컨테이너를 새로 만든다.** `env_file` 값은 컨테이너를 만들 때 박히므로 `restart` 로는 안 바뀌고, Vite 는 이미 있는 환경변수를 `.env` 파일보다 우선한다 — 파일은 맞는데 옛 값이 쓰인다(11/26, 지도 ID).

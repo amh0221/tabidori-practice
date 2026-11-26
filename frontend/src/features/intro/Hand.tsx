@@ -1,4 +1,4 @@
-// 1인칭으로 종이새를 던지는 손. 종이새와 같은 크림색 선화 (실사 손은 화풍이 부딪힘 — 6-25절 3번)
+// 1인칭으로 종이새를 던지는 손. 종이새와 같은 크림색 선화 (실사 손은 종이 화풍과 부딪힌다)
 export default function Hand() {
   return (
     <div className="hand-drop" aria-hidden="true">
