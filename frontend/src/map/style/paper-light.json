@@ -1,0 +1,84 @@
+{
+  "variant": "light",
+  "backgroundColor": "#f3ede0",
+  "metadata": {
+    "name": "tabidori-paper-light",
+    "note": "원본은 저장소. 콘솔 Map styles → Create style → JSON 탭에 붙여 넣고, 지도 ID 의 light 스타일로 연결한다"
+  },
+  "styles": [
+    { "id": "natural.land", "geometry": { "fillColor": "#f3ede0" } },
+    { "id": "natural.base", "geometry": { "fillColor": "#f3ede0" } },
+    { "id": "natural.land.landCover.forest", "geometry": { "fillColor": "#e3e2cc" } },
+    { "id": "natural.land.landCover.shrub", "geometry": { "fillColor": "#e8e6d2" } },
+    {
+      "id": "natural.water",
+      "geometry": { "fillColor": "#cbd7e2" },
+      "label": { "textFillColor": "#55607a", "textStrokeColor": "#f3ede0" }
+    },
+    { "id": "infrastructure.urbanArea", "geometry": { "fillColor": "#ece4d3" } },
+    {
+      "id": "infrastructure.building",
+      "geometry": { "fillColor": "#e6dcc8", "strokeColor": "#d6cbb4" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.highway",
+      "geometry": { "fillColor": "#e8dcc2", "strokeColor": "#d6cbb4" },
+      "label": { "textFillColor": "#7a7461" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.arterial",
+      "geometry": { "fillColor": "#faf6ec", "strokeColor": "#ddd3bf" },
+      "label": { "textFillColor": "#7a7461" }
+    },
+    {
+      "id": "infrastructure.roadNetwork.road.local",
+      "geometry": { "fillColor": "#fbf8f1", "strokeColor": "#e4dbc8" },
+      "label": { "textFillColor": "#7a7461" }
+    },
+    { "id": "infrastructure.roadNetwork.roadShield", "label": { "visible": false } },
+    { "id": "infrastructure.railwayTrack", "geometry": { "fillColor": "#c9bfa8" } },
+    { "id": "infrastructure.transitStation", "label": { "visible": false } },
+    {
+      "id": "infrastructure.transitStation.railStation",
+      "label": {
+        "visible": true,
+        "textFillColor": "#55607a",
+        "pinFillColor": "#a39c88",
+        "pinGlyphColor": "#f6f1e6",
+        "pinOutlineColor": "#f6f1e6"
+      }
+    },
+    { "id": "pointOfInterest", "label": { "visible": false } },
+    {
+      "id": "pointOfInterest.entertainment.touristAttraction",
+      "label": {
+        "visible": true,
+        "textFillColor": "#55607a",
+        "pinFillColor": "#a39c88",
+        "pinGlyphColor": "#f6f1e6",
+        "pinOutlineColor": "#f6f1e6"
+      }
+    },
+    {
+      "id": "pointOfInterest.other.placeOfWorship",
+      "label": {
+        "visible": true,
+        "textFillColor": "#55607a",
+        "pinFillColor": "#a39c88",
+        "pinGlyphColor": "#f6f1e6",
+        "pinOutlineColor": "#f6f1e6"
+      }
+    },
+    { "id": "pointOfInterest.recreation.park", "geometry": { "fillColor": "#dfe2c9" } },
+    {
+      "id": "political.countryOrRegion",
+      "label": { "textFillColor": "#55607a", "textStrokeColor": "#f3ede0" }
+    },
+    { "id": "political.border", "geometry": { "strokeColor": "#b9ae96" } },
+    {
+      "id": "political.city",
+      "label": { "textFillColor": "#1b2233", "textStrokeColor": "#f3ede0" }
+    },
+    { "id": "political.neighborhood", "label": { "textFillColor": "#7a7461" } }
+  ]
+}

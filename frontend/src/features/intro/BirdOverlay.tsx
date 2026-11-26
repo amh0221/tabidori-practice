@@ -1,7 +1,10 @@
 // 종이새 — 지도 위에 겹친 투명 three.js 화면. 카메라가 새 바로 뒤를 따라가므로
-// 새는 화면 아래쪽에 거의 고정되고, 움직임은 지도(구글 3D)가 맡는다 → 두 화면의 좌표를 맞출 필요가 없다
+// 새는 화면 아래쪽에 거의 고정되고, 움직임은 지도가 맡는다 → 두 화면의 좌표를 맞출 필요가 없다
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 export type BirdMode = 'hidden' | 'fly' | 'dive' | 'land'
 
@@ -22,35 +25,68 @@ function tri(a: number[], b: number[], c: number[]): THREE.BufferGeometry {
   return g
 }
 
-function paperMesh(geo: THREE.BufferGeometry, color: number): THREE.Group {
+// 접힌 선. WebGL 의 기본 선(LineBasicMaterial)은 굵기가 늘 1px 이라 베이지 지도 위에서 흐려진다.
+// LineSegments2 는 선을 삼각형으로 그려 픽셀 굵기를 지킨다 — 대신 화면 크기(resolution)를 알려 줘야 한다
+const FOLD_WIDTH_PX = 1.8
+
+function paperMesh(geo: THREE.BufferGeometry, color: number, fold: LineMaterial): THREE.Group {
   const group = new THREE.Group()
   const mat = new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide, flatShading: true })
   group.add(new THREE.Mesh(geo, mat))
-  const edges = new THREE.LineSegments(
-    new THREE.EdgesGeometry(geo),
-    new THREE.LineBasicMaterial({ color: INK }),
-  )
-  group.add(edges)
+  const edges = new THREE.EdgesGeometry(geo)
+  const lines = new LineSegmentsGeometry().fromEdgesGeometry(edges)
+  edges.dispose()
+  group.add(new LineSegments2(lines, fold))
   return group
 }
 
 /** 뒤에서 본 종이새. -z 쪽(화면 안쪽)을 향해 난다 */
-function buildBird() {
+function buildBird(fold: LineMaterial) {
   const bird = new THREE.Group()
+  const piece = (geo: THREE.BufferGeometry, color: number) => paperMesh(geo, color, fold)
   // 몸통: 마름모 두 장(위아래)으로 접힌 종이 느낌
-  bird.add(paperMesh(tri([0, 0.12, 0.9], [0, 0, -0.9], [0.16, 0, 0]), PAPER))
-  bird.add(paperMesh(tri([0, 0.12, 0.9], [0, 0, -0.9], [-0.16, 0, 0]), PAPER_SHADE))
+  bird.add(piece(tri([0, 0.12, 0.9], [0, 0, -0.9], [0.16, 0, 0]), PAPER))
+  bird.add(piece(tri([0, 0.12, 0.9], [0, 0, -0.9], [-0.16, 0, 0]), PAPER_SHADE))
   // 꼬리
-  bird.add(paperMesh(tri([0, 0.05, 0.6], [0.12, 0.25, 1.15], [-0.12, 0.25, 1.15]), PAPER_SHADE))
+  bird.add(piece(tri([0, 0.05, 0.6], [0.12, 0.25, 1.15], [-0.12, 0.25, 1.15]), PAPER_SHADE))
   // 날개: 어깨(원점)에 축을 둔 그룹을 돌려 날갯짓
   const left = new THREE.Group()
-  left.add(paperMesh(tri([0, 0, -0.35], [0, 0, 0.35], [-1.6, 0.15, 0.25]), PAPER))
+  left.add(piece(tri([0, 0, -0.35], [0, 0, 0.35], [-1.6, 0.15, 0.25]), PAPER))
   left.position.set(-0.08, 0.05, 0)
   const right = new THREE.Group()
-  right.add(paperMesh(tri([0, 0, -0.35], [0, 0, 0.35], [1.6, 0.15, 0.25]), PAPER_SHADE))
+  right.add(piece(tri([0, 0, -0.35], [0, 0, 0.35], [1.6, 0.15, 0.25]), PAPER_SHADE))
   right.position.set(0.08, 0.05, 0)
   bird.add(left, right)
   return { bird, left, right }
+}
+
+/**
+ * 땅에 떨어진 그림자. 2D 지도에서 높이를 읽게 하는 단서다 —
+ * 높이 날 때는 크고 옅게 비켜 떨어지고, 내려앉을수록 새 밑으로 모이며 진해진다
+ */
+function buildShadow(): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.5, 'rgba(255,255,255,0.55)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  const tex = new THREE.CanvasTexture(c)
+  const mat = new THREE.MeshBasicMaterial({
+    map: tex,
+    color: INK, // 검정 대신 잉크색 — 종이 + 잉크 두 색 안에서 끝낸다
+    transparent: true,
+    depthWrite: false,
+  })
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.5), mat)
+  mesh.rotation.x = -Math.PI / 2 // 바닥에 눕힌다 — 카메라가 비스듬해 저절로 납작해 보인다
+  mesh.renderOrder = -1
+  return mesh
 }
 
 function webglAvailable(): boolean {
@@ -94,15 +130,20 @@ export default function BirdOverlay({ mode, still = false }: Props) {
     camera.position.set(0, 1.1, 4.2)
     camera.lookAt(0, 0, -3)
 
-    const { bird, left, right } = buildBird()
+    const fold = new LineMaterial({ color: INK, linewidth: FOLD_WIDTH_PX })
+    const { bird, left, right } = buildBird(fold)
     bird.visible = false
     scene.add(bird)
+    const shadow = buildShadow()
+    shadow.visible = false
+    scene.add(shadow)
 
     const resize = () => {
       const { clientWidth: w, clientHeight: h } = host
       renderer.setSize(w, h, false)
       camera.aspect = w / Math.max(h, 1)
       camera.updateProjectionMatrix()
+      fold.resolution.set(w, h)
     }
     resize()
     window.addEventListener('resize', resize)
@@ -116,6 +157,9 @@ export default function BirdOverlay({ mode, still = false }: Props) {
       const since = stillRef.current ? 10 : (now - changedAt.current) / 1000
       const t = stillRef.current ? 0 : now / 1000
       bird.visible = m !== 'hidden'
+      shadow.visible = bird.visible
+      // 높이(1 = 하늘, 0 = 땅). 그림자만 이 값을 쓴다
+      let alt = 1
 
       if (m === 'fly') {
         // 던진 직후 화면 아래 가까이에서 → 비행 자리로
@@ -135,6 +179,7 @@ export default function BirdOverlay({ mode, still = false }: Props) {
         right.rotation.z = lerp(right.rotation.z, 0.55, k)
         bird.rotation.set(lerp(0.08, -0.45, k), 0, Math.sin(t * 9) * 0.03)
         bird.position.set(Math.sin(t * 23) * 0.015, -0.45 + Math.sin(t * 31) * 0.015, 0)
+        alt = lerp(1, 0.55, ease(since / 0.6))
       } else if (m === 'land') {
         // 카메라가 빠지며 새가 멀어지고 작아진다
         const k = ease(since / 0.6)
@@ -143,7 +188,15 @@ export default function BirdOverlay({ mode, still = false }: Props) {
         const open = Math.sin(Math.min(since / 0.6, 1) * Math.PI) * 0.6
         left.rotation.z = open * 0.5
         right.rotation.z = -open * 0.5
+        alt = lerp(0.55, 0, k)
       }
+      shadow.position.set(
+        bird.position.x + 0.5 * alt,
+        bird.position.y - 0.25 - 0.4 * alt,
+        bird.position.z,
+      )
+      shadow.scale.setScalar(0.8 + 0.5 * alt)
+      shadow.material.opacity = 0.12 + 0.22 * (1 - alt)
       renderer.render(scene, camera)
       raf = requestAnimationFrame(tick)
     }
@@ -154,11 +207,12 @@ export default function BirdOverlay({ mode, still = false }: Props) {
       window.removeEventListener('resize', resize)
       // 다시 시작할 때마다 새로 만들므로 GPU 자원을 직접 돌려준다 (브라우저의 WebGL 컨텍스트 수에는 한도가 있다)
       scene.traverse((o) => {
-        if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
+        if (o instanceof THREE.Mesh) {
           o.geometry.dispose()
           ;(o.material as THREE.Material).dispose()
         }
       })
+      shadow.material.map?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
       renderer.domElement.remove()
