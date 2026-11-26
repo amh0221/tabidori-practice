@@ -30,6 +30,75 @@ tests/
 
 요청·응답 모양은 이 폴더가 아니라 루트의 `contracts/` 에 정의합니다. 규칙: `.claude/rules/common/backend.md`
 
+## API 채우기 — 빈 칸에서 완성까지
+
+전체 API 는 `/docs` 에 미리 깔려 있다. 요약 앞의 표시로 상태를 구분한다.
+
+| 표시 | 뜻 |
+| --- | --- |
+| `[구현 전]` | 주소 · 설명만 있다. 부르면 501 |
+| `[견본]` | 요청 · 응답 · 오류까지 명세에 채운 예시. 동작은 아직 501 |
+| 표시 없음 | 구현 끝 |
+
+### 사람이 쓰는 곳은 두 군데
+
+```
+contracts/src/tabidori_contracts/<도메인>.py   ① 모양: 요청 · 응답에 어떤 칸이 있나
+backend/app/domains/<도메인>/router.py         ② 주소: 어느 주소에서 그 모양을 쓰나
+        ↓ 서버가 읽어서 자동으로
+/docs (Swagger) · /openapi.json                 손대지 않는다
+        ↓ 명령 한 줄
+frontend/src/api/generated/                     손대지 않는다 (프론트 타입)
+```
+
+견본은 ①과 ②를 다 채운 모습이다. `contracts/.../tray.py` 와 `domains/tray/router.py` 를 나란히 열어 보면 짝이 보인다.
+
+### 순서 (예: 태그 목록 `GET /api/tags`)
+
+**1. 모양을 정한다** — `contracts/src/tabidori_contracts/<도메인>.py`. 칸마다 `description` 을 쓴다(그대로 `/docs` 에 나온다).
+
+```python
+class Tag(BaseModel):
+    tag_id: int
+    name_ko: str = Field(description="화면에 보이는 이름")
+```
+
+**2. 빈 함수에 붙인다** — `backend/app/domains/spots/router.py`
+
+```python
+# 전
+@router.get("/tags", summary="[구현 전] 태그 목록")
+async def list_tags() -> None:
+    not_implemented()
+
+
+# 후
+@router.get("/tags", summary="태그 목록", response_model=list[Tag])
+async def list_tags() -> list[Tag]:
+    return await service.list_tags()  # 로직은 service.py 로
+```
+
+- 요약의 `[구현 전]` 을 지우고, `responses` 에서 `NOT_YET`(명세의 501 줄)을 뺀다 — 둘은 같이 움직인다(테스트가 검사)
+- 요청 바디가 있으면 함수 인자로 받는다: `async def add_spot(plan_id: UUID, body: AddSpotRequest)`
+- 오류는 `responses={409: err("확인 카드 대기 중")}` 로 명세에 적는다
+
+**3. 테스트** — `tests/test_api_stubs.py` 의 `NOT_YET` 목록에서 그 API 를 빼고, 도메인 테스트를 새로 쓴다.
+
+**4. 프론트 타입을 다시 만든다** — 모양이 바뀌었으니 프론트에 알려 준다.
+
+```bash
+docker compose exec backend uv run python -m app.openapi_export ../frontend/src/api/generated/openapi.json
+docker compose exec frontend npm run gen:api
+```
+
+**5. 확인** — http://localhost:8000/docs 새로고침 → 그 API 의 [Try it out].
+
+### Apidog 와 함께 쓸 때
+
+Apidog 가져오기 주소는 `http://localhost:8000/openapi.json` 이다(`/docs` 가 아님).
+설계는 Apidog 에서 해도 되지만, **원본은 코드다** — 구현하면서 코드를 고치고 Apidog 는 다시 가져온다.
+반대로 Apidog 만 고치면 코드와 어긋난다.
+
 ## 검사
 
 저장소 루트에서 `uv run ruff check .` · `uv run ruff format --check .` · `uv run pytest -q`
