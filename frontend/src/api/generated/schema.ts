@@ -340,7 +340,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 카테고리 목록
+         * 카테고리 목록
          * @description 관광지 · 액티비티 · 쇼핑 · 맛집 · 카페 · 기타.
          */
         get: operations["list_categories_api_categories_get"];
@@ -885,6 +885,20 @@ export interface components {
              * @description 담을 장소의 Google 장소 ID
              */
             place_id: string;
+        };
+        /** Category */
+        Category: {
+            /**
+             * Code
+             * @description 코드에서 쓰는 값. DB와 같다
+             * @enum {string}
+             */
+            code: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /**
+             * Name Ko
+             * @description 화면에 보이는 이름
+             */
+            name_ko: string;
         };
         /**
          * ClosureCheck
@@ -2023,16 +2037,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["Category"][];
                 };
             };
         };

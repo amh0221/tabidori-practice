@@ -30,6 +30,34 @@
         "title": "AddSpotRequest",
         "type": "object"
       },
+      "Category": {
+        "properties": {
+          "code": {
+            "description": "코드에서 쓰는 값. DB와 같다",
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "name_ko": {
+            "description": "화면에 보이는 이름",
+            "title": "Name Ko",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name_ko"
+        ],
+        "title": "Category",
+        "type": "object"
+      },
       "ClosureCheck": {
         "description": "한 장소의 그날 임시휴무 확인 상태.",
         "properties": {
@@ -1578,23 +1606,19 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "501": {
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  },
+                  "title": "Response List Categories Api Categories Get",
+                  "type": "array"
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "Successful Response"
           }
         },
-        "summary": "[구현 전] 카테고리 목록",
+        "summary": "카테고리 목록",
         "tags": [
           "스팟 찾기"
         ]

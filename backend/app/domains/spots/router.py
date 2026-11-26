@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
 from app.core.stub import NOT_YET, not_implemented
+from app.domains.spots import service
+from tabidori_contracts.spots import Category
 
 router = APIRouter(prefix="/api", tags=["스팟 찾기"])
 
@@ -23,10 +25,10 @@ async def list_tags() -> None:
     not_implemented()
 
 
-@router.get("/categories", summary="[구현 전] 카테고리 목록", responses=NOT_YET)
-async def list_categories() -> None:
+@router.get("/categories", summary="카테고리 목록", response_model=list[Category])
+async def list_categories() -> list[Category]:
     """관광지 · 액티비티 · 쇼핑 · 맛집 · 카페 · 기타."""
-    not_implemented()
+    return service.list_categories()
 
 
 @router.get("/places/search", summary="[구현 전] 큐레이션 밖 장소 검색", responses=NOT_YET)
