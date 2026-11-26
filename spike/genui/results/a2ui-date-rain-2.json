@@ -1,0 +1,101 @@
+{
+  "raw": "<a2ui>\nsurface(\"first-screen\")\nfocus = MapFocus(\"nanzenji\")\nnote = Note(\"비 오는 날의 단풍은 젖은 돌길과 함께 보면 더 깊어요. 말차는 잇포도 차호가 쉬는 날이라, 다른 곳을 찾아볼게요.\", \"caution\")\ncard1 = SpotCard(\"nanzenji\", \"걸어서 단풍을 보기 좋은 산책 코스예요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncard2 = SpotCard(\"eikando\", \"단풍 명소라서 '단풍'이 소원이라면 빠질 수 없어요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\nask = ChoiceChips(\"말차는 어떻게 할까요?\", [\"카페를 따로 찾아줘\", \"말차는 빼도 돼\", \"다른 날로 바꿀래\"], Event(\"choose_matcha\"))\nroot = Column([focus, note, card1, card2, ask])\n</a2ui>",
+  "first_token_s": 0.66,
+  "total_s": 3.19,
+  "usage": {
+    "in": 3679,
+    "out": 358
+  },
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "first-screen",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "비 오는 날의 단풍은 젖은 돌길과 함께 보면 더 깊어요. 말차는 잇포도 차호가 쉬는 날이라, 다른 곳을 찾아볼게요.",
+            "tone": "caution"
+          },
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "걸어서 단풍을 보기 좋은 산책 코스예요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          },
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍 명소라서 '단풍'이 소원이라면 빠질 수 없어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          },
+          {
+            "id": "ask",
+            "component": "ChoiceChips",
+            "question": "말차는 어떻게 할까요?",
+            "options": [
+              "카페를 따로 찾아줘",
+              "말차는 빼도 돼",
+              "다른 날로 바꿀래"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "choose_matcha"
+              }
+            }
+          },
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "focus",
+              "note",
+              "card1",
+              "card2",
+              "ask"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "say": "",
+  "parts": [
+    "MapFocus",
+    "Note",
+    "SpotCard",
+    "SpotCard",
+    "ChoiceChips",
+    "Column"
+  ],
+  "problems": [],
+  "valid": true,
+  "approach": "a2ui",
+  "scenario": "date-rain",
+  "title": "교토 · 11/29(비) · 단풍",
+  "run": 2,
+  "model": "claude-sonnet-5-5"
+}
