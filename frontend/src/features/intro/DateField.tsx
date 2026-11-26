@@ -68,10 +68,16 @@ export default function DateField(p: Props) {
     }
   }, [open, close, place])
 
-  // 받아 적기가 시작되면(칸이 잠기면) 닫는다 — 고르던 날짜와 받아 적은 날짜가 겹치지 않게
-  useEffect(() => {
-    if (p.disabled && open) close(false)
-  }, [p.disabled, open, close])
+  // 받아 적기가 시작되면(칸이 잠기면) 닫는다 — 고르던 날짜와 받아 적은 날짜가 겹치지 않게.
+  // effect 에서 닫으면 한 번 더 그린다 — 잠김이 바뀌는 렌더에서 바로 닫는다(React 의 "props 가 바뀔 때 상태 맞추기")
+  const [wasDisabled, setWasDisabled] = useState(p.disabled)
+  if (p.disabled !== wasDisabled) {
+    setWasDisabled(p.disabled)
+    if (p.disabled && open) {
+      setOpen(false)
+      setPos(null)
+    }
+  }
 
   return (
     <>
