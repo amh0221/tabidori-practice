@@ -1,0 +1,31 @@
+{
+  "total_s": 5.05,
+  "usage": {
+    "in": 3014,
+    "out": 489
+  },
+  "screen": {
+    "say": "교토에 사뿐히 내려앉았어요. 날짜와 취향만 알려 주시면 바로 골라 드릴게요.",
+    "parts": [
+      {
+        "part": "date_ask",
+        "question": "휴무와 날씨를 맞춰 보려면 가려는 날짜가 필요해요."
+      },
+      {
+        "part": "choice_chips",
+        "question": "이번 교토에서 가장 끌리는 건 어떤 쪽인가요?",
+        "options": ["단풍 명소", "조용한 산책", "말차·카페", "비 와도 좋은 실내", "전망·야경"]
+      }
+    ],
+    "focus_spot": null
+  },
+  "say": "교토에 사뿐히 내려앉았어요. 날짜와 취향만 알려 주시면 바로 골라 드릴게요.",
+  "parts": ["date_ask", "choice_chips"],
+  "problems": [],
+  "valid": true,
+  "approach": "own",
+  "scenario": "area-only",
+  "title": "교토만",
+  "run": 2,
+  "model": "claude-sonnet-5-5"
+}
