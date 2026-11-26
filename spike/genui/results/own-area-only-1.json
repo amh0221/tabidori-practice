@@ -1,0 +1,40 @@
+{
+  "total_s": 5.59,
+  "usage": {
+    "in": 3014,
+    "out": 541
+  },
+  "screen": {
+    "say": "교토에 내려앉았어요. 언제, 어떤 여행을 하고 싶은지 알려 주시면 맞는 곳을 골라 드릴게요.",
+    "parts": [
+      {
+        "part": "date_ask",
+        "question": "날짜를 알아야 휴무와 날씨에 맞춰 곳을 고를 수 있어요."
+      },
+      {
+        "part": "choice_chips",
+        "question": "교토에서 가장 끌리는 건 어느 쪽인가요?",
+        "options": [
+          "단풍 보며 걷기",
+          "절과 전망",
+          "말차 · 카페",
+          "실내에서 쉬어 가기",
+          "야경"
+        ]
+      }
+    ],
+    "focus_spot": null
+  },
+  "say": "교토에 내려앉았어요. 언제, 어떤 여행을 하고 싶은지 알려 주시면 맞는 곳을 골라 드릴게요.",
+  "parts": [
+    "date_ask",
+    "choice_chips"
+  ],
+  "problems": [],
+  "valid": true,
+  "approach": "own",
+  "scenario": "area-only",
+  "title": "교토만",
+  "run": 1,
+  "model": "claude-sonnet-5-5"
+}

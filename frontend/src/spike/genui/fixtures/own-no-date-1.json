@@ -1,0 +1,43 @@
+{
+  "total_s": 7.78,
+  "usage": {
+    "in": 3032,
+    "out": 678
+  },
+  "screen": {
+    "say": "단풍이랑 말차, 걸어서 이어 가기 좋은 곳부터 골라 봤어요.",
+    "parts": [
+      {
+        "part": "spot_cards",
+        "items": [
+          {
+            "spot_id": "nanzenji",
+            "reason": "단풍을 보며 천천히 걷기 좋아서 걸어 다니려는 일정에 잘 맞아요."
+          },
+          {
+            "spot_id": "eikando",
+            "reason": "단풍 하면 빼놓기 어려운 절이고, 대중교통으로 이어 가기도 편해요."
+          },
+          {
+            "spot_id": "ippodo",
+            "reason": "단풍 구경 사이에 말차 한 잔 쉬어 가기 좋아요."
+          }
+        ]
+      },
+      {
+        "part": "date_ask",
+        "question": "단풍 시기와 휴무를 맞춰 보려면 가려는 날짜가 필요해요."
+      }
+    ],
+    "focus_spot": "nanzenji"
+  },
+  "say": "단풍이랑 말차, 걸어서 이어 가기 좋은 곳부터 골라 봤어요.",
+  "parts": ["spot_cards", "date_ask"],
+  "problems": [],
+  "valid": true,
+  "approach": "own",
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "run": 1,
+  "model": "claude-sonnet-5-5"
+}

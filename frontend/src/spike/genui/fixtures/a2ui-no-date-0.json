@@ -1,0 +1,80 @@
+{
+  "approach": "a2ui",
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "run": 0,
+  "model": "손으로 쓴 예시",
+  "valid": true,
+  "say": "교토 단풍이면 이 두 곳부터 보세요.",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "first",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "단풍은 시기에 따라 달라요. 날짜를 알려 주시면 휴무까지 확인할게요."
+          },
+          {
+            "id": "a",
+            "component": "SpotCard",
+            "spotId": "tofukuji",
+            "reason": "단풍 터널로 유명한 곳이에요",
+            "onAdd": {
+              "event": {
+                "name": "add",
+                "context": {
+                  "spot": "tofukuji"
+                }
+              }
+            }
+          },
+          {
+            "id": "b",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "밤 단풍까지 보고 싶다면",
+            "onAdd": {
+              "event": {
+                "name": "add",
+                "context": {
+                  "spot": "eikando"
+                }
+              }
+            }
+          },
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": ["a", "b"]
+          },
+          {
+            "id": "ask",
+            "component": "DateAsk",
+            "question": "언제 가세요?",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          },
+          {
+            "id": "fly",
+            "component": "MapFocus",
+            "spotId": "tofukuji"
+          },
+          {
+            "id": "root",
+            "component": "Column",
+            "children": ["intro", "cards", "ask", "fly"]
+          }
+        ]
+      }
+    }
+  ],
+  "parts": ["Note", "SpotCard", "SpotCard", "Row", "DateAsk", "MapFocus", "Column"],
+  "problems": []
+}
