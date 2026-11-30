@@ -3,24 +3,40 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from app.core.stub import NOT_YET, err, not_implemented
-from tabidori_contracts.plans import PlanFilters, UpdateFiltersRequest
+from tabidori_contracts.plans import (
+    CreatePlanRequest,
+    PlanFilters,
+    PlanResponse,
+    UpdateFiltersRequest,
+)
 
 router = APIRouter(prefix="/api/plans", tags=["일정"])
 
 
-@router.post("", summary="[구현 전] 일정 만들기", responses=NOT_YET)
-async def create_plan() -> None:
+@router.post(
+    "",
+    summary="[견본] 일정 만들기",
+    response_model=PlanResponse,
+    status_code=201,
+    responses=NOT_YET,  # 요약의 [견본]과 같이 움직인다. 구현할 때 둘 다 지운다(테스트가 검사)
+)
+async def create_plan(body: CreatePlanRequest) -> PlanResponse:
     """착지할 때 일정을 만든다.
     시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
     일정 ID = 채팅 스레드 ID.
 
-    **미정:** 착지 때 만들지, 첫 담기 · 첫 채팅 때 만들지 착지 작업에서 정한다.
+    시작 화면을 건너뛰어도 빈 값으로 만든다(모든 칸이 선택).
     """
     not_implemented()
 
 
-@router.get("/{plan_id}", summary="[구현 전] 일정 불러오기", responses=NOT_YET)
-async def get_plan(plan_id: UUID) -> None:
+@router.get(
+    "/{plan_id}",
+    summary="[견본] 일정 불러오기",
+    response_model=PlanResponse,
+    responses={**NOT_YET, 404: err("일정이 없거나 내 일정이 아님")},
+)
+async def get_plan(plan_id: UUID) -> PlanResponse:
     """필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정)
     · 마지막 검증 요약. 다시 열었을 때 화면 복원용."""
     not_implemented()

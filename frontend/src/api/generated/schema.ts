@@ -445,12 +445,12 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 일정 만들기
+         * [견본] 일정 만들기
          * @description 착지할 때 일정을 만든다.
          *     시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
          *     일정 ID = 채팅 스레드 ID.
          *
-         *     **미정:** 착지 때 만들지, 첫 담기 · 첫 채팅 때 만들지 착지 작업에서 정한다.
+         *     시작 화면을 건너뛰어도 빈 값으로 만든다(모든 칸이 선택).
          */
         post: operations["create_plan_api_plans_post"];
         delete?: never;
@@ -467,7 +467,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 일정 불러오기
+         * [견본] 일정 불러오기
          * @description 필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정)
          *     · 마지막 검증 요약. 다시 열었을 때 화면 복원용.
          */
@@ -933,6 +933,31 @@ export interface components {
             status: "checking" | "done" | "failed";
         };
         /**
+         * CreatePlanRequest
+         * @description 착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다. 모두 비워도 된다.
+         */
+        CreatePlanRequest: {
+            /**
+             * Allowed Modes
+             * @description 쓸 수 있는 이동수단. 안 주면 도보 · 전철
+             * @default [
+             *       "walk",
+             *       "transit"
+             *     ]
+             */
+            allowed_modes: ("walk" | "car" | "transit")[];
+            /**
+             * Area Id
+             * @description 여행 지역
+             */
+            area_id?: number | null;
+            /**
+             * Date
+             * @description 여행 날짜
+             */
+            date?: string | null;
+        };
+        /**
          * ErrorResponse
          * @description 오류 응답. FastAPI 기본 오류(`HTTPException`)와 같은 모양이다.
          */
@@ -1002,6 +1027,27 @@ export interface components {
              * @description 첫 스팟 도착 시각
              */
             start_time: string;
+        };
+        /**
+         * PlanResponse
+         * @description 일정 하나. 다시 열었을 때 화면을 통째로 복원하는 데 쓴다.
+         */
+        PlanResponse: {
+            filters: components["schemas"]["PlanFilters"];
+            /** @description 검증 전이면 비어 있다 */
+            last_verify?: components["schemas"]["VerifySummary"] | null;
+            /**
+             * Plan Id
+             * Format: uuid
+             * @description 일정 ID = 채팅 스레드 ID
+             */
+            plan_id: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "input" | "verifying" | "result" | "confirmed";
+            tray: components["schemas"]["TrayResponse"];
         };
         /** RecheckItem */
         RecheckItem: {
@@ -1158,6 +1204,20 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VerifySummary */
+        VerifySummary: {
+            /**
+             * Verified At
+             * Format: date-time
+             * @description 마지막으로 검증한 시각
+             */
+            verified_at: string;
+            /**
+             * Violation Count
+             * @description 내 순서의 위반 수
+             */
+            violation_count: number;
         };
     };
     responses: never;
@@ -2183,15 +2243,28 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePlanRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description 아직 구현 전 */
@@ -2222,7 +2295,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
