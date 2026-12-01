@@ -1,0 +1,56 @@
+{
+  "spots": {
+    "tofukuji": {
+      "name": "도후쿠지",
+      "nameJa": "東福寺",
+      "indoor": false,
+      "photoUrl": null
+    },
+    "eikando": {
+      "name": "에이칸도",
+      "nameJa": "永観堂",
+      "indoor": false,
+      "photoUrl": null
+    },
+    "nanzenji": {
+      "name": "난젠지",
+      "nameJa": "南禅寺",
+      "indoor": false,
+      "photoUrl": null
+    },
+    "kiyomizu": {
+      "name": "기요미즈데라",
+      "nameJa": "清水寺",
+      "indoor": false,
+      "photoUrl": null
+    },
+    "ippodo": {
+      "name": "잇포도 차호",
+      "nameJa": "一保堂茶舗",
+      "indoor": true,
+      "photoUrl": null
+    },
+    "museum": {
+      "name": "교토 국립박물관",
+      "nameJa": "京都国立博物館",
+      "indoor": true,
+      "photoUrl": null
+    }
+  },
+  "factsByScenario": {
+    "no-date": {
+      "closures": {},
+      "weather": null
+    },
+    "area-only": {
+      "closures": {},
+      "weather": null
+    },
+    "date-rain": {
+      "closures": {
+        "ippodo": "red"
+      },
+      "weather": "rain"
+    }
+  }
+}

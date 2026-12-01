@@ -1,0 +1,93 @@
+{
+  "scenario": "area-only",
+  "title": "교토만",
+  "model": "claude-sonnet-5-5",
+  "say": "",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "first-landing",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "map",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 단풍 절부터 말차 한잔까지, 날짜를 알면 갈 곳을 더 정확히 골라 드릴 수 있어요.",
+            "tone": "info"
+          },
+          {
+            "id": "c1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "처음이라면 걷다 보면 닿는 절 산책길부터 시작해 보세요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          },
+          {
+            "id": "c2",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍을 보러 온다면 빼놓기 아쉬운 절이에요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          },
+          {
+            "id": "c3",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "걷다 쉬어 갈 때 말차 한 잔이 잘 어울려요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          },
+          {
+            "id": "ask",
+            "component": "DateAsk",
+            "question": "휴무와 날씨를 확인해 일정을 짜려면 언제 가는지 알려 주세요.",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          },
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "map",
+              "note",
+              "c1",
+              "c2",
+              "c3",
+              "ask"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nsurface(\"first-landing\")\nmap = MapFocus(\"nanzenji\")\nnote = Note(\"교토에 사뿐히 내려앉았어요. 단풍 절부터 말차 한잔까지, 날짜를 알면 갈 곳을 더 정확히 골라 드릴 수 있어요.\", \"info\")\nc1 = SpotCard(\"nanzenji\", \"처음이라면 걷다 보면 닿는 절 산책길부터 시작해 보세요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\nc2 = SpotCard(\"eikando\", \"단풍을 보러 온다면 빼놓기 아쉬운 절이에요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\nc3 = SpotCard(\"ippodo\", \"걷다 쉬어 갈 때 말차 한 잔이 잘 어울려요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\nask = DateAsk(\"휴무와 날씨를 확인해 일정을 짜려면 언제 가는지 알려 주세요.\", Event(\"pick_date\"))\nroot = Column([map, note, c1, c2, c3, ask])\n</a2ui>"
+}

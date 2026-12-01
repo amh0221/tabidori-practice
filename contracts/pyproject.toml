@@ -3,7 +3,10 @@ name = "tabidori-contracts"
 version = "0.1.0"
 description = "약속의 원본 — API·그래프·MCP·화면 부품의 모양 (Pydantic)"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.12"]
+dependencies = [
+    "a2ui-core>=0.7.1,<0.8",
+    "pydantic>=2.12",
+]
 
 [build-system]
 requires = ["hatchling"]
