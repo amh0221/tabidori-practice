@@ -14,7 +14,7 @@ import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
 import { landingFor } from './areas'
-import { formatKoreanDate } from './dates'
+import { formatKoreanDate } from '../../ui/date/dates'
 import { api, type Area } from '../../api/client'
 import {
   dropEditedNotes,

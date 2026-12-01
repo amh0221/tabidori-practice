@@ -4,6 +4,7 @@
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { formatKoreanDate, fromIso, startOfToday, toIso, upcomingSunday } from './dates'
+import './date.css'
 
 const DateSlip = lazy(() => import('./DateSlip'))
 
@@ -85,7 +86,7 @@ export default function DateField(p: Props) {
         <button
           ref={button}
           type="button"
-          className="date-btn hand"
+          className="date-btn"
           aria-labelledby={`${p.labelledBy} ${valueId}`}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
@@ -127,7 +128,7 @@ export default function DateField(p: Props) {
               }
             }}
           >
-            <Suspense fallback={<p className="note">달력을 펼치는 중…</p>}>
+            <Suspense fallback={<p className="date-loading">달력을 펼치는 중…</p>}>
               <DateSlip
                 today={today}
                 suggested={upcomingSunday(today)}
