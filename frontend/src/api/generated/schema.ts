@@ -450,7 +450,7 @@ export interface paths {
          *     시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
          *     일정 ID = 채팅 스레드 ID.
          *
-         *     시작 화면을 건너뛰어도 빈 값으로 만든다(모든 칸이 선택).
+         *     지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.
          */
         post: operations["create_plan_api_plans_post"];
         delete?: never;
@@ -934,7 +934,9 @@ export interface components {
         };
         /**
          * CreatePlanRequest
-         * @description 착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다. 모두 비워도 된다.
+         * @description 착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다.
+         *
+         *     지역만 필수다. 첫 스팟 도착 시각은 받지 않고 09:00 으로 시작한다(필터에서 바꾼다).
          */
         CreatePlanRequest: {
             /**
@@ -948,9 +950,9 @@ export interface components {
             allowed_modes: ("walk" | "car" | "transit")[];
             /**
              * Area Id
-             * @description 여행 지역
+             * @description 여행 지역. 정해야 종이새가 내려앉을 도시가 생긴다
              */
-            area_id?: number | null;
+            area_id: number;
             /**
              * Date
              * @description 여행 날짜
@@ -1046,7 +1048,7 @@ export interface components {
              * Stage
              * @enum {string}
              */
-            stage: "input" | "verifying" | "result" | "confirmed";
+            stage: "editing" | "verifying" | "result" | "confirmed";
             tray: components["schemas"]["TrayResponse"];
         };
         /** RecheckItem */
@@ -1207,6 +1209,11 @@ export interface components {
         };
         /** VerifySummary */
         VerifySummary: {
+            /**
+             * Tray Version
+             * @description 검증할 때의 트레이 버전. tray.tray_version 과 다르면 다시 검증해야 한다
+             */
+            tray_version: number;
             /**
              * Verified At
              * Format: date-time

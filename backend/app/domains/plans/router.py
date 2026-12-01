@@ -25,7 +25,7 @@ async def create_plan(body: CreatePlanRequest) -> PlanResponse:
     시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
     일정 ID = 채팅 스레드 ID.
 
-    시작 화면을 건너뛰어도 빈 값으로 만든다(모든 칸이 선택).
+    지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.
     """
     not_implemented()
 

@@ -13,8 +13,8 @@ from pydantic import BaseModel, Field
 from tabidori_contracts.common import TravelMode
 from tabidori_contracts.tray import TrayResponse
 
-PlanStage = Literal["input", "verifying", "result", "confirmed"]
-"""일정 단계. input 편집 · verifying 검증 중 · result 결과 · confirmed 확정."""
+PlanStage = Literal["editing", "verifying", "result", "confirmed"]
+"""일정 단계. editing 편집 · verifying 검증 중 · result 결과 · confirmed 확정."""
 
 
 class PlanFilters(BaseModel):
@@ -41,9 +41,12 @@ class UpdateFiltersRequest(BaseModel):
 
 
 class CreatePlanRequest(BaseModel):
-    """착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다. 모두 비워도 된다."""
+    """착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다.
 
-    area_id: int | None = Field(default=None, description="여행 지역")
+    지역만 필수다. 첫 스팟 도착 시각은 받지 않고 09:00 으로 시작한다(필터에서 바꾼다).
+    """
+
+    area_id: int = Field(description="여행 지역. 정해야 종이새가 내려앉을 도시가 생긴다")
     date: dt.date | None = Field(default=None, description="여행 날짜")
     allowed_modes: list[TravelMode] = Field(
         default=["walk", "transit"],
@@ -55,6 +58,9 @@ class CreatePlanRequest(BaseModel):
 class VerifySummary(BaseModel):
     verified_at: dt.datetime = Field(description="마지막으로 검증한 시각")
     violation_count: int = Field(ge=0, description="내 순서의 위반 수")
+    tray_version: int = Field(
+        description="검증할 때의 트레이 버전. tray.tray_version 과 다르면 다시 검증해야 한다"
+    )
 
 
 class PlanResponse(BaseModel):

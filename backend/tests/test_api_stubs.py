@@ -13,7 +13,7 @@ PLAN = uuid4()
 
 # 구현하면 이 목록에서 뺀다 — 남아 있으면 「구현 전」이라는 뜻
 NOT_YET = [
-    ("post", "/api/plans", {}),  # Body 를 받으므로 None 이면 501 보다 먼저 422 가 난다
+    ("post", "/api/plans", {"area_id": 1}),  # 필수 칸이 비면 501 보다 먼저 422 가 난다
     ("get", f"/api/plans/{PLAN}", None),
     ("patch", f"/api/plans/{PLAN}/filters", {}),
     ("post", f"/api/plans/{PLAN}/tray", {"place_id": "ChIJ_test"}),
