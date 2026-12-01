@@ -135,6 +135,52 @@
         "title": "ClosureCheck",
         "type": "object"
       },
+      "CreatePlanRequest": {
+        "description": "착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다.\n\n지역만 필수다. 첫 스팟 도착 시각은 받지 않고 09:00 으로 시작한다(필터에서 바꾼다).",
+        "properties": {
+          "allowed_modes": {
+            "default": [
+              "walk",
+              "transit"
+            ],
+            "description": "쓸 수 있는 이동수단. 안 주면 도보 · 전철",
+            "items": {
+              "enum": [
+                "walk",
+                "car",
+                "transit"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Allowed Modes",
+            "type": "array"
+          },
+          "area_id": {
+            "description": "여행 지역. 정해야 종이새가 내려앉을 도시가 생긴다",
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "여행 날짜",
+            "title": "Date"
+          }
+        },
+        "required": [
+          "area_id"
+        ],
+        "title": "CreatePlanRequest",
+        "type": "object"
+      },
       "ErrorResponse": {
         "description": "오류 응답. FastAPI 기본 오류(`HTTPException`)와 같은 모양이다.",
         "properties": {
@@ -283,6 +329,52 @@
           "area_id"
         ],
         "title": "PlanFilters",
+        "type": "object"
+      },
+      "PlanResponse": {
+        "description": "일정 하나. 다시 열었을 때 화면을 통째로 복원하는 데 쓴다.",
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/PlanFilters"
+          },
+          "last_verify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerifySummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "검증 전이면 비어 있다"
+          },
+          "plan_id": {
+            "description": "일정 ID = 채팅 스레드 ID",
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "stage": {
+            "enum": [
+              "editing",
+              "verifying",
+              "result",
+              "confirmed"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "tray": {
+            "$ref": "#/components/schemas/TrayResponse"
+          }
+        },
+        "required": [
+          "plan_id",
+          "stage",
+          "filters",
+          "tray"
+        ],
+        "title": "PlanResponse",
         "type": "object"
       },
       "RecheckItem": {
@@ -654,6 +746,34 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifySummary": {
+        "properties": {
+          "tray_version": {
+            "description": "검증할 때의 트레이 버전. tray.tray_version 과 다르면 다시 검증해야 한다",
+            "title": "Tray Version",
+            "type": "integer"
+          },
+          "verified_at": {
+            "description": "마지막으로 검증한 시각",
+            "format": "date-time",
+            "title": "Verified At",
+            "type": "string"
+          },
+          "violation_count": {
+            "description": "내 순서의 위반 수",
+            "minimum": 0.0,
+            "title": "Violation Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verified_at",
+          "violation_count",
+          "tray_version"
+        ],
+        "title": "VerifySummary",
         "type": "object"
       }
     }
@@ -1762,16 +1882,38 @@
     },
     "/api/plans": {
       "post": {
-        "description": "착지할 때 일정을 만든다.\n시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.\n일정 ID = 채팅 스레드 ID.\n\n**미정:** 착지 때 만들지, 첫 담기 · 첫 채팅 때 만들지 착지 작업에서 정한다.",
+        "description": "착지할 때 일정을 만든다.\n시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.\n일정 ID = 채팅 스레드 ID.\n\n지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.",
         "operationId": "create_plan_api_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlanRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "501": {
             "content": {
@@ -1784,7 +1926,7 @@
             "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 일정 만들기",
+        "summary": "[견본] 일정 만들기",
         "tags": [
           "일정"
         ]
@@ -1855,10 +1997,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 내 일정이 아님"
           },
           "422": {
             "content": {
@@ -1881,7 +2035,7 @@
             "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 일정 불러오기",
+        "summary": "[견본] 일정 불러오기",
         "tags": [
           "일정"
         ]
