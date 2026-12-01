@@ -1,6 +1,89 @@
 {
   "components": {
     "schemas": {
+      "AccessibilityAttributes": {
+        "additionalProperties": false,
+        "description": "Attributes to enhance accessibility when using assistive technologies like screen readers or model understanding.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Additional information provided by assistive technologies about an element such as instructions, format requirements, or result of an action. For example, a mute button might have a label of 'Mute' and a description of 'Silences notifications about this conversation'.",
+            "title": "Description"
+          },
+          "hidden": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Hides the element and its children from assistive technologies when true. Default is false.",
+            "title": "Hidden"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A short string, typically 1 to 3 words, used by assistive technologies to convey the purpose or intent of an element. For example, an input field might have an accessible label of 'User ID' or a button might be labeled 'Submit'.",
+            "title": "Label"
+          },
+          "live": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "polite",
+                  "assertive"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "off",
+            "description": "Controls screen reader announcements for dynamic updates (WAI-ARIA aria-live). 'polite' waits for user pause; 'assertive' interrupts immediately for alerts.",
+            "title": "Live"
+          }
+        },
+        "title": "AccessibilityAttributes",
+        "type": "object"
+      },
       "AddSpotRequest": {
         "properties": {
           "dwell_min": {
@@ -82,6 +165,88 @@
         "title": "Category",
         "type": "object"
       },
+      "ChoiceChipsComponent": {
+        "additionalProperties": false,
+        "description": "칩 묶음으로 묻는다. 고르면 이벤트 context 에 value 가 붙어 간다.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "ChoiceChips",
+            "default": "ChoiceChips",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "onChoose": {
+            "$ref": "#/components/schemas/EventAction"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              }
+            ],
+            "title": "Question"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "options",
+          "onChoose"
+        ],
+        "title": "ChoiceChipsComponent",
+        "type": "object"
+      },
       "ClosureCheck": {
         "description": "한 장소의 그날 임시휴무 확인 상태.",
         "properties": {
@@ -159,6 +324,244 @@
         "title": "ClosureCheck",
         "type": "object"
       },
+      "ClosureNoticeComponent": {
+        "additionalProperties": false,
+        "description": "이 스팟이 그날 쉰다는 안내. facts 에 휴무가 없으면 아무것도 그리지 않는다.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "ClosureNotice",
+            "default": "ClosureNotice",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "spotId": {
+            "title": "Spotid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "spotId"
+        ],
+        "title": "ClosureNoticeComponent",
+        "type": "object"
+      },
+      "ColumnComponent": {
+        "additionalProperties": false,
+        "description": "자식을 위에서 아래로 놓는다. 화면의 root 는 보통 이것.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "children": {
+            "description": "자식 부품 id. 적은 순서대로 놓인다",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Children",
+            "type": "array"
+          },
+          "component": {
+            "const": "Column",
+            "default": "Column",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          }
+        },
+        "required": [
+          "id",
+          "children"
+        ],
+        "title": "ColumnComponent",
+        "type": "object"
+      },
+      "ComponentCommonMetadata": {
+        "additionalProperties": false,
+        "description": "Optional component-level metadata for vendor extensions.",
+        "properties": {
+          "extensions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Extensions"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "ComponentCommonMetadata",
+        "type": "object",
+        "x-a2ui-inline": true
+      },
+      "ComponentId": {
+        "type": "string"
+      },
+      "DataBinding": {
+        "additionalProperties": false,
+        "properties": {
+          "@path": {
+            "description": "A JSON Pointer path to a value in the data model.",
+            "title": "@Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "@path"
+        ],
+        "title": "DataBinding",
+        "type": "object"
+      },
+      "DateAskComponent": {
+        "additionalProperties": false,
+        "description": "날짜를 묻는 달력 카드. 날짜를 모를 때만.\n\n고르면 이벤트 context 에 date(YYYY-MM-DD)가 붙는다.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "DateAsk",
+            "default": "DateAsk",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "onPick": {
+            "$ref": "#/components/schemas/EventAction"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              }
+            ],
+            "description": "왜 날짜가 필요한지 한 문장",
+            "title": "Question"
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "onPick"
+        ],
+        "title": "DateAskComponent",
+        "type": "object"
+      },
       "ErrorResponse": {
         "description": "오류 응답. FastAPI 기본 오류(`HTTPException`)와 같은 모양이다.",
         "properties": {
@@ -175,6 +578,109 @@
           "detail"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EventAction": {
+        "additionalProperties": false,
+        "description": "누르면 에이전트로 이벤트가 간다.",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/EventBody"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "title": "EventAction",
+        "type": "object"
+      },
+      "EventBody": {
+        "additionalProperties": false,
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DataBinding"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "이벤트에 붙일 값. 고정 id 는 글자 그대로 쓴다. 사용자가 고른 값은 화면이 붙인다",
+            "title": "Context"
+          },
+          "name": {
+            "description": "에이전트가 받을 이벤트 이름. 예: add_spot · pick_time",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "EventBody",
+        "type": "object"
+      },
+      "Extensions": {
+        "additionalProperties": false,
+        "patternProperties": {
+          "^[\\p{XID_Start}_][\\p{XID_Continue}]*$": {}
+        },
+        "type": "object"
+      },
+      "Facts": {
+        "additionalProperties": false,
+        "description": "그날의 사실(`/facts`). 검증 엔진 · 휴무 확인이 채운다.",
+        "properties": {
+          "closures": {
+            "additionalProperties": {
+              "enum": [
+                "red",
+                "orange",
+                "blue",
+                "green",
+                "yellow",
+                "white"
+              ],
+              "type": "string"
+            },
+            "description": "스팟 id → 휴무 배지. red(전면) · orange(일부)만 안내하고 나머지는 표시하지 않는다",
+            "title": "Closures",
+            "type": "object"
+          },
+          "weather": {
+            "anyOf": [
+              {
+                "const": "rain",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "비 예보가 있으면 rain",
+            "title": "Weather"
+          }
+        },
+        "title": "Facts",
         "type": "object"
       },
       "FieldNote": {
@@ -199,6 +705,49 @@
           "message"
         ],
         "title": "FieldNote",
+        "type": "object"
+      },
+      "FunctionCall": {
+        "additionalProperties": false,
+        "description": "Invokes a named function, combining common function properties with the catalog function definition.",
+        "properties": {
+          "@call": {
+            "description": "The name of the function to call.",
+            "title": "@Call",
+            "type": "string"
+          },
+          "args": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Arguments passed to the function.",
+            "title": "Args"
+          },
+          "catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this function, overriding any surface-level default catalogId.",
+            "title": "Catalogid"
+          }
+        },
+        "required": [
+          "@call"
+        ],
+        "title": "FunctionCall",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -233,6 +782,67 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "MapFocusComponent": {
+        "additionalProperties": false,
+        "description": "지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않는다. 화면마다 한 번만.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "MapFocus",
+            "default": "MapFocus",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "spotId": {
+            "title": "Spotid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "spotId"
+        ],
+        "title": "MapFocusComponent",
+        "type": "object"
+      },
       "MeResponse": {
         "description": "로그인하지 않아도 200. 익명이면 user 가 비어 있다.\n화면이 「로그인 버튼」을 그릴지 정하는 데 쓴다.",
         "properties": {
@@ -255,6 +865,117 @@
           "logged_in"
         ],
         "title": "MeResponse",
+        "type": "object"
+      },
+      "NoteComponent": {
+        "additionalProperties": false,
+        "description": "어드바이저가 종이에 적는 짧은 한마디.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "Note",
+            "default": "Note",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "sticker": {
+            "anyOf": [
+              {
+                "enum": [
+                  "maple",
+                  "sakura",
+                  "matcha",
+                  "rain",
+                  "snow",
+                  "torii",
+                  "onsen",
+                  "night",
+                  "onigiri",
+                  "sea"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다",
+            "title": "Sticker"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              }
+            ],
+            "description": "한두 문장. 휴무 · 날씨 · 영업시간 같은 사실은 쓰지 않는다 — 안내 부품과 카드가 보여 준다",
+            "title": "Text"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "info",
+                  "caution"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "caution 은 사용자가 다시 생각해 볼 일이 있을 때만",
+            "title": "Tone"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "NoteComponent",
         "type": "object"
       },
       "PlanFilters": {
@@ -500,6 +1221,217 @@
         "title": "ReorderRequest",
         "type": "object"
       },
+      "RowComponent": {
+        "additionalProperties": false,
+        "description": "자식을 가로로 놓는다. 좁으면 줄을 바꾼다. 스팟 카드 2~3장을 나란히 둘 때.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "children": {
+            "description": "자식 부품 id. 왼쪽부터",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Children",
+            "type": "array"
+          },
+          "component": {
+            "const": "Row",
+            "default": "Row",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          }
+        },
+        "required": [
+          "id",
+          "children"
+        ],
+        "title": "RowComponent",
+        "type": "object"
+      },
+      "SpotCardComponent": {
+        "additionalProperties": false,
+        "description": "스팟 후보 카드. 이름 · 사진 · 휴무 · 날씨 표시는 서버 데이터로 그린다.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "SpotCard",
+            "default": "SpotCard",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          },
+          "onAdd": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventAction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "[담기] 이벤트"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              }
+            ],
+            "description": "이 사람에게 왜 맞는지 한 문장. 사용자가 쓴 말을 살린다",
+            "title": "Reason"
+          },
+          "spotId": {
+            "description": "주어진 spots 의 id 그대로",
+            "title": "Spotid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "spotId",
+          "reason"
+        ],
+        "title": "SpotCardComponent",
+        "type": "object"
+      },
+      "SpotView": {
+        "additionalProperties": false,
+        "description": "카드 · 안내가 그리는 스팟 정보(`/spots/{id}`).",
+        "properties": {
+          "indoor": {
+            "description": "실내면 비 예보에도 ☂ 표시를 하지 않는다",
+            "title": "Indoor",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "한국어 이름",
+            "title": "Name",
+            "type": "string"
+          },
+          "nameJa": {
+            "description": "현지 표기",
+            "title": "Nameja",
+            "type": "string"
+          },
+          "photoUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Photourl"
+          }
+        },
+        "required": [
+          "name",
+          "nameJa",
+          "indoor"
+        ],
+        "title": "SpotView",
+        "type": "object"
+      },
+      "SurfaceData": {
+        "additionalProperties": false,
+        "description": "한 화면의 데이터 모델 루트.",
+        "properties": {
+          "facts": {
+            "$ref": "#/components/schemas/Facts"
+          },
+          "spots": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SpotView"
+            },
+            "title": "Spots",
+            "type": "object"
+          }
+        },
+        "title": "SurfaceData",
+        "type": "object"
+      },
       "TrayItem": {
         "properties": {
           "closure": {
@@ -602,6 +1534,53 @@
         ],
         "title": "TrayResponse",
         "type": "object"
+      },
+      "UiComponent": {
+        "description": "카탈로그의 부품 하나 — `component` 이름으로 갈린다.",
+        "discriminator": {
+          "mapping": {
+            "ChoiceChips": "#/components/schemas/ChoiceChipsComponent",
+            "ClosureNotice": "#/components/schemas/ClosureNoticeComponent",
+            "Column": "#/components/schemas/ColumnComponent",
+            "DateAsk": "#/components/schemas/DateAskComponent",
+            "MapFocus": "#/components/schemas/MapFocusComponent",
+            "Note": "#/components/schemas/NoteComponent",
+            "Row": "#/components/schemas/RowComponent",
+            "SpotCard": "#/components/schemas/SpotCardComponent",
+            "WeatherNotice": "#/components/schemas/WeatherNoticeComponent"
+          },
+          "propertyName": "component"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ColumnComponent"
+          },
+          {
+            "$ref": "#/components/schemas/RowComponent"
+          },
+          {
+            "$ref": "#/components/schemas/NoteComponent"
+          },
+          {
+            "$ref": "#/components/schemas/SpotCardComponent"
+          },
+          {
+            "$ref": "#/components/schemas/ChoiceChipsComponent"
+          },
+          {
+            "$ref": "#/components/schemas/DateAskComponent"
+          },
+          {
+            "$ref": "#/components/schemas/MapFocusComponent"
+          },
+          {
+            "$ref": "#/components/schemas/ClosureNoticeComponent"
+          },
+          {
+            "$ref": "#/components/schemas/WeatherNoticeComponent"
+          }
+        ],
+        "title": "UiComponent"
       },
       "UpdateFiltersRequest": {
         "description": "보낸 칸만 바꾼다. 날짜가 바뀌면 트레이 스팟의 정기휴무를 다시 판정한다.",
@@ -783,6 +1762,62 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WeatherNoticeComponent": {
+        "additionalProperties": false,
+        "description": "그날 날씨 안내. facts 에 날씨가 없으면 아무것도 그리지 않는다.",
+        "properties": {
+          "@accessibility": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessibilityAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "@catalogId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
+            "title": "@Catalogid"
+          },
+          "@metadata": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComponentCommonMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Optional component-level metadata for vendor extensions."
+          },
+          "component": {
+            "const": "WeatherNotice",
+            "default": "WeatherNotice",
+            "title": "Component",
+            "type": "string"
+          },
+          "id": {
+            "$ref": "#/components/schemas/ComponentId"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "WeatherNoticeComponent",
         "type": "object"
       }
     }

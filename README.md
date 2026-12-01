@@ -75,6 +75,7 @@ docker compose up
 | 주소 | 무엇 |
 | --- | --- |
 | http://localhost:5173 | 화면 — "백엔드 연결: 정상" 이 보이면 성공 |
+| http://localhost:5173/?parts | 생성형 UI 부품 갤러리 (개발 서버에서만) |
 | http://localhost:8000/docs | 백엔드 API 문서 |
 | http://localhost:2024/docs | 에이전트 서버 문서 (langgraph dev) |
 

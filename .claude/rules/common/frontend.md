@@ -13,8 +13,9 @@ frontend/src/
 │  ├─ plan/         일정 화면 (입력 → 검증 → 결과, 한 화면의 상태)
 │  ├─ mypage/       (예정) 내 여행 목록
 │  └─ admin/        (예정) 관리자 · 큐레이션 등록
-├─ catalog/         생성형 UI 부품. 부품당 폴더 1개 (컴포넌트 + 견본 stories)
-├─ renderer/        부품 등록표 + 에이전트 출력 검사 + 대체 화면
+├─ catalog/         생성형 UI 부품(부품당 폴더 1개) + 등록표 + 스티커 + 견본(samples.ts)
+├─ renderer/        A2UI 메시지 처리 + 그리기 전 검사 + 대체 화면. 어느 카탈로그든 그린다
+├─ ui/              여러 기능이 같이 쓰는 화면 조각 (date/ 종이 달력)
 ├─ map/             지도 어댑터. 구글맵 코드는 여기에만
 ├─ stream/          에이전트 스트림 연결 (useStream 래퍼)
 ├─ api/             백엔드 호출 함수 (client.ts)
@@ -27,7 +28,7 @@ frontend/src/
 ### import 방향 (한쪽으로만)
 
 ```
-공용(catalog·renderer·map·stream·api·styles) → features/* → App.tsx
+공용(catalog·renderer·ui·map·stream·api·styles) → features/* → App.tsx
 ```
 
 - **기능끼리 서로 import하지 않는다.** `features/mypage`가 `features/plan`의 컴포넌트를 쓰고 싶으면, 그 컴포넌트를 공용 폴더로 올린다.

@@ -1,9 +1,9 @@
 ---
 paths:
   - "frontend/src/features/intro/PaperSheet.tsx"
-  - "frontend/src/features/intro/DateField.tsx"
-  - "frontend/src/features/intro/DateSlip.tsx"
-  - "frontend/src/features/intro/dates.ts"
+  - "frontend/src/ui/date/DateField.tsx"
+  - "frontend/src/ui/date/DateSlip.tsx"
+  - "frontend/src/ui/date/dates.ts"
   - "frontend/src/features/intro/areas.ts"
   - "backend/app/domains/areas/**"
   - "contracts/src/tabidori_contracts/areas.py"

@@ -3,16 +3,18 @@ import { api } from './api/client'
 import IntroScreen from './features/intro/IntroScreen'
 import './App.css'
 
-// 생성형 UI 스파이크(개발 서버에서만, ?spike=genui). 결정이 나면 지운다.
-// DEV 로 import 자체를 감싸야 배포 빌드에서 스파이크 파일(@a2ui/* 포함)이 빠진다
-const GenuiSpike = import.meta.env.DEV ? lazy(() => import('./spike/genui/SpikePage')) : null
-const spike = new URLSearchParams(location.search).get('spike') === 'genui'
+// 생성형 UI 부품 갤러리(개발 서버에서만, ?parts).
+// DEV 로 import 자체를 감싸야 배포 빌드에서 갤러리 파일과 견본 출력이 빠진다
+const PartsGallery = import.meta.env.DEV
+  ? lazy(() => import('./features/parts-gallery/PartsGallery'))
+  : null
+const gallery = new URLSearchParams(location.search).has('parts')
 
 // 시작 연출 스파이크 화면 + 구석의 백엔드 연결 표시 (2차 세팅 때의 연결 확인을 유지)
 export default function App() {
-  return spike && GenuiSpike ? (
+  return gallery && PartsGallery ? (
     <Suspense fallback={null}>
-      <GenuiSpike />
+      <PartsGallery />
     </Suspense>
   ) : (
     <Main />

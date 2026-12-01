@@ -1,11 +1,12 @@
 ---
 paths:
   - "contracts/src/tabidori_contracts/ui_parts.py"
+  - "contracts/fixtures/genui/**"
+  - "backend/app/core/ui_schemas.py"
   - "frontend/src/catalog/**"
   - "frontend/src/renderer/**"
   - "frontend/src/stream/**"
-  - "frontend/src/spike/genui/**"
-  - "spike/genui/**"
+  - "frontend/src/features/parts-gallery/**"
 ---
 
 # 생성형 UI — A2UI 형식 + 작은 렌더러
@@ -40,8 +41,9 @@ paths:
   전체 7초를 기다리면 어색하다. "표준 형식으로 에이전트가 화면을 조립한다"는 근거도 약해진다.
 - **C:** 어려운 부분(프롬프트 · 출력 검사 · 끊어 받기)은 공식 SDK 가 서버에서, 프론트는 우리 부품만. 형식이 표준
   그대로라 나중에 공식 렌더러로 갈아 끼울 수 있다.
-- **검증:** 실제 Claude 출력 6개 + 손 예시 1개를 공식 렌더러와 작은 렌더러로 그려 **글자가 같다**
-  (`frontend/src/spike/genui/mini/equivalence.test.tsx`).
+- **검증:** 스파이크 때 실제 Claude 출력 6개 + 손 예시 1개를 공식 렌더러와 작은 렌더러로 그려 **글자가 같았다.**
+  공식 렌더러를 지운 뒤로는 같은 출력(`contracts/fixtures/genui/`)을 서버 계약 테스트와 프론트 그리기 테스트가
+  같이 쓴다.
 
 ## 작은 렌더러가 받는 것 · 받지 않는 것
 
@@ -89,15 +91,42 @@ paths:
   A2A 를 쓰지 않아 지금은 관계없다.
 - SDK 가 매주 나온다(0.11 → 0.12.1 이 2주). **버전을 고정**한다.
 
-## 아직 정하지 않은 것 (이슈 ④에서)
+## 카탈로그 계약 (11/27 현우)
 
-- 카탈로그 Pydantic 을 `contracts/ui_parts.py` 로 옮길 때 기반 클래스(`ComponentCommon`)를 위해 contracts 가
-  `a2ui-core` 에 의존할지, 우리 기반 클래스를 둘지.
-- 프론트 부품 props 타입을 어디서 만들지(카탈로그 JSON → TS).
-- Express 를 메인 그래프에서 끊어 받아 프론트로 흘리는 경로(`stream/`).
-- `ui-part` 스킬 · `contracts.md` 의 "도구 스키마" 문구를 A2UI 카탈로그 기준으로 고친다.
-- 부품 목록: 한마디 · 스팟 카드 · 칩 묶음 · 달력 카드 · 지도 초점 · 배치(가로 · 세로) + **스티커 칸**,
-  **휴무 · 날씨 안내(코드가 문장)**. 스티커 세트 8~10장.
+| 정한 것 | 고른 안 | 버린 안 |
+| --- | --- | --- |
+| contracts 가 기대는 것 | **`a2ui-core` 만**(0.7.x). 공통 칸 · `DataBinding` 을 공식 정의에서 가져온다 | SDK 전체(antlr4 등이 딸려 온다 — SDK 는 Claude 를 부르는 쪽에만) · 직접 정의(A2UI 가 바뀌어도 어긋난 걸 모른다) |
+| 프론트 타입 | **OpenAPI 스키마 목록에 끼워 넣기**(`backend/app/core/ui_schemas.py`) → 기존 `gen:api` | 타입용 가짜 API(Swagger 에 구현할 일처럼 보인다) · 별도 생성기(생성기가 둘이 된다) |
 
-스파이크 코드: `spike/genui/`(Claude 쪽 · 결과), `frontend/src/spike/genui/`(세 안 나란히, 개발 서버 `?spike=genui`).
-이슈 ④ 첫 커밋에서 작은 렌더러를 `frontend/src/renderer/` 로 옮기고 스파이크 폴더와 `@a2ui/*` 패키지를 지운다.
+- **A2UI 보다 좁게 연다.** 값은 글자 · `{"@path"}` 만(함수 호출 없음), 동작은 이벤트만, 자식은 고정 목록만.
+  Claude 가 보는 카탈로그 JSON 에 함수 호출이 없는지를 테스트가 지킨다. 배치(Column · Row)도 기본 카탈로그 것을
+  쓰지 않고 `children` 만 있는 우리 것으로 — 렌더러가 무시할 칸(정렬 등)을 Claude 에게 보이지 않는다.
+- **스티커는 한마디(Note) 옆에만.** 스팟 카드에는 ⚠ 휴무 · ☂ 실외 같은 사실 배지가 있어 "비" 스티커와 섞이면
+  헷갈린다. 세트 10장: 단풍 · 벚꽃 · 말차 · 비 · 눈 · 도리이 · 온천 · 야경 · 먹거리 · 바다. 지금 그림은 초안이다.
+- **휴무 · 날씨 안내는 `ClosureNotice` · `WeatherNotice`.** Claude 는 놓을 자리만 정하고 문장은 부품이 사실로 만든다.
+  사실이 없으면 아무것도 그리지 않는다.
+- **휴무는 Loop A 배지 그대로**(`facts.closures`: 스팟 id → 배지). 안내하는 건 red(전면) · orange(일부)뿐.
+- **날짜 묻기는 시작 화면 달력을 같이 쓴다.** 공용 폴더가 기능 폴더를 import 하지 않도록 달력을 `ui/date/` 로 올렸다.
+- 확인은 Storybook 이 아니라 **개발 서버 `?parts` 갤러리**. 견본도 진짜 렌더러를 거친다 — 패키지가 늘지 않는다.
+
+## 함정 (구현)
+
+- **생성 타입은 기본값이 있는 칸을 "항상 있음"으로 적는다**(openapi-typescript 기본 설정). 서버가 보내는
+  데이터 모델은 기본값까지 채워 오므로 맞지만, **Claude 가 쓴 부품 props 는 빠질 수 있다.** 그래서 등록표가
+  props 를 타입 대신 값으로 좁힌다(`str()` · `isSticker()`).
+- **macOS 는 파일 이름 대소문자를 가리지 않는다.** 같은 폴더에 `surface.ts` 와 `Surface.tsx` 를 두면 `./Surface`
+  가 엉뚱한 파일로 풀린다. 그래서 `surfaceState.ts` · `SurfaceView.tsx`.
+- 견본 출력은 `frontend` 밖(`contracts/fixtures`)이라 개발 서버의 `server.fs.allow` 에 그 폴더만 더했다.
+  지정하면 기본값을 대신하므로 `'.'` 도 같이 둔다.
+- `MapFocus` 는 개발 모드(StrictMode)에서 두 번 알린다. 지도 쪽이 같은 스팟이면 무시해야 한다.
+
+## 아직 정하지 않은 것
+
+- Express 를 메인 그래프에서 끊어 받아 프론트로 흘리는 경로(`stream/`). 그 API 가 생기면 응답 선언이 카탈로그
+  모델을 참조하게 하고 `ui_schemas.py` 를 지운다.
+- 화면 조립 호출에서 생각을 끄면 얼마나 빨라지는지 실측.
+- 새 카탈로그(안내 부품 · 스티커 · 좁힌 값)로 Claude 가 실제로 어떻게 조립하는지 — 결과를 `contracts/fixtures/genui/`
+  에 더한다. 예전 출력은 지우지 않는다.
+- 스티커 최종 그림(Recraft 등으로 세트 통일).
+
+스파이크 코드(세 안 비교 · 측정 스크립트)는 11/27 에 지웠다. 필요하면 git 기록에서 `spike/genui/` 를 찾는다.

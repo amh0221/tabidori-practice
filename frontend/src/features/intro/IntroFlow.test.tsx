@@ -28,7 +28,7 @@ const KYOTO: ReadLineResponse = {
 describe('시작 연출 흐름', () => {
   // 달력 모듈을 처음 불러오는 데 실제 시간이 걸린다(가짜 타이머로는 못 당긴다) — 미리 한 번 불러 둔다
   beforeAll(async () => {
-    await import('./DateSlip')
+    await import('../../ui/date/DateSlip')
   })
   beforeEach(() => {
     vi.useFakeTimers()

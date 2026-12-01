@@ -907,6 +907,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AccessibilityAttributes
+         * @description Attributes to enhance accessibility when using assistive technologies like screen readers or model understanding.
+         */
+        AccessibilityAttributes: {
+            /**
+             * Description
+             * @description Additional information provided by assistive technologies about an element such as instructions, format requirements, or result of an action. For example, a mute button might have a label of 'Mute' and a description of 'Silences notifications about this conversation'.
+             * @default null
+             */
+            description: string | components["schemas"]["DataBinding"] | components["schemas"]["FunctionCall"] | null;
+            /**
+             * Hidden
+             * @description Hides the element and its children from assistive technologies when true. Default is false.
+             * @default null
+             */
+            hidden: boolean | components["schemas"]["DataBinding"] | components["schemas"]["FunctionCall"] | null;
+            /**
+             * Label
+             * @description A short string, typically 1 to 3 words, used by assistive technologies to convey the purpose or intent of an element. For example, an input field might have an accessible label of 'User ID' or a button might be labeled 'Submit'.
+             * @default null
+             */
+            label: string | components["schemas"]["DataBinding"] | components["schemas"]["FunctionCall"] | null;
+            /**
+             * Live
+             * @description Controls screen reader announcements for dynamic updates (WAI-ARIA aria-live). 'polite' waits for user pause; 'assertive' interrupts immediately for alerts.
+             * @default off
+             */
+            live: ("off" | "polite" | "assertive") | null;
+        };
         /** AddSpotRequest */
         AddSpotRequest: {
             /**
@@ -947,6 +977,36 @@ export interface components {
             name_ko: string;
         };
         /**
+         * ChoiceChipsComponent
+         * @description 칩 묶음으로 묻는다. 고르면 이벤트 context 에 value 가 붙어 간다.
+         */
+        ChoiceChipsComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "ChoiceChips";
+            id: components["schemas"]["ComponentId"];
+            onChoose: components["schemas"]["EventAction"];
+            /** Options */
+            options: string[];
+            /** Question */
+            question: string | components["schemas"]["DataBinding"];
+        };
+        /**
          * ClosureCheck
          * @description 한 장소의 그날 임시휴무 확인 상태.
          */
@@ -979,6 +1039,113 @@ export interface components {
             status: "checking" | "done" | "failed";
         };
         /**
+         * ClosureNoticeComponent
+         * @description 이 스팟이 그날 쉰다는 안내. facts 에 휴무가 없으면 아무것도 그리지 않는다.
+         */
+        ClosureNoticeComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "ClosureNotice";
+            id: components["schemas"]["ComponentId"];
+            /** Spotid */
+            spotId: string;
+        };
+        /**
+         * ColumnComponent
+         * @description 자식을 위에서 아래로 놓는다. 화면의 root 는 보통 이것.
+         */
+        ColumnComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * Children
+             * @description 자식 부품 id. 적은 순서대로 놓인다
+             */
+            children: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "Column";
+            id: components["schemas"]["ComponentId"];
+        };
+        /**
+         * ComponentCommonMetadata
+         * @description Optional component-level metadata for vendor extensions.
+         */
+        ComponentCommonMetadata: {
+            /** @default null */
+            extensions: components["schemas"]["Extensions"] | null;
+        };
+        ComponentId: string;
+        /** DataBinding */
+        DataBinding: {
+            /**
+             * @Path
+             * @description A JSON Pointer path to a value in the data model.
+             */
+            "@path": string;
+        };
+        /**
+         * DateAskComponent
+         * @description 날짜를 묻는 달력 카드. 날짜를 모를 때만.
+         *
+         *     고르면 이벤트 context 에 date(YYYY-MM-DD)가 붙는다.
+         */
+        DateAskComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "DateAsk";
+            id: components["schemas"]["ComponentId"];
+            onPick: components["schemas"]["EventAction"];
+            /**
+             * Question
+             * @description 왜 날짜가 필요한지 한 문장
+             */
+            question: string | components["schemas"]["DataBinding"];
+        };
+        /**
          * ErrorResponse
          * @description 오류 응답. FastAPI 기본 오류(`HTTPException`)와 같은 모양이다.
          */
@@ -989,6 +1156,51 @@ export interface components {
              * @example 확인 카드에 먼저 답해 주세요
              */
             detail: string;
+        };
+        /**
+         * EventAction
+         * @description 누르면 에이전트로 이벤트가 간다.
+         */
+        EventAction: {
+            event: components["schemas"]["EventBody"];
+        };
+        /** EventBody */
+        EventBody: {
+            /**
+             * Context
+             * @description 이벤트에 붙일 값. 고정 id 는 글자 그대로 쓴다. 사용자가 고른 값은 화면이 붙인다
+             * @default null
+             */
+            context: {
+                [key: string]: string | number | boolean | components["schemas"]["DataBinding"];
+            } | null;
+            /**
+             * Name
+             * @description 에이전트가 받을 이벤트 이름. 예: add_spot · pick_time
+             */
+            name: string;
+        };
+        Extensions: {
+            [key: string]: unknown;
+        };
+        /**
+         * Facts
+         * @description 그날의 사실(`/facts`). 검증 엔진 · 휴무 확인이 채운다.
+         */
+        Facts: {
+            /**
+             * Closures
+             * @description 스팟 id → 휴무 배지. red(전면) · orange(일부)만 안내하고 나머지는 표시하지 않는다
+             */
+            closures?: {
+                [key: string]: "red" | "orange" | "blue" | "green" | "yellow" | "white";
+            };
+            /**
+             * Weather
+             * @description 비 예보가 있으면 rain
+             * @default null
+             */
+            weather: "rain" | null;
         };
         /**
          * FieldNote
@@ -1002,6 +1214,31 @@ export interface components {
             field: "area" | "date" | "modes";
             /** Message */
             message: string;
+        };
+        /**
+         * FunctionCall
+         * @description Invokes a named function, combining common function properties with the catalog function definition.
+         */
+        FunctionCall: {
+            /**
+             * @Call
+             * @description The name of the function to call.
+             */
+            "@call": string;
+            /**
+             * Args
+             * @description Arguments passed to the function.
+             * @default null
+             */
+            args: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Catalogid
+             * @description The catalog ID for this function, overriding any surface-level default catalogId.
+             * @default null
+             */
+            catalogId: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1019,6 +1256,33 @@ export interface components {
             status: "ok";
         };
         /**
+         * MapFocusComponent
+         * @description 지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않는다. 화면마다 한 번만.
+         */
+        MapFocusComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "MapFocus";
+            id: components["schemas"]["ComponentId"];
+            /** Spotid */
+            spotId: string;
+        };
+        /**
          * MeResponse
          * @description 로그인하지 않아도 200. 익명이면 user 가 비어 있다.
          *     화면이 「로그인 버튼」을 그릴지 정하는 데 쓴다.
@@ -1027,6 +1291,48 @@ export interface components {
             /** Logged In */
             logged_in: boolean;
             user?: components["schemas"]["User"] | null;
+        };
+        /**
+         * NoteComponent
+         * @description 어드바이저가 종이에 적는 짧은 한마디.
+         */
+        NoteComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "Note";
+            id: components["schemas"]["ComponentId"];
+            /**
+             * Sticker
+             * @description 사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다
+             * @default null
+             */
+            sticker: ("maple" | "sakura" | "matcha" | "rain" | "snow" | "torii" | "onsen" | "night" | "onigiri" | "sea") | null;
+            /**
+             * Text
+             * @description 한두 문장. 휴무 · 날씨 · 영업시간 같은 사실은 쓰지 않는다 — 안내 부품과 카드가 보여 준다
+             */
+            text: string | components["schemas"]["DataBinding"];
+            /**
+             * Tone
+             * @description caution 은 사용자가 다시 생각해 볼 일이 있을 때만
+             * @default null
+             */
+            tone: ("info" | "caution") | null;
         };
         /** PlanFilters */
         PlanFilters: {
@@ -1118,6 +1424,113 @@ export interface components {
              */
             tray_version: number;
         };
+        /**
+         * RowComponent
+         * @description 자식을 가로로 놓는다. 좁으면 줄을 바꾼다. 스팟 카드 2~3장을 나란히 둘 때.
+         */
+        RowComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * Children
+             * @description 자식 부품 id. 왼쪽부터
+             */
+            children: string[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "Row";
+            id: components["schemas"]["ComponentId"];
+        };
+        /**
+         * SpotCardComponent
+         * @description 스팟 후보 카드. 이름 · 사진 · 휴무 · 날씨 표시는 서버 데이터로 그린다.
+         */
+        SpotCardComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "SpotCard";
+            id: components["schemas"]["ComponentId"];
+            /**
+             * @description [담기] 이벤트
+             * @default null
+             */
+            onAdd: components["schemas"]["EventAction"] | null;
+            /**
+             * Reason
+             * @description 이 사람에게 왜 맞는지 한 문장. 사용자가 쓴 말을 살린다
+             */
+            reason: string | components["schemas"]["DataBinding"];
+            /**
+             * Spotid
+             * @description 주어진 spots 의 id 그대로
+             */
+            spotId: string;
+        };
+        /**
+         * SpotView
+         * @description 카드 · 안내가 그리는 스팟 정보(`/spots/{id}`).
+         */
+        SpotView: {
+            /**
+             * Indoor
+             * @description 실내면 비 예보에도 ☂ 표시를 하지 않는다
+             */
+            indoor: boolean;
+            /**
+             * Name
+             * @description 한국어 이름
+             */
+            name: string;
+            /**
+             * Nameja
+             * @description 현지 표기
+             */
+            nameJa: string;
+            /**
+             * Photourl
+             * @default null
+             */
+            photoUrl: string | null;
+        };
+        /**
+         * SurfaceData
+         * @description 한 화면의 데이터 모델 루트.
+         */
+        SurfaceData: {
+            facts?: components["schemas"]["Facts"];
+            /** Spots */
+            spots?: {
+                [key: string]: components["schemas"]["SpotView"];
+            };
+        };
         /** TrayItem */
         TrayItem: {
             /** @description 날짜가 없으면 비어 있다 */
@@ -1172,6 +1585,11 @@ export interface components {
              */
             tray_version: number;
         };
+        /**
+         * UiComponent
+         * @description 카탈로그의 부품 하나 — `component` 이름으로 갈린다.
+         */
+        UiComponent: components["schemas"]["ColumnComponent"] | components["schemas"]["RowComponent"] | components["schemas"]["NoteComponent"] | components["schemas"]["SpotCardComponent"] | components["schemas"]["ChoiceChipsComponent"] | components["schemas"]["DateAskComponent"] | components["schemas"]["MapFocusComponent"] | components["schemas"]["ClosureNoticeComponent"] | components["schemas"]["WeatherNoticeComponent"];
         /**
          * UpdateFiltersRequest
          * @description 보낸 칸만 바꾼다. 날짜가 바뀌면 트레이 스팟의 정기휴무를 다시 판정한다.
@@ -1235,6 +1653,31 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WeatherNoticeComponent
+         * @description 그날 날씨 안내. facts 에 날씨가 없으면 아무것도 그리지 않는다.
+         */
+        WeatherNoticeComponent: {
+            /** @default null */
+            "@accessibility": components["schemas"]["AccessibilityAttributes"] | null;
+            /**
+             * @Catalogid
+             * @description The catalog ID for this component, overriding any surface-level default catalogId.
+             * @default null
+             */
+            "@catalogId": string | null;
+            /**
+             * @description Optional component-level metadata for vendor extensions.
+             * @default null
+             */
+            "@metadata": components["schemas"]["ComponentCommonMetadata"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            component: "WeatherNotice";
+            id: components["schemas"]["ComponentId"];
         };
     };
     responses: never;

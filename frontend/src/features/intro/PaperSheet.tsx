@@ -1,7 +1,7 @@
 // 설계: notes/itinerary-sheet.md
 // 종이 일정표(旅のしおり). 한 줄로 쓰면 어드바이저가 칸마다 손글씨로 받아 적고, 칸에서 직접 골라도 된다
 import type { Area } from '../../api/client'
-import DateField from './DateField'
+import DateField from '../../ui/date/DateField'
 import type { FieldNotes, Itinerary, Mode } from './oneLine'
 import { EXAMPLE_LINE, MODE_LABEL } from './oneLine'
 

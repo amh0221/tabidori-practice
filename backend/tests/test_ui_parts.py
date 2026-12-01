@@ -1,0 +1,108 @@
+"""생성형 UI 카탈로그 계약 — 실제 Claude 출력이 통과하고, 렌더러가 못 그리는 값은 막히는가."""
+
+import json
+from pathlib import Path
+from typing import get_args
+
+import pytest
+from pydantic import ValidationError
+
+from app.main import app
+from tabidori_contracts.ui_parts import (
+    CATALOG,
+    CATALOG_ID,
+    PART_MODELS,
+    Sticker,
+    SurfaceData,
+    UiComponent,
+)
+
+FIXTURES = Path(__file__).parents[2] / "contracts" / "fixtures" / "genui"
+OUTPUTS = sorted(p for p in FIXTURES.glob("*.json") if p.name != "data.json")
+
+
+def components(path: Path) -> list[dict]:
+    out = []
+    for m in json.loads(path.read_text())["messages"]:
+        body = m.get("createSurface") or m.get("updateComponents") or {}
+        out += body.get("components", [])
+    return out
+
+
+def test_견본_출력이_있다():
+    assert len(OUTPUTS) >= 7
+
+
+@pytest.mark.parametrize("path", OUTPUTS, ids=lambda p: p.stem)
+def test_실제_출력의_부품은_모두_계약을_통과한다(path: Path):
+    for c in components(path):
+        UiComponent.model_validate(c)
+
+
+@pytest.mark.parametrize("path", OUTPUTS, ids=lambda p: p.stem)
+def test_실제_출력은_우리_카탈로그를_쓴다(path: Path):
+    for m in json.loads(path.read_text())["messages"]:
+        assert m["version"] == "1.0"
+        if "createSurface" in m:
+            assert m["createSurface"]["catalogId"] == CATALOG_ID
+
+
+def test_서버_데이터_견본도_계약을_통과한다():
+    data = json.loads((FIXTURES / "data.json").read_text())
+    for facts in data["factsByScenario"].values():
+        SurfaceData.model_validate({"spots": data["spots"], "facts": facts})
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        # 렌더러가 못 그리는 값 — 함수 호출
+        {"id": "n", "component": "Note", "text": {"call": "formatString", "args": {}}},
+        # 함수 호출 동작
+        {
+            "id": "c",
+            "component": "ChoiceChips",
+            "question": "언제?",
+            "options": ["오전", "오후"],
+            "onChoose": {"functionCall": {"call": "openUrl", "args": {}}},
+        },
+        # 템플릿 자식
+        {"id": "r", "component": "Column", "children": {"componentId": "a", "path": "/xs"}},
+        # 목록에 없는 스티커
+        {"id": "n", "component": "Note", "text": "단풍", "sticker": "unicorn"},
+        # 모르는 칸
+        {"id": "n", "component": "Note", "text": "단풍", "color": "red"},
+        # 모르는 부품
+        {"id": "b", "component": "Banner"},
+    ],
+    ids=["함수호출_값", "함수호출_동작", "템플릿_자식", "없는_스티커", "모르는_칸", "모르는_부품"],
+)
+def test_렌더러가_못_그리는_출력은_막힌다(bad: dict):
+    with pytest.raises(ValidationError):
+        UiComponent.model_validate(bad)
+
+
+def test_카탈로그와_부품_목록이_같다():
+    names = {m.model_fields["component"].default for m in PART_MODELS}
+    assert set(CATALOG.components) == names
+    assert CATALOG.catalog_id == CATALOG_ID
+
+
+def test_스티커_그림이_목록과_같다():
+    folder = Path(__file__).parents[2] / "frontend" / "src" / "catalog" / "stickers"
+    assert {p.stem for p in folder.glob("*.svg")} == set(get_args(Sticker))
+
+
+def test_OpenAPI에_카탈로그_타입이_실린다():
+    schemas = app.openapi()["components"]["schemas"]
+    assert "UiComponent" in schemas
+    assert "SurfaceData" in schemas
+    mapping = schemas["UiComponent"]["discriminator"]["mapping"]
+    assert set(mapping) == {m.model_fields["component"].default for m in PART_MODELS}
+
+
+def test_Claude가_보는_카탈로그에_함수_호출이_없다():
+    # 공통 칸(@accessibility 등)을 통해서라도 렌더러가 못 그리는 값이 열리면 안 된다
+    text = json.dumps(CATALOG.to_json())
+    assert "functionCall" not in text
+    assert "FunctionCall" not in text

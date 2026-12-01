@@ -252,61 +252,6 @@
   cursor: default;
 }
 
-/* 날짜 칸 — 손글씨로 적힌 날짜가 곧 버튼 */
-.date-row {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-}
-.date-btn {
-  padding: 0;
-  cursor: pointer;
-  text-align: left;
-}
-.date-btn .placeholder {
-  color: var(--color-paper-sub);
-}
-.date-btn:focus-visible,
-.date-clear:focus-visible {
-  outline: 2px solid var(--color-indigo-700);
-  outline-offset: 2px;
-}
-.date-clear {
-  border: 0;
-  background: transparent;
-  padding: 4px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--color-text-sub);
-  text-decoration: underline;
-  cursor: pointer;
-}
-/* 달력 쪽지 — body 에 붙는다(DateField.tsx). 지도 · 종이새 위에 뜬다 */
-.date-slip {
-  position: fixed;
-  z-index: 50;
-  padding: 8px 12px;
-  background: var(--color-paper);
-  border: 1.5px solid var(--color-paper-line);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-paper);
-  color: var(--color-text);
-  --rdp-accent-color: var(--color-indigo-700);
-  --rdp-accent-background-color: var(--color-paper-shade);
-  --rdp-today-color: var(--color-indigo-700);
-  --rdp-day-height: 38px;
-  --rdp-day-width: 38px;
-  --rdp-day_button-height: 36px;
-  --rdp-day_button-width: 36px;
-}
-.date-slip .rdp-selected .rdp-day_button {
-  background: var(--color-indigo-700);
-  color: var(--color-paper);
-}
-/* 다가오는 일요일 — 고르지 않았을 때 처음 눈이 가는 곳 */
-.date-slip .suggested:not(.rdp-selected) .rdp-day_button {
-  border: 1.5px dashed var(--color-indigo-700);
-}
 .foot {
   margin-top: auto;
   display: flex;
