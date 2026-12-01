@@ -17,7 +17,7 @@ frontend/src/
 ├─ renderer/        A2UI 메시지 처리 + 그리기 전 검사 + 대체 화면. 어느 카탈로그든 그린다
 ├─ ui/              여러 기능이 같이 쓰는 화면 조각 (date/ 종이 달력)
 ├─ map/             지도 어댑터. 구글맵 코드는 여기에만
-├─ stream/          에이전트 스트림 연결 (useStream 래퍼)
+├─ stream/          웹서버 SSE 읽기 (에이전트 서버에 직접 붙지 않는다 — 웹서버가 중계)
 ├─ api/             백엔드 호출 함수 (client.ts)
 ├─ api/generated/   OpenAPI에서 자동 생성한 타입 (손대지 않음, 훅이 막는다)
 └─ styles/tokens.css  색·간격·동작 시간

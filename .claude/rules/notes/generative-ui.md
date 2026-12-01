@@ -2,7 +2,11 @@
 paths:
   - "contracts/src/tabidori_contracts/ui_parts.py"
   - "contracts/fixtures/genui/**"
-  - "backend/app/core/ui_schemas.py"
+  - "contracts/src/tabidori_contracts/chat.py"
+  - "contracts/src/tabidori_contracts/graph.py"
+  - "agent/src/agent/**"
+  - "agent/scripts/measure_first_view.py"
+  - "backend/app/domains/chat/**"
   - "frontend/src/catalog/**"
   - "frontend/src/renderer/**"
   - "frontend/src/stream/**"
@@ -30,7 +34,7 @@ paths:
 | 유효한 출력 | 6/6 | 6/6 | A 와 같은 출력 |
 | 없는 스팟 · 휴무 스팟 추천 | 0 | 0 | 0 |
 | 전체 응답(평균) | 6.3초 | 7.0초 | A 와 같다 |
-| 첫 부품까지 | 0.6~1.3초(스트리밍) | 끝나야 보임 | A 와 같다 |
+| 첫 글자까지 | 0.6~1.3초(스트리밍) | 끝나야 보임 | A 와 같다 |
 | 프론트 추가 크기 | **+410KB**(gzip +109KB) | 수 KB | **+5KB**(gzip +1.8KB) |
 | 배치 | 중첩 자유 | 위→아래 나열 | 중첩 자유 |
 | 버전 변화 | React 렌더러 부 버전마다 호환 깨짐 | 없음 | 서버 SDK 만(버전 고정) |
@@ -96,7 +100,7 @@ paths:
 | 정한 것 | 고른 안 | 버린 안 |
 | --- | --- | --- |
 | contracts 가 기대는 것 | **`a2ui-core` 만**(0.7.x). 공통 칸 · `DataBinding` 을 공식 정의에서 가져온다 | SDK 전체(antlr4 등이 딸려 온다 — SDK 는 Claude 를 부르는 쪽에만) · 직접 정의(A2UI 가 바뀌어도 어긋난 걸 모른다) |
-| 프론트 타입 | **OpenAPI 스키마 목록에 끼워 넣기**(`backend/app/core/ui_schemas.py`) → 기존 `gen:api` | 타입용 가짜 API(Swagger 에 구현할 일처럼 보인다) · 별도 생성기(생성기가 둘이 된다) |
+| 프론트 타입 | **OpenAPI 를 거쳐 기존 `gen:api`** — 처음에는 스키마 목록에 끼워 넣었고, 12/01 부터는 `/chat/start` 응답 선언이 참조한다 | 타입용 가짜 API(Swagger 에 구현할 일처럼 보인다) · 별도 생성기(생성기가 둘이 된다) |
 
 - **A2UI 보다 좁게 연다.** 값은 글자 · `{"@path"}` 만(함수 호출 없음), 동작은 이벤트만, 자식은 고정 목록만.
   Claude 가 보는 카탈로그 JSON 에 함수 호출이 없는지를 테스트가 지킨다. 배치(Column · Row)도 기본 카탈로그 것을
@@ -120,13 +124,71 @@ paths:
   지정하면 기본값을 대신하므로 `'.'` 도 같이 둔다.
 - `MapFocus` 는 개발 모드(StrictMode)에서 두 번 알린다. 지도 쪽이 같은 스팟이면 무시해야 한다.
 
+## 첫 화면 스트림 (12/01)
+
+```
+브라우저 ─POST /chat/start─▶ 웹서버 ─SDK runs.stream─▶ 에이전트 서버(main 그래프 · first_view)
+   ◀── SSE ── 웹서버(거르기 · 데이터 붙이기) ◀── custom 조각 ──  Claude 스트림 → SDK 파서
+```
+
+- **스파이크 표의 "0.6~1.3초"는 첫 글자였다(첫 부품이 아니다).** SDK 스트림 파서에 실제 출력을 조금씩 넣어 보니
+  root 가 마지막이면 메시지가 **끝에 한꺼번에** 나온다. root 를 먼저 쓰면 `createSurface` 가 바로 나오고 부품이
+  `updateComponents` 로 하나씩, 한마디는 글자가 늘어나며 여러 번 온다. 그래서 프롬프트에 "root 를 맨 먼저"를 넣었다.
+- **`children` 은 `list[ComponentId]`.** `list[str]` 이면 SDK 가 자식 연결을 못 알아봐 실제 출력 6개가 모두
+  "root 에서 닿지 않는 부품"으로 깨졌다. 1차 테스트는 부품 모양만 봐서 못 잡았다 — 이제 실제 raw 를 SDK 로 읽는
+  테스트(`agent/tests`)가 지킨다.
+- **조각 모양**(`contracts/chat.py`): `a2ui`(메시지 하나) · `say`(글자 조각, 이어 붙인다) · `error` · `end`.
+  FastAPI 의 `EventSourceResponse` + `AsyncIterable[ChatEvent]` 로 Swagger 에 조각 스키마가 나온다.
+  빈 칸(null)은 보내지 않는다(`response_model_exclude_none`).
+- **웹서버가 거른다.** 계약에 안 맞는 메시지, 없는 스팟, 휴무(red) 스팟 카드 · 지도 초점은 브라우저로 보내지
+  않는다. `createSurface` 바로 뒤에 데이터 모델을 붙인다 — 카드가 이름 없이 그려지는 순간이 없게.
+- **409 는 스레드 선점으로.** `threads.create(if_exists="raise")` 라 동시에 두 번 눌러도 하나만 이긴다. 실패하면
+  스레드를 지워 다시 시작할 수 있게 한다.
+- `/chat/start` 오류는 `err()` 대신 `json_err()` — 경로의 응답 종류가 `text/event-stream` 이라 `err()` 를 쓰면
+  404 · 409 도 스트림으로 적힌다.
+- **Sonnet 5.5 는 `thinking: disabled` 를 400 으로 거절한다.** 답 앞의 생각을 끄는 값은 `between_tools`.
+
+### 생각 설정 실측 (12/01, sonnet 5.5, 세 장면 × 2회)
+
+| 생각 | 첫 부품 | 끝 | 출력 토큰 | 깨진 출력 |
+| --- | --- | --- | --- | --- |
+| 적응형(기본) | 0.8 ~ 7.9초 | 3.3 ~ 9.8초 | 312 ~ 1245 | 4 / 6 |
+| **`between_tools`** | **0.77 ~ 0.9초** | **3.0 ~ 3.9초** | 370 ~ 489 | 1 / 6 |
+
+- **`between_tools` 를 기본으로 정했다**(`GENUI_THINKING` 비우면 이것, `adaptive` 로 되돌린다).
+  착지 연출(4초) 안에 첫 부품이 1초 안쪽으로 나온다. 적응형은 생각이 길어지는 회차가 섞여 7초를 넘겼다.
+- **깨진 출력의 원인은 생각이 아니라 카탈로그였다.** 동작 칸을 우리 모델(`EventAction` 클래스)로 감쌌더니
+  SDK 가 동작 칸으로 알아보지 못해 프롬프트에 `Map keys: event` 로 적혔고, Claude 가 `Event("…")` 대신
+  `{event: "…"}` · `{event: Event(…)}` 를 썼다. 타입을 SDK 의 `Action` 그대로 두고 함수 호출만 검사로 막았다.
+- 나머지 하나는 이름 없이 `MapFocus("…")` 만 쓴 줄(Express 문법 오류). 프롬프트에 "모든 부품은 `이름 = 부품(...)`,
+  root 에서 이어지게"를 넣었다. 칩 선택지를 `{label, value}` 객체로 쓴 출력도 있어 `options` 설명에 예를 붙였다.
+- 깨진 출력도 견본에 남겨 둔다 — 테스트가 "지금도 문제로 남고 멈추지 않는다"를 따로 본다.
+- 고친 뒤 다시 쟀다(12/01 13:30, `between_tools`, 세 장면 × 2회):
+
+| 장면 | 첫 부품 | 끝 | 깨진 출력 |
+| --- | --- | --- | --- |
+| no-date | 2.15 / 1.01초 | 4.72 / 3.43초 | 0 |
+| date-rain | 0.80 / 0.85초 | 3.16 / 3.21초 | 0 |
+| area-only | 0.82 / 0.91초 | 3.16 / 3.64초 | 0 |
+
+  깨진 출력 0 / 6. 첫 부품이 2초를 넘은 한 번(no-date 1회차)은 다시 나오면 원인을 본다 — 지금은 한 번뿐이라 판단하지 않는다.
+  다시 잴 때: `scripts/measure_first_view.py 2`.
+
+## 함정 (스트림)
+
+- 의존성이 바디보다 먼저 풀린다. 스레드를 만드는 의존성(`claim_plan`)에 **바디를 같이 받게** 해야 바디가 틀렸을 때
+  (422) 스레드를 만들지 않는다. 안 그러면 그 일정은 영영 409 가 된다.
+- 스트림이 시작되면 상태 코드를 바꿀 수 없다. 404 · 409 는 의존성에서, 그 뒤 실패는 `error` 조각으로.
+- `langgraph dev` 는 그래프 파일을 경로로 읽는다. `from agent.x import` 가 되려면 agent 가 설치된 패키지여야 한다
+  (`agent/pyproject.toml` 의 hatch 설정).
+- 받는 중에는 아직 안 온 자식이 렌더러 검사에서 "없는 부품"으로 잡힌다. 문제 기록은 다 받은 뒤에만.
+
 ## 아직 정하지 않은 것
 
-- Express 를 메인 그래프에서 끊어 받아 프론트로 흘리는 경로(`stream/`). 그 API 가 생기면 응답 선언이 카탈로그
-  모델을 참조하게 하고 `ui_schemas.py` 를 지운다.
-- 화면 조립 호출에서 생각을 끄면 얼마나 빨라지는지 실측.
-- 새 카탈로그(안내 부품 · 스티커 · 좁힌 값)로 Claude 가 실제로 어떻게 조립하는지 — 결과를 `contracts/fixtures/genui/`
-  에 더한다. 예전 출력은 지우지 않는다.
+- 일정 · 후보 스팟은 아직 가짜(`backend/app/domains/chat/dev_data.py`, 교토 고정). 일정 저장소 · 큐레이션 DB 가
+  생기면 그쪽으로. 에이전트가 후보를 직접 찾게 되면 MCP 도구로 바꾼다.
+- 부품을 누른 뒤의 흐름(`/chat/answer`).
+- 받는 도중 브라우저가 끊으면 스레드는 남는다 → 그 일정은 409. 재시도 정책은 착지 화면을 만들 때 정한다.
 - 스티커 최종 그림(Recraft 등으로 세트 통일).
 
 스파이크 코드(세 안 비교 · 측정 스크립트)는 11/27 에 지웠다. 필요하면 git 기록에서 `spike/genui/` 를 찾는다.
