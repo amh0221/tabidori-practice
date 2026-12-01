@@ -8,6 +8,7 @@ import { CATALOG_ID } from '../../catalog/types'
 import Screen from '../../renderer/Screen'
 import type { ActionEvent } from '../../renderer/surfaceState'
 import { factsFor, OUTPUTS, sample, SPOTS, withData } from '../../catalog/samples'
+import LiveFirstView from './LiveFirstView'
 import './gallery.css'
 
 const add = (spotId: string) => ({ event: { name: 'add_spot', context: { spotId } } })
@@ -217,6 +218,10 @@ export default function PartsGallery() {
       <div className="gallery">
         <main>
           <h1>생성형 UI 부품</h1>
+          <section>
+            <h2>실시간 — 에이전트가 짠 첫 화면</h2>
+            <LiveFirstView onAction={onAction} onProblems={onProblems} />
+          </section>
           <section>
             <h2>상태별</h2>
             <div className="gallery-grid">

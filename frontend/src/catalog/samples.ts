@@ -8,6 +8,8 @@ export interface Output {
   model: string
   say: string | null
   messages: unknown[]
+  /** 실측 스크립트가 받은 출력에만 있다. problems 가 있으면 Claude 가 문법을 틀려 일부가 빠진 출력 */
+  measure?: { problems: string[] }
 }
 
 const files = import.meta.glob<Output>('../../../contracts/fixtures/genui/*-*.json', {
