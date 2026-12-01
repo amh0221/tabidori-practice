@@ -1,0 +1,372 @@
+{
+  "scenario": "area-only",
+  "title": "교토 · 지역만",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "dateAsk",
+              "cards",
+              "modeAsk"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요."
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이 가는 곳부"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이 가는 곳부터 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이 가는 곳부터 둘러"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이 가는 곳부터 둘러봐요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "dateAsk",
+            "component": "DateAsk",
+            "question": "언제 가세요? 날짜를 알면 휴무와 날씨까지 맞춰 볼 수 있어요.",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "card1",
+              "card2",
+              "card3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "tofukuji",
+            "reason": "단풍을 걸으며 즐기기 좋은 절이에요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "tofukuji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "걷기 좋은 산책길과 단풍이 함께 있어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card3",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "걷다가 쉬어 가기 좋은 말차 카페예요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "modeAsk",
+            "component": "ChoiceChips",
+            "question": "이번 여행에서 가장 기대되는 건 뭐예요?",
+            "options": [
+              "단풍",
+              "절 산책",
+              "말차와 카페",
+              "야경"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "choose_wish"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, dateAsk, cards, modeAsk])\nnote = Note(\"교토에 내려앉았어요. 날짜가 정해지면 그날에 맞춰 골라 드릴게요. 우선 지금 마음이 가는 곳부터 둘러봐요.\", \"info\", \"maple\")\ndateAsk = DateAsk(\"언제 가세요? 날짜를 알면 휴무와 날씨까지 맞춰 볼 수 있어요.\", Event(\"pick_date\"))\ncards = Row([card1, card2, card3])\ncard1 = SpotCard(\"tofukuji\", \"단풍을 걸으며 즐기기 좋은 절이에요.\", Event(\"add_spot\", {spotId: \"tofukuji\"}))\ncard2 = SpotCard(\"nanzenji\", \"걷기 좋은 산책길과 단풍이 함께 있어요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncard3 = SpotCard(\"ippodo\", \"걷다가 쉬어 가기 좋은 말차 카페예요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\nmodeAsk = ChoiceChips(\"이번 여행에서 가장 기대되는 건 뭐예요?\", [\"단풍\", \"절 산책\", \"말차와 카페\", \"야경\"], Event(\"choose_wish\"))\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.82,
+    "total_s": 3.34,
+    "usage": {
+      "inp": 3602,
+      "out": 469
+    },
+    "problems": []
+  }
+}

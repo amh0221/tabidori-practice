@@ -1,0 +1,278 @@
+{
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "model": "claude-sonnet-5-5 · adaptive",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "focus",
+              "note",
+              "cards",
+              "ask"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길,"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이어 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이어 가기"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이어 가기 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이어 가기 좋아요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "cardMaple",
+              "cardMatcha"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([focus, note, cards, ask])\nfocus = MapFocus(\"nanzenji\")\nnote = Note(\"단풍 구경하고 말차 한 잔으로 마무리하는 길, 걸으면서 이어 가기 좋아요.\", \"info\", \"maple\")\ncards = Row([cardMaple, cardMatcha])\ncardMaple = SpotCard(\"nanzenji\", \"단풍을 보면서 천천히 걸을 수 있어서 먼저 가 보면 좋아요.\", {event: \"add_spot\"})\ncardMatcha = SpotCard(\"ippodo\", \"단풍 구경 뒤에 말차 한 잔 쉬어 가기 좋아요.\", {event: \"add_spot\"})\nask = DateAsk(\"가는 날을 알면 단풍 상황과 쉬는 곳을 맞춰 볼 수 있어요.\", {event: \"pick_date\"})\n</a2ui>",
+  "measure": {
+    "first_part_s": 5.71,
+    "total_s": 7.85,
+    "usage": {
+      "inp": 3612,
+      "out": 881
+    },
+    "problems": [
+      "Validation failed for component 'SpotCard': components.cardMaple.onAdd.event: Expected dictionary or instance of EventBody, received string (input should be a valid dictionary or instance of EventBody)"
+    ]
+  }
+}

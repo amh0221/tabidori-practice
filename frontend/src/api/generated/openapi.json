@@ -1,6 +1,25 @@
 {
   "components": {
     "schemas": {
+      "A2uiEvent": {
+        "description": "화면 부품 메시지. 받은 순서대로 렌더러에 쌓는다.",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/UiMessage"
+          },
+          "type": {
+            "const": "a2ui",
+            "default": "a2ui",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "A2uiEvent",
+        "type": "object"
+      },
       "AccessibilityAttributes": {
         "additionalProperties": false,
         "description": "Attributes to enhance accessibility when using assistive technologies like screen readers or model understanding.",
@@ -20,7 +39,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Additional information provided by assistive technologies about an element such as instructions, format requirements, or result of an action. For example, a mute button might have a label of 'Mute' and a description of 'Silences notifications about this conversation'.",
             "title": "Description"
           },
@@ -39,7 +57,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Hides the element and its children from assistive technologies when true. Default is false.",
             "title": "Hidden"
           },
@@ -58,7 +75,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "A short string, typically 1 to 3 words, used by assistive technologies to convey the purpose or intent of an element. For example, an input field might have an accessible label of 'User ID' or a button might be labeled 'Submit'.",
             "title": "Label"
           },
@@ -82,6 +98,139 @@
           }
         },
         "title": "AccessibilityAttributes",
+        "type": "object"
+      },
+      "Action": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/ActionEventWrapper"
+          },
+          {
+            "$ref": "#/components/schemas/ActionFunctionCallWrapper"
+          }
+        ]
+      },
+      "ActionEvent": {
+        "additionalProperties": false,
+        "description": "The event to dispatch to the agent.",
+        "properties": {
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "not": {
+                        "anyOf": [
+                          {
+                            "required": [
+                              "@path"
+                            ]
+                          },
+                          {
+                            "required": [
+                              "@call"
+                            ]
+                          }
+                        ],
+                        "x-a2ui-keep-anyOf": true
+                      },
+                      "propertyNames": {
+                        "not": {
+                          "pattern": "^@([^@]|$)"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "$ref": "#/components/schemas/DataBinding"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FunctionCall"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A JSON object containing the key-value pairs for the action context. Values can be literals or paths. Use literal values unless the value must be dynamically bound to the data model. Do NOT use paths for static IDs.",
+            "title": "Context"
+          },
+          "name": {
+            "description": "The name of the action to be dispatched to the agent.",
+            "title": "Name",
+            "type": "string"
+          },
+          "userMessage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/DataBinding"
+              },
+              {
+                "$ref": "#/components/schemas/FunctionCall"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An optional human-readable message describing the action performed by the user, resolved by the renderer and included in the outbound action message.",
+            "title": "Usermessage"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ActionEvent",
+        "type": "object"
+      },
+      "ActionEventWrapper": {
+        "additionalProperties": false,
+        "description": "Triggers an agent-side event.",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/ActionEvent"
+          }
+        },
+        "required": [
+          "event"
+        ],
+        "title": "ActionEventWrapper",
+        "type": "object"
+      },
+      "ActionFunctionCallWrapper": {
+        "additionalProperties": false,
+        "description": "Executes a renderer or agent-side function.",
+        "properties": {
+          "functionCall": {
+            "$ref": "#/components/schemas/FunctionCall"
+          }
+        },
+        "required": [
+          "functionCall"
+        ],
+        "title": "ActionFunctionCallWrapper",
         "type": "object"
       },
       "AddSpotRequest": {
@@ -177,8 +326,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -189,7 +337,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -202,7 +349,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -215,9 +361,10 @@
             "$ref": "#/components/schemas/ComponentId"
           },
           "onChoose": {
-            "$ref": "#/components/schemas/EventAction"
+            "$ref": "#/components/schemas/Action"
           },
           "options": {
+            "description": "고를 말 2~6개. 글자 목록 — 예: [\"오전\", \"오후\"]",
             "items": {
               "type": "string"
             },
@@ -336,8 +483,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -348,7 +494,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -361,7 +506,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -397,8 +541,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -409,7 +552,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -422,13 +564,12 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "children": {
             "description": "자식 부품 id. 적은 순서대로 놓인다",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ComponentId"
             },
             "minItems": 1,
             "title": "Children",
@@ -463,8 +604,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           }
         },
         "title": "ComponentCommonMetadata",
@@ -473,6 +613,32 @@
       },
       "ComponentId": {
         "type": "string"
+      },
+      "CreateSurface": {
+        "additionalProperties": false,
+        "properties": {
+          "catalogId": {
+            "title": "Catalogid",
+            "type": "string"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/UiComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "surfaceId": {
+            "title": "Surfaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "surfaceId",
+          "catalogId"
+        ],
+        "title": "CreateSurface",
+        "type": "object"
       },
       "DataBinding": {
         "additionalProperties": false,
@@ -501,8 +667,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -513,7 +678,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -526,7 +690,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -539,7 +702,7 @@
             "$ref": "#/components/schemas/ComponentId"
           },
           "onPick": {
-            "$ref": "#/components/schemas/EventAction"
+            "$ref": "#/components/schemas/Action"
           },
           "question": {
             "anyOf": [
@@ -562,6 +725,40 @@
         "title": "DateAskComponent",
         "type": "object"
       },
+      "EndEvent": {
+        "description": "스트림 끝. 이 뒤로는 조각이 오지 않는다.",
+        "properties": {
+          "type": {
+            "const": "end",
+            "default": "end",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "EndEvent",
+        "type": "object"
+      },
+      "ErrorEvent": {
+        "description": "더 이어 갈 수 없다. 이미 받은 부품은 그대로 두고 이 문장을 보여 준다.",
+        "properties": {
+          "detail": {
+            "description": "사람이 읽는 한국어 문장",
+            "title": "Detail",
+            "type": "string"
+          },
+          "type": {
+            "const": "error",
+            "default": "error",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorEvent",
+        "type": "object"
+      },
       "ErrorResponse": {
         "description": "오류 응답. FastAPI 기본 오류(`HTTPException`)와 같은 모양이다.",
         "properties": {
@@ -578,64 +775,6 @@
           "detail"
         ],
         "title": "ErrorResponse",
-        "type": "object"
-      },
-      "EventAction": {
-        "additionalProperties": false,
-        "description": "누르면 에이전트로 이벤트가 간다.",
-        "properties": {
-          "event": {
-            "$ref": "#/components/schemas/EventBody"
-          }
-        },
-        "required": [
-          "event"
-        ],
-        "title": "EventAction",
-        "type": "object"
-      },
-      "EventBody": {
-        "additionalProperties": false,
-        "properties": {
-          "context": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "anyOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    },
-                    {
-                      "type": "boolean"
-                    },
-                    {
-                      "$ref": "#/components/schemas/DataBinding"
-                    }
-                  ]
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "description": "이벤트에 붙일 값. 고정 id 는 글자 그대로 쓴다. 사용자가 고른 값은 화면이 붙인다",
-            "title": "Context"
-          },
-          "name": {
-            "description": "에이전트가 받을 이벤트 이름. 예: add_spot · pick_time",
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "EventBody",
         "type": "object"
       },
       "Extensions": {
@@ -675,7 +814,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "비 예보가 있으면 rain",
             "title": "Weather"
           }
@@ -726,7 +864,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Arguments passed to the function.",
             "title": "Args"
           },
@@ -739,7 +876,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this function, overriding any surface-level default catalogId.",
             "title": "Catalogid"
           }
@@ -784,7 +920,7 @@
       },
       "MapFocusComponent": {
         "additionalProperties": false,
-        "description": "지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않는다. 화면마다 한 번만.",
+        "description": "지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않지만 root 아래에 넣는다. 한 번만.",
         "properties": {
           "@accessibility": {
             "anyOf": [
@@ -794,8 +930,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -806,7 +941,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -819,7 +953,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -879,8 +1012,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -891,7 +1023,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -904,7 +1035,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -937,7 +1067,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다",
             "title": "Sticker"
           },
@@ -966,7 +1095,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "caution 은 사용자가 다시 생각해 볼 일이 있을 때만",
             "title": "Tone"
           }
@@ -1233,8 +1361,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -1245,7 +1372,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -1258,13 +1384,12 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "children": {
             "description": "자식 부품 id. 왼쪽부터",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ComponentId"
             },
             "minItems": 1,
             "title": "Children",
@@ -1287,6 +1412,26 @@
         "title": "RowComponent",
         "type": "object"
       },
+      "SayEvent": {
+        "description": "부품 밖에서 어드바이저가 하는 말의 글자 조각. 받는 대로 이어 붙인다.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "type": {
+            "const": "say",
+            "default": "say",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SayEvent",
+        "type": "object"
+      },
       "SpotCardComponent": {
         "additionalProperties": false,
         "description": "스팟 후보 카드. 이름 · 사진 · 휴무 · 날씨 표시는 서버 데이터로 그린다.",
@@ -1299,8 +1444,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -1311,7 +1455,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -1324,7 +1467,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -1339,13 +1481,12 @@
           "onAdd": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/EventAction"
+                "$ref": "#/components/schemas/Action"
               },
               {
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "[담기] 이벤트"
           },
           "reason": {
@@ -1402,7 +1543,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "title": "Photourl"
           }
         },
@@ -1412,6 +1552,27 @@
           "indoor"
         ],
         "title": "SpotView",
+        "type": "object"
+      },
+      "StartChatRequest": {
+        "description": "착지 때 대화를 시작한다. 지역 · 날짜 · 이동수단은 일정에 이미 있어 서버가 읽는다.",
+        "properties": {
+          "wish": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "일정표의 「하고 싶은 것」 칸. 비어 있으면 지역만으로 첫 제안을 한다",
+            "title": "Wish"
+          }
+        },
+        "title": "StartChatRequest",
         "type": "object"
       },
       "SurfaceData": {
@@ -1581,6 +1742,97 @@
           }
         ],
         "title": "UiComponent"
+      },
+      "UiMessage": {
+        "additionalProperties": false,
+        "description": "A2UI 1.0 메시지 하나. 네 칸 중 하나만 있다.",
+        "properties": {
+          "createSurface": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CreateSurface"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updateComponents": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdateComponents"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updateDataModel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpdateDataModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "const": "1.0",
+            "default": "1.0",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "title": "UiMessage",
+        "type": "object"
+      },
+      "UpdateComponents": {
+        "additionalProperties": false,
+        "description": "같은 id 의 부품을 바꾸거나 더한다. 끊어 받을 때 한마디 글자가 늘어나며 여러 번 온다.",
+        "properties": {
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/UiComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "surfaceId": {
+            "title": "Surfaceid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "surfaceId",
+          "components"
+        ],
+        "title": "UpdateComponents",
+        "type": "object"
+      },
+      "UpdateDataModel": {
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "const": "/",
+            "default": "/",
+            "title": "Path",
+            "type": "string"
+          },
+          "surfaceId": {
+            "title": "Surfaceid",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/SurfaceData"
+          }
+        },
+        "required": [
+          "surfaceId",
+          "value"
+        ],
+        "title": "UpdateDataModel",
+        "type": "object"
       },
       "UpdateFiltersRequest": {
         "description": "보낸 칸만 바꾼다. 날짜가 바뀌면 트레이 스팟의 정기휴무를 다시 판정한다.",
@@ -1776,8 +2028,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "@catalogId": {
             "anyOf": [
@@ -1788,7 +2039,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "The catalog ID for this component, overriding any surface-level default catalogId.",
             "title": "@Catalogid"
           },
@@ -1801,7 +2051,6 @@
                 "type": "null"
               }
             ],
-            "default": null,
             "description": "Optional component-level metadata for vendor extensions."
           },
           "component": {
@@ -3216,6 +3465,125 @@
           }
         },
         "summary": "[구현 전] 화면 부품에서 누른 것 보내기",
+        "tags": [
+          "채팅 · 생성형 UI"
+        ]
+      }
+    },
+    "/api/plans/{plan_id}/chat/start": {
+      "post": {
+        "description": "착지 때 한 번. 일정표 값으로 에이전트를 시작하고 첫 화면 부품을 스트림으로 돌려준다.\n\n조각은 `data:` 에 JSON 하나씩, `type` 으로 갈린다 — a2ui · say · error · end.",
+        "operationId": "start_api_plans__plan_id__chat_start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "discriminator": {
+                          "mapping": {
+                            "a2ui": "#/components/schemas/A2uiEvent",
+                            "end": "#/components/schemas/EndEvent",
+                            "error": "#/components/schemas/ErrorEvent",
+                            "say": "#/components/schemas/SayEvent"
+                          },
+                          "propertyName": "type"
+                        },
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/A2uiEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SayEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ErrorEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/EndEvent"
+                          }
+                        ],
+                        "title": "Streamitem Start Api Plans  Plan Id  Chat Start Post"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 내 일정이 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "이미 시작한 일정"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "대화 시작(착지)",
         "tags": [
           "채팅 · 생성형 UI"
         ]

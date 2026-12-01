@@ -8,12 +8,27 @@ export type Area = Schemas['Area']
 export type ReadLineResponse = Schemas['ReadLineResponse']
 export type FieldNote = Schemas['FieldNote']
 export type TravelMode = ReadLineResponse['modes'][number]
+export type StartChatRequest = Schemas['StartChatRequest']
+export type ChatEvent =
+  Schemas['A2uiEvent'] | Schemas['SayEvent'] | Schemas['ErrorEvent'] | Schemas['EndEvent']
+
+/** 상태 코드를 들고 있는 오류 — 409(이미 시작함)처럼 화면이 갈라 처리할 때 */
+export class ApiError extends Error {
+  readonly path: string
+  readonly status: number
+
+  constructor(path: string, status: number) {
+    super(`${path} → ${status}`)
+    this.path = path
+    this.status = status
+  }
+}
 
 const BASE = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, init)
-  if (!res.ok) throw new Error(`${path} → ${res.status}`)
+  if (!res.ok) throw new ApiError(path, res.status)
   return (await res.json()) as T
 }
 
@@ -30,4 +45,16 @@ export const api = {
   areas: () => request<Area[]>('/api/areas'),
   /** 한 줄 → 일정표 칸. Claude가 읽고 서버가 날짜·지역·이동수단을 검사한다 */
   readLine: (line: string) => postJson<ReadLineResponse>('/api/intake/read-line', { line }),
+  /** 착지 때 한 번. 첫 화면 조각이 SSE 로 온다 — 읽기는 stream/ 이 한다 */
+  startChat: async (planId: string, body: StartChatRequest, signal?: AbortSignal) => {
+    const path = `/api/plans/${planId}/chat/start`
+    const res = await fetch(`${BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify(body),
+      signal,
+    })
+    if (!res.ok || !res.body) throw new ApiError(path, res.status)
+    return res.body
+  },
 }

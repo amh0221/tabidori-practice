@@ -55,7 +55,7 @@
 | 노트 | 무엇이 들어 있나 | 어느 코드 |
 | --- | --- | --- |
 | `notes/map.md` | 구글 지도만 쓰는 이유(약관), 지도 역할 분담, 로드 과금 장치, 인증 실패 함정 | `frontend/src/map/`, `features/intro/` |
-| `notes/generative-ui.md` | 생성형 UI: A2UI 형식 + Python SDK + 작은 렌더러로 정한 이유, 세 안 숫자 비교, 렌더러가 받는 것, 데이터는 서버가, 함정 | `ui_parts.py`, `frontend/src/{catalog,renderer,stream}/`, 스파이크 폴더 |
+| `notes/generative-ui.md` | 생성형 UI: A2UI 형식 + Python SDK + 작은 렌더러로 정한 이유, 세 안 숫자 비교, 렌더러가 받는 것, 데이터는 서버가, 첫 화면 스트림(root 먼저 · 웹서버가 거르기 · 409 선점), 함정 | `ui_parts.py` · `chat.py` · `graph.py`, `agent/src/agent/`, `domains/chat/`, `frontend/src/{catalog,renderer,stream}/` |
 | `notes/itinerary-sheet.md` | 일정표 칸: 지역만 필수 · 날짜는 선택, 지역 칩과 서버 목록, 종이 달력(react-day-picker), 달력 쪽지를 body 에 붙이는 이유 | `intro/PaperSheet.tsx` · `areas.ts`, `ui/date/`, `domains/areas/` |
 | `notes/intake.md` | 한 줄 받아 적기: 날짜는 서버가 계산, 스키마에 범위를 안 거는 이유, 지역 재검사, 화면 규칙 | `backend/app/domains/intake/`, `core/korean.py`, `contracts/…/intake.py`, `intro/oneLine.ts` · `areas.ts` |
 

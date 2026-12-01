@@ -6,15 +6,22 @@ import { registry } from './registry'
 import { CATALOG_ID } from './types'
 
 // 실제 Claude 출력(contracts/fixtures/genui)을 그대로 그려 본다. 서버 쪽 계약 테스트와 같은 파일이다
-const reasons = (messages: unknown[]) =>
-  messages.flatMap((m) =>
-    (
-      (m as { createSurface?: { components?: { component: string; reason?: string }[] } })
-        .createSurface?.components ?? []
-    )
-      .filter((c) => c.component === 'SpotCard' && typeof c.reason === 'string')
-      .map((c) => c.reason!),
-  )
+type Comp = { id: string; component: string; reason?: string }
+type Msg = { createSurface?: { components?: Comp[] }; updateComponents?: { components?: Comp[] } }
+
+// 끊어 받은 출력은 같은 부품이 여러 번 온다 — 부품마다 마지막 것만 본다
+const reasons = (messages: unknown[]) => {
+  const last = new Map<string, Comp>()
+  for (const m of messages as Msg[])
+    for (const c of m.createSurface?.components ?? m.updateComponents?.components ?? [])
+      last.set(c.id, c)
+  return [...last.values()]
+    .filter((c) => c.component === 'SpotCard' && typeof c.reason === 'string')
+    .map((c) => c.reason!)
+}
+
+// 실측 때 Claude 가 문법을 틀려 일부가 빠진 출력은 갤러리에서만 본다
+const COMPLETE = Object.entries(OUTPUTS).filter(([, o]) => !o.measure?.problems.length)
 
 describe('실제 Claude 출력', () => {
   afterEach(cleanup)
@@ -23,7 +30,7 @@ describe('실제 Claude 출력', () => {
     expect(Object.keys(OUTPUTS).length).toBeGreaterThanOrEqual(7)
   })
 
-  it.each(Object.entries(OUTPUTS))('%s — 문제 없이 그려지고 추천 이유가 다 보인다', (_, o) => {
+  it.each(COMPLETE)('%s — 문제 없이 그려지고 추천 이유가 다 보인다', (_, o) => {
     const onProblems = vi.fn()
     render(
       <Screen

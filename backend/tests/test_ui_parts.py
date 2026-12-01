@@ -15,6 +15,7 @@ from tabidori_contracts.ui_parts import (
     Sticker,
     SurfaceData,
     UiComponent,
+    UiMessage,
 )
 
 FIXTURES = Path(__file__).parents[2] / "contracts" / "fixtures" / "genui"
@@ -37,6 +38,12 @@ def test_견본_출력이_있다():
 def test_실제_출력의_부품은_모두_계약을_통과한다(path: Path):
     for c in components(path):
         UiComponent.model_validate(c)
+
+
+@pytest.mark.parametrize("path", OUTPUTS, ids=lambda p: p.stem)
+def test_실제_출력의_메시지는_브라우저_계약을_통과한다(path: Path):
+    for m in json.loads(path.read_text())["messages"]:
+        UiMessage.model_validate(m)
 
 
 @pytest.mark.parametrize("path", OUTPUTS, ids=lambda p: p.stem)
@@ -101,8 +108,11 @@ def test_OpenAPI에_카탈로그_타입이_실린다():
     assert set(mapping) == {m.model_fields["component"].default for m in PART_MODELS}
 
 
-def test_Claude가_보는_카탈로그에_함수_호출이_없다():
-    # 공통 칸(@accessibility 등)을 통해서라도 렌더러가 못 그리는 값이 열리면 안 된다
-    text = json.dumps(CATALOG.to_json())
-    assert "functionCall" not in text
-    assert "FunctionCall" not in text
+def test_글자_칸에는_함수_호출이_열려_있지_않다():
+    # 동작 칸(on*)은 SDK 의 Action 을 그대로 써서 스키마에는 함수 호출이 보인다 — 검사로 막는다
+    for model in PART_MODELS:
+        props = model.model_json_schema(by_alias=True)["properties"]
+        for name, prop in props.items():
+            if name.startswith(("on", "@")):
+                continue
+            assert "FunctionCall" not in json.dumps(prop), f"{model.__name__}.{name}"

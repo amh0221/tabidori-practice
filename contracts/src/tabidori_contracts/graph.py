@@ -1,0 +1,52 @@
+"""웹서버 ↔ 에이전트 그래프 사이에서 오가는 값. 브라우저는 보지 않는다."""
+
+import datetime as dt
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, Field
+
+from tabidori_contracts.common import TravelMode
+from tabidori_contracts.ui_parts import Facts
+
+
+class SpotCandidate(BaseModel):
+    """Claude 에게 보여 주는 후보 스팟. 이 id 밖의 스팟은 쓸 수 없다."""
+
+    id: str
+    name: str
+    tags: list[str] = Field(default_factory=list)
+    indoor: bool
+
+
+class FirstViewInput(BaseModel):
+    """착지 직후 첫 화면을 짜는 데 필요한 것. 웹서버가 일정 · 후보 · 사실을 모아 넘긴다."""
+
+    area: str = Field(description="지역 이름")
+    date: dt.date | None = None
+    modes: list[TravelMode]
+    wish: str | None = None
+    spots: list[SpotCandidate]
+    facts: Facts = Field(default_factory=Facts)
+
+
+class A2uiChunk(BaseModel):
+    type: Literal["a2ui"] = "a2ui"
+    message: dict[str, Any] = Field(description="SDK 가 만든 A2UI 메시지 그대로. 웹서버가 검사한다")
+
+
+class SayChunk(BaseModel):
+    """블록 밖 말의 글자 조각. 받는 쪽이 이어 붙인다."""
+
+    type: Literal["say"] = "say"
+    text: str
+
+
+class ProblemChunk(BaseModel):
+    """SDK 가 받지 않은 블록. 화면에는 보내지 않고 기록만 한다."""
+
+    type: Literal["problem"] = "problem"
+    detail: str
+
+
+GraphChunk = Annotated[A2uiChunk | SayChunk | ProblemChunk, Field(discriminator="type")]
+"""그래프가 custom 스트림으로 내보내는 조각."""

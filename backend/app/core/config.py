@@ -15,6 +15,9 @@ class Settings(BaseSettings):
     # 한 줄 받아 적기 모델. CHAT_MODEL과 따로 바꿀 수 있게 나눠 둔다
     intake_model: str = "claude-sonnet-5-5"
 
+    # 에이전트 서버(LangGraph). docker compose 는 http://agent:2024 를 넣어 준다
+    agent_url: str = "http://localhost:2024"
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

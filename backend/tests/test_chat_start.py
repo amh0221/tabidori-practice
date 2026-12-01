@@ -1,0 +1,142 @@
+"""대화 시작(착지) — 에이전트 서버 없이 중계 규칙을 본다. 가짜 창구가 그래프 조각을 흘린다."""
+
+import json
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.domains.chat.router import get_gateway
+from app.main import app
+
+PLAN = uuid4()
+URL = f"/api/plans/{PLAN}/chat/start"
+
+
+def create(*components: dict) -> dict:
+    return {
+        "type": "a2ui",
+        "message": {
+            "version": "1.0",
+            "createSurface": {
+                "surfaceId": "first",
+                "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+                "components": [{"id": "root", "component": "Column", "children": ["n"]}],
+            },
+        },
+    }
+
+
+def update(*components: dict) -> dict:
+    return {
+        "type": "a2ui",
+        "message": {
+            "version": "1.0",
+            "updateComponents": {"surfaceId": "first", "components": list(components)},
+        },
+    }
+
+
+def card(cid: str, spot: str) -> dict:
+    return {"id": cid, "component": "SpotCard", "spotId": spot, "reason": "좋아요"}
+
+
+class FakeGateway:
+    def __init__(self, chunks: list, *, taken: bool = False, fail: bool = False) -> None:
+        self.chunks, self.taken, self.fail = chunks, taken, fail
+        self.released = False
+        self.started_with = None
+
+    async def claim_thread(self, plan_id):
+        return not self.taken
+
+    async def release_thread(self, plan_id):
+        self.released = True
+
+    async def first_view(self, plan_id, start):
+        self.started_with = start
+        for c in self.chunks:
+            yield c
+        if self.fail:
+            raise RuntimeError("Claude 가 실패함")
+
+
+@pytest.fixture
+def use():
+    def _use(gw: FakeGateway) -> TestClient:
+        app.dependency_overrides[get_gateway] = lambda: gw
+        return TestClient(app)
+
+    yield _use
+    app.dependency_overrides.clear()
+
+
+def events(res) -> list[dict]:
+    return [json.loads(line[5:]) for line in res.text.splitlines() if line.startswith("data:")]
+
+
+def test_화면이_생기면_바로_데이터를_붙이고_끝_조각으로_닫는다(use):
+    gw = FakeGateway([{"type": "say", "text": "단풍"}, create(), update(card("n", "tofukuji"))])
+    res = use(gw).post(URL, json={"wish": "단풍이랑 말차"})
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/event-stream")
+    ev = events(res)
+    assert [e["type"] for e in ev] == ["say", "a2ui", "a2ui", "a2ui", "end"]
+    data = ev[2]["message"]["updateDataModel"]
+    assert data["path"] == "/"
+    assert data["value"]["spots"]["tofukuji"]["name"] == "도후쿠지"
+    assert gw.started_with.wish == "단풍이랑 말차"
+    assert gw.started_with.area == "교토"
+
+
+def test_없는_스팟_카드는_브라우저로_보내지_않는다(use):
+    gw = FakeGateway([create(), update(card("a", "nowhere")), update(card("b", "eikando"))])
+    ev = events(use(gw).post(URL, json={}))
+    sent = [
+        c["spotId"]
+        for e in ev
+        if e["type"] == "a2ui" and "updateComponents" in e["message"]
+        for c in e["message"]["updateComponents"]["components"]
+    ]
+    assert sent == ["eikando"]
+
+
+def test_계약에_안_맞는_메시지와_모르는_조각은_버린다(use):
+    bad = update({"id": "x", "component": "Banner"})
+    gw = FakeGateway([create(), bad, {"type": "nope"}, {"type": "problem", "detail": "깨짐"}])
+    ev = events(use(gw).post(URL, json={}))
+    assert [e["type"] for e in ev] == ["a2ui", "a2ui", "end"]
+
+
+def test_실패하면_오류_문장을_보내고_다시_시작할_수_있게_스레드를_지운다(use):
+    gw = FakeGateway([create()], fail=True)
+    ev = events(use(gw).post(URL, json={}))
+    assert [e["type"] for e in ev] == ["a2ui", "a2ui", "error", "end"]
+    assert gw.released
+
+
+def test_이미_시작한_일정은_409(use):
+    res = use(FakeGateway([], taken=True)).post(URL, json={})
+    assert res.status_code == 409
+
+
+def test_바디가_틀리면_스레드를_만들기_전에_422(use):
+    gw = FakeGateway([])
+    called = []
+
+    async def claim(plan_id):
+        called.append(plan_id)
+        return True
+
+    gw.claim_thread = claim
+    res = use(gw).post(URL, json={"wish": ""})
+    assert res.status_code == 422
+    assert called == []
+
+
+def test_스웨거에_스트림_조각_모양이_나온다():
+    op = app.openapi()["paths"]["/api/plans/{plan_id}/chat/start"]["post"]
+    item = op["responses"]["200"]["content"]["text/event-stream"]["itemSchema"]
+    kinds = item["properties"]["data"]["contentSchema"]["discriminator"]["mapping"]
+    assert set(kinds) == {"a2ui", "say", "error", "end"}
+    assert {"404", "409", "422"} <= op["responses"].keys()

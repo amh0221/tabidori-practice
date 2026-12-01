@@ -1,7 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core import ui_schemas
 from app.core.config import settings
 from app.domains.admin.router import router as admin_router
 from app.domains.areas.router import router as areas_router
@@ -67,5 +66,3 @@ app.include_router(auth_router)
 app.include_router(me_router)
 app.include_router(admin_router)
 app.include_router(webhooks_router)
-
-ui_schemas.install(app)
