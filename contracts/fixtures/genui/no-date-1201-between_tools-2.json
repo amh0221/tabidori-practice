@@ -1,0 +1,376 @@
+{
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "mapFocus",
+              "askDate",
+              "cards",
+              "tea"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차,"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시면 더"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시면 더 좁"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시면 더 좁혀 볼게"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시면 더 좁혀 볼게요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "mapFocus",
+            "component": "MapFocus",
+            "spotId": "tofukuji"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "askDate",
+            "component": "DateAsk",
+            "question": "단풍 시기에 맞춰 보려면 언제쯤 가세요?",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "cardTofukuji",
+              "cardNanzenji",
+              "cardEikando"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cardTofukuji",
+            "component": "SpotCard",
+            "spotId": "tofukuji",
+            "reason": "단풍 하면 먼저 떠오르는 곳이라, 걸으면서 보기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "tofukuji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cardNanzenji",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍길을 천천히 산책하기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cardEikando",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍을 낮에도, 해 진 뒤에도 볼 수 있어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "tea",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "단풍 구경 사이에 말차 한 잔 쉬어 가기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, mapFocus, askDate, cards, tea])\nnote = Note(\"단풍이랑 말차, 교토에서 딱 맞는 조합이에요. 날짜만 알려 주시면 더 좁혀 볼게요.\", \"info\", \"maple\")\nmapFocus = MapFocus(\"tofukuji\")\naskDate = DateAsk(\"단풍 시기에 맞춰 보려면 언제쯤 가세요?\", Event(\"pick_date\"))\ncards = Row([cardTofukuji, cardNanzenji, cardEikando])\ncardTofukuji = SpotCard(\"tofukuji\", \"단풍 하면 먼저 떠오르는 곳이라, 걸으면서 보기 좋아요.\", Event(\"add_spot\", {spotId: \"tofukuji\"}))\ncardNanzenji = SpotCard(\"nanzenji\", \"단풍길을 천천히 산책하기 좋아요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncardEikando = SpotCard(\"eikando\", \"단풍을 낮에도, 해 진 뒤에도 볼 수 있어요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\ntea = SpotCard(\"ippodo\", \"단풍 구경 사이에 말차 한 잔 쉬어 가기 좋아요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.9,
+    "total_s": 3.89,
+    "usage": {
+      "inp": 3611,
+      "out": 489
+    },
+    "problems": []
+  }
+}

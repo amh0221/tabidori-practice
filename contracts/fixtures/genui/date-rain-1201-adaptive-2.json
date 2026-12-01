@@ -1,0 +1,180 @@
+{
+  "scenario": "date-rain",
+  "title": "교토 · 그날 비 · 단풍",
+  "model": "claude-sonnet-5-5 · adaptive",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "weather",
+              "closure",
+              "focus",
+              "cards",
+              "ask"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 먼저 골라 봤"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 먼저 골라 봤어요. 말차는 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 먼저 골라 봤어요. 말차는 이어서 같"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 먼저 골라 봤어요. 말차는 이어서 같이 찾아"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 먼저 골라 봤어요. 말차는 이어서 같이 찾아봐요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "weather",
+            "component": "WeatherNotice"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "closure",
+            "component": "ClosureNotice",
+            "spotId": "ippodo"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "cardNanzenji",
+              "cardEikando"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, weather, closure, focus, cards, ask])\nnote = Note(\"단풍 먼저 골라 봤어요. 말차는 이어서 같이 찾아봐요.\", \"info\", \"maple\")\nweather = WeatherNotice()\nclosure = ClosureNotice(\"ippodo\")\nfocus = MapFocus(\"nanzenji\")\ncards = Row([cardNanzenji, cardEikando])\ncardNanzenji = SpotCard(\"nanzenji\", \"단풍을 보며 천천히 걷기 좋은 절이에요.\", {event: Event(\"add_spot\", {spotId: \"nanzenji\"})})\ncardEikando = SpotCard(\"eikando\", \"단풍 하면 떠오르는 절이라 이번 여행에 잘 맞아요.\", {event: Event(\"add_spot\", {spotId: \"eikando\"})})\nask = ChoiceChips(\"말차는 어떻게 할까요?\", [{label: \"다른 말차 카페 찾기\", value: \"find_other_matcha\"}, {label: \"단풍만 둘러보기\", value: \"maple_only\"}], {event: Event(\"choose_matcha\")})\n</a2ui>",
+  "measure": {
+    "first_part_s": 7.92,
+    "total_s": 9.8,
+    "usage": {
+      "inp": 3627,
+      "out": 1245
+    },
+    "problems": [
+      "Validation failed for component 'SpotCard': components.cardNanzenji: 'onAdd.event.name' is a required property\ncomponents.cardNanzenji.onAdd.event.event: Additional properties are not allowed: unrecognized key(s) in object: 'event' (extra inputs are not permitted)"
+    ]
+  }
+}

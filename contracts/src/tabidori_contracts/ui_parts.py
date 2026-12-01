@@ -16,8 +16,22 @@ from typing import Annotated, Literal
 
 from a2ui.core.catalog.catalog import Catalog
 from a2ui.core.catalog.components import ModelComponentApi
-from a2ui.core.schema.v1_0.common_types import ComponentCommon, DataBinding
-from pydantic import BaseModel, ConfigDict, Field, RootModel, StrictBool, StrictInt, StrictStr
+from a2ui.core.schema.common_types import ComponentId
+from a2ui.core.schema.v1_0.common_types import (
+    Action,
+    ActionEventWrapper,
+    ComponentCommon,
+    DataBinding,
+)
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    StrictStr,
+    model_validator,
+)
 
 from tabidori_contracts.closure import Badge
 
@@ -44,22 +58,20 @@ class _Spec(BaseModel):
 
 
 # 동작
+# 타입은 SDK 의 Action 그대로 둔다. 우리 모델로 감싸면 SDK 가 동작 칸으로 알아보지 못해
+# 프롬프트에 "Map keys: event" 로 적히고, Claude 가 Event(...) 대신 {event: "..."} 를 써서
+# 절반이 깨졌다(12/01 실측).
+# 그래서 모양은 SDK 에 맡기고, 렌더러가 못 그리는 함수 호출 동작만 검사로 막는다.
 
 
-class EventBody(_Spec):
-    name: str = Field(description="에이전트가 받을 이벤트 이름. 예: add_spot · pick_time")
-    context: dict[str, StrictStr | StrictInt | StrictBool | DataBinding] | None = Field(
-        default=None,
-        description=(
-            "이벤트에 붙일 값. 고정 id 는 글자 그대로 쓴다. 사용자가 고른 값은 화면이 붙인다"
-        ),
-    )
+def _event_only(v: object) -> object:
+    if not isinstance(v, ActionEventWrapper):
+        raise ValueError("이벤트 동작만 받는다 — 함수 호출 동작은 렌더러가 그리지 못한다")
+    return v
 
 
-class EventAction(_Spec):
-    """누르면 에이전트로 이벤트가 간다."""
-
-    event: EventBody
+EventAction = Annotated[Action, AfterValidator(_event_only)]
+"""누르면 에이전트로 이벤트가 간다. Claude 는 Event("이름", {키: 값}) 으로 쓴다."""
 
 
 # 배치
@@ -69,14 +81,16 @@ class ColumnComponent(ComponentCommon):
     """자식을 위에서 아래로 놓는다. 화면의 root 는 보통 이것."""
 
     component: Literal["Column"] = "Column"
-    children: list[str] = Field(min_length=1, description="자식 부품 id. 적은 순서대로 놓인다")
+    children: list[ComponentId] = Field(
+        min_length=1, description="자식 부품 id. 적은 순서대로 놓인다"
+    )
 
 
 class RowComponent(ComponentCommon):
     """자식을 가로로 놓는다. 좁으면 줄을 바꾼다. 스팟 카드 2~3장을 나란히 둘 때."""
 
     component: Literal["Row"] = "Row"
-    children: list[str] = Field(min_length=1, description="자식 부품 id. 왼쪽부터")
+    children: list[ComponentId] = Field(min_length=1, description="자식 부품 id. 왼쪽부터")
 
 
 # Claude 가 글을 쓰는 부품
@@ -115,7 +129,9 @@ class ChoiceChipsComponent(ComponentCommon):
 
     component: Literal["ChoiceChips"] = "ChoiceChips"
     question: Text
-    options: list[str] = Field(min_length=2, max_length=6)
+    options: list[str] = Field(
+        min_length=2, max_length=6, description='고를 말 2~6개. 글자 목록 — 예: ["오전", "오후"]'
+    )
     on_choose: EventAction = Field(alias="onChoose")
 
 
@@ -131,7 +147,7 @@ class DateAskComponent(ComponentCommon):
 
 
 class MapFocusComponent(ComponentCommon):
-    """지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않는다. 화면마다 한 번만."""
+    """지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않지만 root 아래에 넣는다. 한 번만."""
 
     component: Literal["MapFocus"] = "MapFocus"
     spot_id: str = Field(alias="spotId")
@@ -215,6 +231,45 @@ class SurfaceData(_Spec):
 
     spots: dict[str, SpotView] = Field(default_factory=dict)
     facts: Facts = Field(default_factory=Facts)
+
+
+# 브라우저가 받는 A2UI 메시지
+# 1.0 메시지 중 우리가 보내는 것만. 데이터 모델은 서버가 루트째(`/`) 한 번에 넣는다.
+
+
+class CreateSurface(_Spec):
+    surface_id: str = Field(alias="surfaceId")
+    catalog_id: str = Field(alias="catalogId")
+    components: list[UiComponent] = Field(default_factory=list)
+
+
+class UpdateComponents(_Spec):
+    """같은 id 의 부품을 바꾸거나 더한다. 끊어 받을 때 한마디 글자가 늘어나며 여러 번 온다."""
+
+    surface_id: str = Field(alias="surfaceId")
+    components: list[UiComponent]
+
+
+class UpdateDataModel(_Spec):
+    surface_id: str = Field(alias="surfaceId")
+    path: Literal["/"] = "/"
+    value: SurfaceData
+
+
+class UiMessage(_Spec):
+    """A2UI 1.0 메시지 하나. 네 칸 중 하나만 있다."""
+
+    version: Literal["1.0"] = "1.0"
+    create_surface: CreateSurface | None = Field(default=None, alias="createSurface")
+    update_components: UpdateComponents | None = Field(default=None, alias="updateComponents")
+    update_data_model: UpdateDataModel | None = Field(default=None, alias="updateDataModel")
+
+    @model_validator(mode="after")
+    def _one_body(self) -> "UiMessage":
+        bodies = [self.create_surface, self.update_components, self.update_data_model]
+        if sum(b is not None for b in bodies) != 1:
+            raise ValueError("메시지 칸은 하나만 있어야 한다")
+        return self
 
 
 CATALOG = Catalog(CATALOG_ID, A2UI_VERSION, [ModelComponentApi(m) for m in PART_MODELS])

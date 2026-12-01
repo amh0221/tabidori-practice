@@ -1,0 +1,333 @@
+{
+  "scenario": "date-rain",
+  "title": "교토 · 그날 비 · 단풍",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "closure",
+              "weather",
+              "row",
+              "ask"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 둘러보고, 말차"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 둘러보고, 말차는 다른 곳을"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 둘러보고, 말차는 다른 곳을 찾아"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 둘러보고, 말차는 다른 곳을 찾아봐요.",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "closure",
+            "component": "ClosureNotice",
+            "spotId": "ippodo"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "weather",
+            "component": "WeatherNotice"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "row",
+            "component": "Row",
+            "children": [
+              "c1",
+              "c2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "c1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍 속을 천천히 걷기 좋아서, 걸어 다니는 날에 잘 맞아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "c2",
+            "component": "SpotCard",
+            "spotId": "tofukuji",
+            "reason": "교토에서 손꼽히는 단풍 명소예요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "tofukuji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "ask",
+            "component": "ChoiceChips",
+            "question": "말차는 어떻게 할까요?",
+            "options": [
+              "다른 말차 카페 찾기",
+              "단풍에 집중하기"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "pick_matcha"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, closure, weather, row, ask])\nnote = Note(\"단풍은 비 오는 날 더 짙어 보여요. 절 쪽을 먼저 둘러보고, 말차는 다른 곳을 찾아봐요.\", sticker=\"maple\")\nclosure = ClosureNotice(\"ippodo\")\nweather = WeatherNotice()\nrow = Row([c1, c2])\nc1 = SpotCard(\"nanzenji\", \"단풍 속을 천천히 걷기 좋아서, 걸어 다니는 날에 잘 맞아요.\", onAdd=Event(\"add_spot\", {spotId: \"nanzenji\"}))\nc2 = SpotCard(\"tofukuji\", \"교토에서 손꼽히는 단풍 명소예요.\", onAdd=Event(\"add_spot\", {spotId: \"tofukuji\"}))\nask = ChoiceChips(\"말차는 어떻게 할까요?\", [\"다른 말차 카페 찾기\", \"단풍에 집중하기\"], Event(\"pick_matcha\"))\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.8,
+    "total_s": 3.16,
+    "usage": {
+      "inp": 3673,
+      "out": 365
+    },
+    "problems": []
+  }
+}
