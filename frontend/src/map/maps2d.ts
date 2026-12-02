@@ -4,6 +4,9 @@
 import { importLibrary } from '@googlemaps/js-api-loader'
 import { type Camera, type MapView, MAP_ID, prepareLoad } from './loader'
 
+// 핀은 지도를 띄운 뒤 처음 붙일 때 불러온다(시작 연출에는 필요 없다)
+const markerLib = () => importLibrary('marker')
+
 const FOV = 45 // 3D 지도의 기본 시야각 — 같은 range 가 같은 넓이로 보이게 맞춘다
 const METERS_PER_PX_Z0 = 156543.03392 // 웹 메르카토르 적도 기준, 줌 0 에서 1px
 
@@ -105,6 +108,51 @@ export async function mountMap2D(host: HTMLElement, start: Camera): Promise<MapV
     },
     // 2D 지도에는 시야각이 없다 — 급강하 속도감은 3D 에서만
     setFov() {},
+    async pin(at) {
+      const { AdvancedMarkerElement } = await markerLib()
+      const el = document.createElement('div')
+      // 핀 자리는 우리 화면이 그린다. 구글 기본 핀은 쓰지 않는다
+      const marker = new AdvancedMarkerElement({ map, position: at, content: el })
+      return {
+        el,
+        remove: () => {
+          marker.map = null
+        },
+      }
+    },
+    setInteractive(on) {
+      map.setOptions({ gestureHandling: on ? 'greedy' : 'none' })
+    },
+    fit(points, inset) {
+      if (points.length === 0) return
+      stop()
+      const lats = points.map((p) => p.lat)
+      const lngs = points.map((p) => p.lng)
+      const go = () => {
+        // 한 점뿐이면 영역이 0 이라 최대 줌이 된다 — 줌은 두고 그 점으로만 옮긴다
+        if (points.length === 1) return map.panTo(points[0]!)
+        map.fitBounds(
+          {
+            north: Math.max(...lats),
+            south: Math.min(...lats),
+            east: Math.max(...lngs),
+            west: Math.min(...lngs),
+          },
+          inset,
+        )
+      }
+      // 기울어진 지도에서는 fitBounds 가 비켜 둘 몫(inset)을 제대로 못 맞춘다
+      // 핀을 읽는 화면이라 위에서 똑바로 내려다본다. 같은 틀에 바로 맞추면 기울기가 덜 풀린 채 계산돼서, 기울기가 다 풀린 뒤(idle) 맞춘다
+      if (map.getTilt() || map.getHeading()) {
+        map.moveCamera({ tilt: 0, heading: 0 })
+        const once = map.addListener('idle', () => {
+          once.remove()
+          go()
+        })
+        return
+      }
+      go()
+    },
     detach() {
       stop()
       if (owner === me) {

@@ -1,6 +1,5 @@
-// 실사 3D 지도(Map3DElement, 위성 사진 위). 화면 코드는 mountMap3D 가 돌려주는 명령만 부른다 (frontend 규칙)
+// 실사 3D 지도(Map3DElement, 위성 사진 위). 화면 코드는 mountMap3D 가 돌려주는 명령만 부른다
 // 설계: notes/map.md — 시작 연출은 2D(maps2d)로 옮겼고, 이 파일은 부품 "실제 모습 보기"에 쓴다
-// 과금: Immersive Maps SKU(Pro) — 지도 로드 1회 단위. 2D 보다 무료 한도가 작다
 import { importLibrary } from '@googlemaps/js-api-loader'
 import { type Camera, type MapView, prepareLoad } from './loader'
 
@@ -56,6 +55,10 @@ export async function mountMap3D(host: HTMLElement, start: Camera): Promise<MapV
     setFov(fov) {
       el.fov = fov
     },
+    // 실사 3D 는 "실제 모습 보기" 부품용이라 핀 · 카드를 얹지 않는다
+    pin: async () => null,
+    fit() {},
+    setInteractive() {},
     detach() {
       // StrictMode 에서는 "먼저 만든 쪽"의 detach 가 "나중에 붙은 쪽" 뒤에 불린다
       if (owner === me) {
