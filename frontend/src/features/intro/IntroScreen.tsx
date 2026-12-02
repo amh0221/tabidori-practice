@@ -1,5 +1,5 @@
 // 시작 연출: 종이 일정표 → 접기 → 1인칭으로 던지기 → 새 등 뒤 시점으로 비행 → 급강하 → 착지
-// 설계: notes/map.md · notes/itinerary-sheet.md. 핀 · 대화 · 경로 투어는 다음 이슈
+// 설계: notes/map.md · notes/itinerary-sheet.md. 착지 뒤 장면은 Landing.tsx, 경로 투어는 다음 이슈
 import { AnimatePresence, motion } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -14,8 +14,10 @@ import type { BirdMode } from './BirdOverlay'
 import Hand from './Hand'
 import PaperSheet from './PaperSheet'
 import { landingFor } from './areas'
-import { formatKoreanDate } from '../../ui/date/dates'
 import { api, type Area } from '../../api/client'
+import { useFirstView } from '../../stream/useFirstView'
+import Landing from './Landing'
+import { panelCenter } from './panel'
 import {
   dropEditedNotes,
   EMPTY_ITINERARY,
@@ -45,7 +47,9 @@ function prefersReducedMotion(): boolean {
 function birdMode(phase: Phase): BirdMode {
   if (phase === 'fly') return 'fly'
   if (phase === 'dive') return 'dive'
-  if (phase === 'land' || phase === 'done') return 'land'
+  if (phase === 'land') return 'land'
+  // 착지에서 멈추지 않고 오른쪽으로 선회해 대화 패널 자리로 — 거기서 종이가 펼쳐진다(Landing)
+  if (phase === 'done') return 'exit'
   return 'hidden'
 }
 
@@ -56,6 +60,19 @@ export default function IntroScreen() {
   const [notes, setNotes] = useState<FieldNotes>({})
   // 받아 적기 상태. error 면 "칸에서 직접 골라 주세요"
   const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
+  // 착지 뒤 첫 화면. [접어서 날리기] 때 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
+  const first = useFirstView()
+  const planId = useRef('')
+  // 종이새가 패널 자리에 닿았나 — 닿으면 Landing 이 종이를 편다
+  const [arrived, setArrived] = useState(false)
+  const [exitTo, setExitTo] = useState(panelCenter)
+  const onExited = useCallback(() => setArrived(true), [])
+  // 새가 못 오는 경우(three.js 를 아직 못 불러옴 · 그리기 실패)에도 패널은 열린다. 선회(0.85초)보다 넉넉히
+  useEffect(() => {
+    if (phase !== 'done') return
+    const t = window.setTimeout(() => setArrived(true), 1500)
+    return () => window.clearTimeout(t)
+  }, [phase])
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -68,6 +85,8 @@ export default function IntroScreen() {
   )
   const mapHost = useRef<HTMLDivElement>(null)
   const map = useRef<MapView | null>(null)
+  // 착지 화면(핀 · 카드)에 넘기는 쪽. 렌더 중에는 ref 를 읽지 않는다
+  const [mapView, setMapView] = useState<MapView | null>(null)
   const timers = useRef<number[]>([])
   const phaseRef = useRef<Phase>(phase)
   useEffect(() => {
@@ -105,6 +124,7 @@ export default function IntroScreen() {
       .then((m) => {
         if (!alive) return m.detach()
         map.current = m
+        setMapView(m)
         // 지도가 늦게 떠서 연출이 이미 지나갔으면 도착 위치로 맞춘다
         if (reached(phaseRef.current, 'fly') && landingRef.current) m.jump(landingRef.current.low)
         // 인증 실패가 먼저 왔으면 그대로 둔다
@@ -116,6 +136,7 @@ export default function IntroScreen() {
       stopListening()
       map.current?.detach()
       map.current = null
+      setMapView(null)
     }
   }, [])
 
@@ -165,7 +186,15 @@ export default function IntroScreen() {
     }
   }
 
+  /** 첫 화면을 받기 시작한다. 일정 API(POST /api/plans)가 들어오기 전까지는 임시 일정 id — 서버는 어느 id 든 교토로 본다 */
+  const begin = (t: Itinerary) => {
+    planId.current = crypto.randomUUID()
+    void first.start(planId.current, t.wish.trim() || null)
+  }
+
   const startTimeline = (delay: number) => {
+    setArrived(false)
+    setExitTo(panelCenter())
     if (prefersReducedMotion()) return finish()
     for (const [p, at] of LAUNCH_TIMELINE) {
       timers.current.push(window.setTimeout(() => setPhase(p), delay + at))
@@ -197,14 +226,17 @@ export default function IntroScreen() {
       if (!got || !alive.current) return
       // 비운 칸이 있으면 이유를 읽고 고칠 수 있게 멈춘다. 다시 [접어서 날리기]로 출발
       if (Object.keys(got.notes).length > 0 || needArea(got.trip)) return
+      begin(got.trip)
       return startTimeline(prefersReducedMotion() ? 0 : FILL_MS)
     }
     if (needArea(trip)) return
+    begin(trip)
     startTimeline(0)
   }
 
   const restart = () => {
     clearTimers()
+    first.stop()
     map.current?.jump(JAPAN)
     setReading('idle')
     setPhase('write')
@@ -247,9 +279,14 @@ export default function IntroScreen() {
         locked={playing || phase === 'done'}
       />
       <Hand />
-      {reached(phase, 'fold') && (
+      {reached(phase, 'fold') && !(phase === 'done' && arrived) && (
         <Suspense fallback={null}>
-          <BirdOverlay mode={birdMode(phase)} still={prefersReducedMotion()} />
+          <BirdOverlay
+            mode={birdMode(phase)}
+            still={prefersReducedMotion()}
+            exitTo={exitTo}
+            onExited={onExited}
+          />
         </Suspense>
       )}
 
@@ -267,24 +304,19 @@ export default function IntroScreen() {
             건너뛰기
           </motion.button>
         )}
-        {phase === 'done' && (
-          <motion.div
-            key="dock"
-            className="dock"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-          >
-            <p>
-              {trip.area}에 내려앉았어요. {trip.date && `${formatKoreanDate(trip.date)}, `}다음
-              단계에서 핀과 대화가 이어져요.
-            </p>
-            <button type="button" className="btn ghost" onClick={restart}>
-              처음부터
-            </button>
-          </motion.div>
-        )}
       </AnimatePresence>
+      {phase === 'done' && (
+        <Landing
+          trip={trip}
+          view={first.view}
+          map={mapState === 'ready' ? mapView : null}
+          reduced={prefersReducedMotion()}
+          arrived={arrived}
+          // 임시 id 라 새 id 로 다시 받는다. 끊긴 쪽 스레드는 서버에 남아 같은 id 면 409 가 된다
+          onRetry={() => begin(trip)}
+          onRestart={restart}
+        />
+      )}
       {/* 맨 뒤에 둬서 종이새 캔버스보다 위에 그린다 */}
       {mapState !== 'ready' && (
         <div className="map-fallback">

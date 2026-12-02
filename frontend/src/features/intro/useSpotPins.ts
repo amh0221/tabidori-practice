@@ -1,0 +1,94 @@
+// 착지 화면의 스팟 핀. 카드(생성형 UI 부품)가 자리를 달라고 하면 지도에 핀을 꽂고 그 DOM 자리를 돌려준다
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { Placement } from '../../catalog/placement'
+import type { SpotView } from '../../catalog/types'
+import type { Inset, LatLng, MapPin, MapView } from '../../map/loader'
+
+/**
+ * 핀 자리 안의 점. 카드는 그 위에 얹힌다(landing.css .spot-pin).
+ * 눌러도 그 카드가 펼쳐진다 — 키보드 · 화면 읽기는 이름 꼬리표(버튼)가 맡아서 점은 숨겨 둔다
+ */
+function dot(onPick: () => void): HTMLElement {
+  const d = document.createElement('span')
+  d.className = 'spot-pin-dot'
+  d.setAttribute('aria-hidden', 'true')
+  d.addEventListener('click', onPick)
+  return d
+}
+
+const hasPoint = (s: SpotView | undefined): s is SpotView & LatLng =>
+  typeof s?.lat === 'number' && typeof s?.lng === 'number'
+
+/** fitNow: 카메라를 맞춰도 되나 — 종이새가 나는 동안 지도가 움직이면 타일이 비어 보인다(12/02 실측) */
+export function useSpotPins(
+  map: MapView | null,
+  inset: Inset,
+  fitNow: boolean,
+  /** 점을 눌렀을 때 — 그 카드를 펼친다 */
+  onPick: (id: string) => void,
+) {
+  const pick = useRef(onPick)
+  useEffect(() => {
+    pick.current = onPick
+  }, [onPick])
+  // 스팟 id → 자리. null 은 지도가 자리를 못 붙인 경우(카드는 패널에 남는다)
+  const [pins, setPins] = useState<Record<string, MapPin | null>>({})
+  const asked = useRef(new Map<string, LatLng>())
+  const live = useRef<Record<string, MapPin | null>>({})
+
+  const request = useCallback(
+    (id: string, spot: SpotView | undefined) => {
+      if (!map || !id || !hasPoint(spot) || asked.current.has(id)) return
+      asked.current.set(id, { lat: spot.lat, lng: spot.lng })
+      map
+        .pin({ lat: spot.lat, lng: spot.lng })
+        .catch(() => null)
+        .then((pin) => {
+          if (pin) {
+            pin.el.className = 'spot-pin'
+            pin.el.prepend(dot(() => pick.current(id)))
+          }
+          live.current[id] = pin
+          setPins((p) => ({ ...p, [id]: pin }))
+        })
+    },
+    [map],
+  )
+
+  const slot = useCallback(
+    (id: string, spot: SpotView | undefined) => {
+      if (!map || !hasPoint(spot)) return null
+      if (!(id in pins)) return undefined
+      return pins[id]?.el ?? null
+    },
+    [map, pins],
+  )
+
+  // 핀이 늘 때마다 모두 보이게 카메라를 맞춘다(패널 · 칩 몫은 비켜서)
+  const placed = Object.keys(pins).filter((id) => pins[id])
+  const key = placed.join(',')
+  const { top, right, bottom, left } = inset
+  useEffect(() => {
+    if (!map || !key || !fitNow) return
+    map.fit(
+      key.split(',').map((id) => asked.current.get(id)!),
+      { top, right, bottom, left },
+    )
+  }, [map, key, fitNow, top, right, bottom, left])
+
+  /** 핀을 모두 뗀다 — 처음부터 다시 할 때 · 화면을 떠날 때 */
+  const clear = useCallback(() => {
+    Object.values(live.current).forEach((p) => p?.remove())
+    live.current = {}
+    asked.current.clear()
+    setPins({})
+  }, [])
+  useEffect(() => clear, [clear])
+
+  // 펼침(isOpen · open)은 화면이 정한다 — Landing.tsx
+  const placement: Pick<Placement, 'request' | 'slot'> = useMemo(
+    () => ({ request, slot }),
+    [request, slot],
+  )
+  return { placement, pins, clear }
+}

@@ -9,6 +9,7 @@ import { Column, Row } from './Layout/Layout'
 import MapFocus from './MapFocus/MapFocus'
 import Note from './Note/Note'
 import { ClosureNotice, WeatherNotice } from './Notices/Notices'
+import Placed from './SpotCard/Placed'
 import SpotCard from './SpotCard/SpotCard'
 import { isSticker } from './stickers'
 import type { PartName } from './types'
@@ -31,14 +32,18 @@ export const registry: Record<PartName, PartRenderer> = {
   SpotCard: ({ props, raw, fire, data }) => {
     const id = str(props.spotId)
     const facts = factsOf(data)
+    const spot = spotOf(data, id)
+    // 착지 화면에서는 지도의 그 핀 옆에 놓인다 — 자리는 화면 쪽이 정한다(placement.ts)
     return (
-      <SpotCard
-        spot={spotOf(data, id)}
-        reason={str(props.reason)}
-        closure={closureOf(facts, id)}
-        rain={facts.weather === 'rain'}
-        onAdd={raw.onAdd ? () => fire('onAdd') : undefined}
-      />
+      <Placed spotId={id} spot={spot}>
+        <SpotCard
+          spot={spot}
+          reason={str(props.reason)}
+          closure={closureOf(facts, id)}
+          rain={facts.weather === 'rain'}
+          onAdd={raw.onAdd ? () => fire('onAdd') : undefined}
+        />
+      </Placed>
     )
   },
   ChoiceChips: ({ props, fire }) => (

@@ -6,13 +6,24 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
-export type BirdMode = 'hidden' | 'fly' | 'dive' | 'land'
+/** exit: 착지에서 멈추지 않고 오른쪽으로 선회해 대화 패널 자리로 가며 날개를 접는다(Landing 이 그 자리에서 종이를 편다) */
+export type BirdMode = 'hidden' | 'fly' | 'dive' | 'land' | 'exit'
 
 interface Props {
   mode: BirdMode
   /** 동작 줄이기 설정이면 움직이지 않고 끝 자세만 그린다 */
   still?: boolean
+  /** exit 의 도착점(화면 px) — 대화 패널 가운데 */
+  exitTo?: { x: number; y: number }
+  /** exit 가 끝나 새가 사라졌을 때 한 번 */
+  onExited?: () => void
 }
+
+/**
+ * 착지 → 선회 → 패널 자리까지를 한 곡선으로(land 가 시작된 때부터 잰다). 착지에서 멈추지 않는다 —
+ * 급강하 끝의 속도를 그대로 이어받아 앞으로 내려앉듯 미끄러지다 오른쪽으로 크게 돌아 나간다
+ */
+const TURN_S = 1.45
 
 const PAPER = 0xf6f1e6
 const PAPER_SHADE = 0xe6dcc6
@@ -98,18 +109,30 @@ function webglAvailable(): boolean {
   }
 }
 
-export default function BirdOverlay({ mode, still = false }: Props) {
+export default function BirdOverlay({ mode, still = false, exitTo, onExited }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const modeRef = useRef<BirdMode>(mode)
   const changedAt = useRef(0)
+  // 착지 곡선이 시작된 때. land → exit 로 바뀌어도 이어서 잰다(바뀌는 순간 멈칫하지 않게)
+  const turnAt = useRef(0)
   const stillRef = useRef(still)
   useEffect(() => {
     stillRef.current = still
   }, [still])
+  const exitRef = useRef({ to: exitTo, done: onExited })
+  useEffect(() => {
+    exitRef.current = { to: exitTo, done: onExited }
+  }, [exitTo, onExited])
+  // WebGL 이 없으면 새를 그리지 못한다 — 선회를 기다리지 않고 바로 다음 장면(종이 펴기)으로 넘긴다
+  useEffect(() => {
+    if (mode === 'exit' && !webglAvailable()) onExited?.()
+  }, [mode, onExited])
 
   useEffect(() => {
     modeRef.current = mode
     changedAt.current = performance.now()
+    if (mode === 'land' || (mode === 'exit' && !turnAt.current)) turnAt.current = changedAt.current
+    if (mode === 'fly' || mode === 'hidden') turnAt.current = 0
   }, [mode])
 
   useEffect(() => {
@@ -151,6 +174,21 @@ export default function BirdOverlay({ mode, still = false }: Props) {
     const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.min(Math.max(t, 0), 1)
     const ease = (t: number) => 1 - Math.pow(1 - Math.min(Math.max(t, 0), 1), 3)
 
+    // 화면 점(px) → 새가 나는 깊이(z = TURN_Z)의 점. 패널 자리로 정확히 날아가려고 쓴다
+    const TURN_Z = -5 // 앞으로 나아가며 도는 곡선이 되도록 착지 자리(z = 0)보다 깊게
+    const onPlane = (px: { x: number; y: number }) => {
+      const r = host.getBoundingClientRect()
+      const ndc = new THREE.Vector3(
+        ((px.x - r.left) / Math.max(r.width, 1)) * 2 - 1,
+        -((px.y - r.top) / Math.max(r.height, 1)) * 2 + 1,
+        0.5,
+      ).unproject(camera)
+      const dir = ndc.sub(camera.position).normalize()
+      const k = (TURN_Z - camera.position.z) / dir.z
+      return camera.position.clone().add(dir.multiplyScalar(k))
+    }
+    let exited = false
+
     let raf = 0
     const tick = (now: number) => {
       const m = modeRef.current
@@ -171,6 +209,7 @@ export default function BirdOverlay({ mode, still = false }: Props) {
         const flutter = Math.sin(t * 55) * 0.03 // 종이 날개 떨림
         left.rotation.z = flap + flutter
         right.rotation.z = -flap - flutter
+        bird.rotation.order = 'XYZ'
         bird.rotation.set(0.08, 0, Math.sin(t * 1.3) * 0.14) // 몸 기울기(뱅킹)
         bird.scale.setScalar(1)
       } else if (m === 'dive') {
@@ -180,16 +219,45 @@ export default function BirdOverlay({ mode, still = false }: Props) {
         bird.rotation.set(lerp(0.08, -0.45, k), 0, Math.sin(t * 9) * 0.03)
         bird.position.set(Math.sin(t * 23) * 0.015, -0.45 + Math.sin(t * 31) * 0.015, 0)
         alt = lerp(1, 0.55, ease(since / 0.6))
-      } else if (m === 'land') {
-        // 카메라가 빠지며 새가 멀어지고 작아진다
-        const k = ease(since / 0.6)
-        bird.position.set(0, lerp(-0.45, -0.15, k), lerp(0, -3, k))
-        bird.rotation.set(lerp(-0.45, 0.4, k), 0, 0) // 살짝 들어 등이 보이게
-        const open = Math.sin(Math.min(since / 0.6, 1) * Math.PI) * 0.6
-        left.rotation.z = open * 0.5
-        right.rotation.z = -open * 0.5
-        alt = lerp(0.55, 0, k)
+      } else if (m === 'land' || m === 'exit') {
+        // 한 곡선(3차 베지어): 급강하가 끝난 자리 → 앞으로 내려앉듯 → 오른쪽으로 돌아 패널 자리로.
+        // 속도는 처음이 빠르고 끝이 느리다(ease-out) — 처음 속도가 0 이면 착지에서 멈칫해 보인다
+        const raw = stillRef.current ? 1 : (now - turnAt.current) / 1000 / TURN_S
+        const s = Math.min(Math.max(raw, 0), 1)
+        const u = 1 - (1 - s) * (1 - s)
+        const to = exitRef.current.to
+          ? onPlane(exitRef.current.to)
+          : new THREE.Vector3(3.5, 0.6, TURN_Z)
+        const curve = new THREE.CubicBezierCurve3(
+          new THREE.Vector3(0, -0.45, 0), // 급강하가 끝난 자리
+          new THREE.Vector3(0, -0.4, -2.6), // 급강하 방향(-z)을 이어받는다
+          new THREE.Vector3(to.x * 0.15, to.y * 0.5, TURN_Z - 0.6),
+          to,
+        )
+        bird.position.copy(curve.getPoint(u))
+        // 머리는 나아가는 쪽을 본다. 새의 앞은 -z — 오른쪽(+x)으로 갈수록 머리가 오른쪽으로 돈다
+        const dir = curve.getTangent(Math.min(u, 0.999))
+        const yaw = Math.atan2(-dir.x, -dir.z)
+        // 오른쪽으로 돌 때는 오른 날개가 아래로(시계 방향 기울기). 도는 가운데서 가장 크게
+        const bank = -Math.sin(Math.PI * Math.min(s * 1.2, 1)) * 0.75
+        bird.rotation.order = 'YXZ' // 머리 방향 → 몸 숙임 → 몸 기울기 순서로 돈다
+        bird.rotation.set(lerp(-0.45, 0.12, ease(s * 2)), yaw, bank)
+        bird.scale.setScalar(lerp(1, 0.55, ease((s - 0.6) / 0.4)))
+        // 활공하며 날개를 펴 두었다가 마지막에 접는다(종이가 되기 직전)
+        const fold = ease((s - 0.65) / 0.35)
+        const glide = Math.sin(Math.min(s / 0.3, 1) * Math.PI * 0.5) * 0.25
+        left.rotation.z = lerp(glide, 1.15, fold)
+        right.rotation.z = lerp(-glide, -1.15, fold)
+        alt = lerp(0.55, 0.2, ease(s))
+        if (m === 'exit' && s >= 1) {
+          bird.visible = false
+          if (!exited) {
+            exited = true
+            exitRef.current.done?.()
+          }
+        }
       }
+      shadow.visible = bird.visible
       shadow.position.set(
         bird.position.x + 0.5 * alt,
         bird.position.y - 0.25 - 0.4 * alt,
