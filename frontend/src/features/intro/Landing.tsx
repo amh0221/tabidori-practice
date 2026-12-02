@@ -1,7 +1,15 @@
-// 착지 직후 장면: 선회해 온 종이새가 접힌 종이가 되어 대화 패널로 펼쳐지고, Claude가 짠 첫 화면이 놓인다.
-// 말 · 선택 칩은 패널에, 스팟 카드는 지도의 그 핀 옆 메모지로(펼친 카드는 한 번에 하나). 새는 첫 카드를 놓으러 간다
-import { AnimatePresence, motion } from 'motion/react'
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+// 착지 직후 장면: 선회해 온 종이새가 펼쳐진 종이(BirdOverlay)와 바뀌어 대화 패널이 되고, Claude가 짠 첫 화면이 놓인다.
+// 말 · 선택 칩은 패널에, 스팟 카드는 지도의 그 핀 옆 메모지로(펼친 카드는 한 번에 하나). 새는 첫 카드를 물어다 놓는다
+import { animate, AnimatePresence, motion, useMotionValue, useTransform } from 'motion/react'
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { MapFocusContext } from '../../catalog/MapFocus/context'
 import { type Placement, PlacementContext } from '../../catalog/placement'
 import { registry } from '../../catalog/registry'
@@ -18,7 +26,7 @@ import './landing.css'
 // 화면 안에 들어오게 위쪽은 카드 높이, 좌우는 카드 반 폭을 더 비운다. 패널 폭은 landing.css 의 .advisor 와 맞춘다
 const INSET: Inset = { top: 300, right: 420 + 110, bottom: 56, left: 48 + 110 }
 
-/** 종이새 모양(정면 실루엣). 접힌 선은 잉크 남색 — 시작 연출의 새와 같은 색 */
+/** 종이새 모양(옆 실루엣). 부리는 오른쪽 위(62, 4). 접힌 선은 잉크 남색 — 시작 연출의 새와 같은 색 */
 function PaperBird({ size }: { size: number }) {
   return (
     <svg width={size} height={size * 0.75} viewBox="0 0 64 48" aria-hidden="true">
@@ -28,71 +36,130 @@ function PaperBird({ size }: { size: number }) {
   )
 }
 
-// 편지처럼 세 번 접힌 종이를 연다: 가운데 칸이 놓이고 → 위 칸이 젖혀 올라가고 → 아래 칸이 내려온다
-const UNFOLD = { land: 0.18, top: 0.3, gap: 0.06, bottom: 0.3 }
-const UNFOLD_TOTAL = UNFOLD.land + UNFOLD.top + UNFOLD.gap + UNFOLD.bottom
-function Flap(p: { edge: 'top' | 'bottom'; delay: number; duration: number }) {
-  // 접힌 상태: 가운데 칸 위로 180° 넘어가 뒷면이 보인다
-  return (
-    <motion.div
-      className={`unfold-flap is-${p.edge}`}
-      initial={{ rotateX: p.edge === 'top' ? -180 : 180 }}
-      animate={{ rotateX: 0 }}
-      transition={{ duration: p.duration, delay: p.delay, ease: [0.3, 0, 0.2, 1] }}
-    >
-      <span className="unfold-face" />
-      <span className="unfold-face is-back" />
-    </motion.div>
-  )
-}
-function Unfold() {
-  return (
-    <motion.div
-      className="advisor-unfold"
-      aria-hidden="true"
-      initial={{ scale: 0.3, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: UNFOLD.land, ease: 'easeOut' }}
-    >
-      <Flap edge="top" delay={UNFOLD.land} duration={UNFOLD.top} />
-      <div className="unfold-middle" />
-      <Flap edge="bottom" delay={UNFOLD.land + UNFOLD.top + UNFOLD.gap} duration={UNFOLD.bottom} />
-    </motion.div>
-  )
-}
+const BIRD = { w: 48, h: 36 }
+/** 새 가운데에서 부리 끝까지(px) — 메모를 무는 자리 */
+const BEAK = { x: (62 / 64) * BIRD.w - BIRD.w / 2, y: (4 / 48) * BIRD.h - BIRD.h / 2 }
+/** 그림의 머리 방향(도). 부리가 오른쪽 위를 본다 */
+const HEADING = (Math.atan2(BEAK.y, BEAK.x) * 180) / Math.PI
 
-/** 패널에서 나와 카드 자리로 날아간다. 카메라가 핀들을 다 맞춘 뒤(FIT_MS) 자리를 잰다 */
+/** 카메라가 핀들을 다 맞춘 뒤(FIT_MS) 자리를 잰다 */
 const FIT_MS = 700
-function BirdToCard(p: { from: RefObject<HTMLElement | null>; target: HTMLElement }) {
-  const [path, setPath] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null)
+const HOP = { fly: 1.4, drop: 0.45, leave: 0.8 }
+type Pt = { x: number; y: number }
+
+/**
+ * 패널에서 접힌 메모를 부리에 물고 첫 카드 자리로 날아간다 → 핀 위에서 놓는다 → 메모가 떨어져 펼쳐지면(onDrop)
+ * 카드가 나타난다 → 새는 화면 밖으로. 곡선을 따라 머리를 돌린다 — 방향이 고정이면 끌려가는 스티커처럼 보인다
+ */
+function BirdToCard(p: {
+  from: RefObject<HTMLElement | null>
+  target: HTMLElement
+  onDrop: () => void
+}) {
+  const [path, setPath] = useState<{ a: Pt; flip: number } | null>(null)
+  // 메모를 놓는 순간의 부리 끝 · 떨어질 점. 그 순간 한 번 떠 둔다(그리는 중에 화면을 재지 않게)
+  const [dropped, setDropped] = useState<{ from: Pt; to: Pt } | null>(null)
+  const stage = dropped ? 'drop' : 'fly'
+  // 메모를 꽂을 자리 = 그 장소의 파란 점. 카드는 아직 숨겨져 있어 보는 사람에게 보이는 표지는 점뿐이다 — 카드 테이프로 가면 카드 높이만큼 위(옆 핀 근처)에서 멈춰 "가다 말았다"로 보인다
+  // 날아가는 동안 매번 다시 잰다 — 지도가 핀을 맞추며 아직 움직이는 중일 수 있다
+  const dropNow = useCallback((): Pt => {
+    const dot = (p.target.querySelector('.spot-pin-dot') ?? p.target).getBoundingClientRect()
+    return { x: dot.left + dot.width / 2, y: dot.top + dot.height / 2 }
+  }, [p.target])
   useEffect(() => {
     const t = window.setTimeout(() => {
-      const a = p.from.current?.getBoundingClientRect()
-      const b = p.target.getBoundingClientRect()
-      setPath({
-        x0: a ? a.left + 24 : window.innerWidth - 200,
-        y0: a ? a.top + 24 : 80,
-        x1: b.left - 18,
-        y1: b.top - 22,
-      })
+      const from = p.from.current?.getBoundingClientRect()
+      const a = from
+        ? { x: from.left + 40, y: from.top + 72 }
+        : { x: window.innerWidth - 200, y: 120 }
+      setPath({ a, flip: dropNow().x < a.x ? -1 : 1 })
     }, FIT_MS)
     return () => window.clearTimeout(t)
-  }, [p.from, p.target])
+  }, [p.from, dropNow])
+  /** 지금 기준의 끝점(b)과 곡선 손잡이(c). 부리가 떨어뜨릴 자리 바로 위에 오게 — 왼쪽으로 날 때는 부리도 왼쪽 */
+  const ends = useCallback((): { a: Pt; b: Pt; c: Pt; drop: Pt; flip: number } => {
+    const { a, flip } = path ?? { a: { x: 0, y: 0 }, flip: 1 }
+    const drop = dropNow()
+    // 점 바로 위까지 내려와 메모를 놓는다
+    const b = { x: drop.x - BEAK.x * flip, y: drop.y - 18 - BEAK.y }
+    const c = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 140 } // 위로 떴다가 내려간다
+    return { a, b, c, drop, flip }
+  }, [path, dropNow])
+
+  // 진행은 하나: 0 → 1 은 날아가기, 1 → 2 는 메모를 놓고 날아 나가기. 위치 · 머리 방향 · 흐림을 이 값에서 함께 구한다
+  const t = useMotionValue(0)
+  useEffect(() => {
+    if (!path) return
+    const run = animate(t, 1, { duration: HOP.fly, ease: [0.45, 0, 0.35, 1] })
+    void run.then(() => {
+      const { b, drop, flip } = ends()
+      setDropped({ from: { x: b.x + BEAK.x * flip, y: b.y + BEAK.y }, to: drop })
+    })
+    return () => run.stop()
+  }, [path, t, ends])
+  useEffect(() => {
+    if (stage !== 'drop') return
+    const run = animate(t, 2, { duration: HOP.leave, ease: 'easeIn' })
+    return () => run.stop()
+  }, [stage, t])
+
+  const at = (k: number): Pt => {
+    if (!path) return { x: 0, y: 0 }
+    const { a, c, b, flip } = ends()
+    if (k > 1) return { x: b.x + flip * 220 * (k - 1), y: b.y - 260 * (k - 1) } // 앞쪽 위로 빠져나간다
+    const m = 1 - k
+    return {
+      x: m * m * a.x + 2 * m * k * c.x + k * k * b.x,
+      y: m * m * a.y + 2 * m * k * c.y + k * k * b.y,
+    }
+  }
+  const x = useTransform(t, (k) => at(k).x - BIRD.w / 2)
+  const y = useTransform(t, (k) => at(k).y - BIRD.h / 2)
+  const opacity = useTransform(t, [0, 0.1, 1, 2], [0, 1, 1, 0])
+  const rotate = useTransform(t, (k) => {
+    if (!path) return 0
+    const { a, c, b, flip } = ends()
+    const LEAVE = (Math.atan2(-260, 220) * 180) / Math.PI - HEADING
+    if (k > 1) return -10 + (LEAVE + 10) * Math.min((k - 1) * 3, 1)
+    // 2차 베지어의 접선. 왼쪽으로 날 때는 그림을 뒤집으므로 x 를 같이 뒤집어 각도를 잰다
+    const dx = 2 * (1 - k) * (c.x - a.x) + 2 * k * (b.x - c.x)
+    const dy = 2 * (1 - k) * (c.y - a.y) + 2 * k * (b.y - c.y)
+    // 가파르게 내려갈 때 머리가 땅을 향해 곤두박질치지 않게 기울기를 묶는다
+    const deg = Math.min(Math.max((Math.atan2(dy, dx * flip) * 180) / Math.PI, -40), 40) - HEADING
+    // 도착 직전에는 머리를 들어 멈춘다(메모를 놓는 자세)
+    const stop = Math.max(0, k - 0.85) / 0.15
+    return deg * (1 - stop) - 10 * stop
+  })
+
   if (!path) return null
   return (
-    <motion.div
-      className="paper-bird"
-      initial={{ x: path.x0, y: path.y0, scale: 0.4, opacity: 0 }}
-      // 날아가 카드 옆에 잠깐 앉았다가 사라진다(카드를 "놓은" 뒤). 계속 남으면 지도를 가린다
-      animate={{ x: path.x1, y: path.y1, scale: 0.6, opacity: [0, 1, 1, 0] }}
-      transition={{
-        x: { duration: 0.8, ease: 'easeInOut' },
-        y: { duration: 0.8, ease: 'easeInOut' },
-        opacity: { duration: 2, times: [0, 0.1, 0.75, 1] },
-      }}
-    >
-      <PaperBird size={48} />
-    </motion.div>
+    <>
+      <motion.div className="paper-bird" style={{ x, y, rotate, opacity, scaleX: path.flip }}>
+        <PaperBird size={BIRD.w} />
+        {stage === 'fly' && (
+          <span
+            className="paper-bird-memo"
+            style={{ left: BIRD.w / 2 + BEAK.x - 5, top: BIRD.h / 2 + BEAK.y - 2 }}
+          />
+        )}
+      </motion.div>
+      {dropped && (
+        <motion.span
+          className="paper-bird-memo is-falling"
+          // 부리 끝에서 점으로 돌며 떨어진다. 떨어지면 카드가 점에서 위로 자라난다
+          initial={{ x: dropped.from.x - 5, y: dropped.from.y - 2, rotate: 0, scale: 1 }}
+          animate={{
+            x: dropped.to.x - 5,
+            y: dropped.to.y,
+            rotate: 200,
+            scale: 1.6,
+            opacity: [1, 1, 0],
+          }}
+          transition={{ duration: HOP.drop, ease: 'easeIn' }}
+          onAnimationComplete={p.onDrop}
+        />
+      )}
+    </>
   )
 }
 
@@ -101,7 +168,7 @@ export default function Landing(p: {
   view: FirstView
   map: MapView | null
   reduced: boolean
-  /** 종이새가 패널 자리에 닿았나 — 닿으면 종이를 편다. 동작 줄이기면 처음부터 true */
+  /** 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 패널로 바뀐다. 동작 줄이기면 처음부터 true */
   arrived: boolean
   onRetry: () => void
   onRestart: () => void
@@ -123,6 +190,27 @@ export default function Landing(p: {
   const [birdTo, setBirdTo] = useState<HTMLElement | null>(null)
   const openEl = (openId && pins[openId]?.el) || null
   if (!birdTo && !picked && openEl) setBirdTo(openEl)
+  // 새가 메모를 떨어뜨리기 전까지 그 카드는 숨겨 둔다
+  const [delivered, setDelivered] = useState(p.reduced)
+  const deliver = useCallback(() => setDelivered(true), [])
+  useLayoutEffect(() => {
+    if (!birdTo || delivered) return
+    birdTo.classList.add('is-pending')
+    return () => {
+      birdTo.classList.remove('is-pending')
+      // 자라나는 연출은 한 번만 — 클래스가 남으면 그 카드를 닫았다 다시 열 때마다 또 자라난다
+      birdTo.classList.add('is-delivered')
+      birdTo.addEventListener('animationend', () => birdTo.classList.remove('is-delivered'), {
+        once: true,
+      })
+    }
+  }, [birdTo, delivered])
+  // 연출이 끝나지 않아도(탭을 내려 둠 등) 카드는 나온다
+  useEffect(() => {
+    if (!birdTo || delivered) return
+    const t = window.setTimeout(deliver, FIT_MS + (HOP.fly + HOP.drop) * 1000 + 1500)
+    return () => window.clearTimeout(t)
+  }, [birdTo, delivered, deliver])
 
   // 패널이 열린 뒤에는 지도를 손으로 움직인다(연출 중에는 막아 둔다)
   useEffect(() => {
@@ -139,13 +227,6 @@ export default function Landing(p: {
   const date = p.trip.date ? formatKoreanDate(p.trip.date) : '날짜 미정'
   const tags = [p.trip.area ?? '', date, p.trip.modes.map((m) => MODE_LABEL[m]).join(' · ')]
   const waiting = p.view.status === 'streaming' && p.view.messages.length === 0
-  // 펼치는 종이는 진짜 패널이 다 나타난 뒤에 치운다 — 같이 흐려지면 지도가 비쳐 보인다(12/02 실측)
-  const [unfolding, setUnfolding] = useState(true)
-  useEffect(() => {
-    if (!opened || p.reduced) return
-    const t = window.setTimeout(() => setUnfolding(false), (UNFOLD_TOTAL + 0.3) * 1000)
-    return () => window.clearTimeout(t)
-  }, [opened, p.reduced])
 
   return (
     <div className="landing">
@@ -157,18 +238,8 @@ export default function Landing(p: {
         ))}
       </ul>
 
-      {opened && !p.reduced && unfolding && <Unfold />}
-
       {opened && (
-        <motion.aside
-          ref={panel}
-          className="advisor"
-          aria-label="旅鳥 어드바이저"
-          // 종이가 다 펼쳐지는 순간 내용이 나타난다
-          initial={p.reduced ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2, delay: UNFOLD_TOTAL }}
-        >
+        <aside ref={panel} className="advisor" aria-label="旅鳥 어드바이저">
           <h2 className="advisor-title">旅鳥 어드바이저</h2>
           <div className="advisor-body">
             {p.view.say && <p className="advisor-say">{p.view.say}</p>}
@@ -200,11 +271,13 @@ export default function Landing(p: {
           <button type="button" className="btn ghost advisor-restart" onClick={restart}>
             처음부터
           </button>
-        </motion.aside>
+        </aside>
       )}
 
       <AnimatePresence>
-        {opened && !p.reduced && birdTo && <BirdToCard key="hop" from={panel} target={birdTo} />}
+        {opened && !p.reduced && birdTo && (
+          <BirdToCard key="hop" from={panel} target={birdTo} onDrop={deliver} />
+        )}
       </AnimatePresence>
     </div>
   )

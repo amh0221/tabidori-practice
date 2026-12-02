@@ -42,9 +42,8 @@
   border: 1px solid var(--color-paper-line);
 }
 
-/* 대화 패널 — 종이새가 펼쳐진 종이. 폭은 Landing.tsx 의 INSET.right · panelCenter 와 맞춘다 */
-.advisor,
-.advisor-unfold {
+/* 대화 패널 — 종이새가 펼쳐진 종이. 자리는 panel.ts 의 panelRect · Landing.tsx 의 INSET.right 와 맞춘다 */
+.advisor {
   position: absolute;
   top: var(--space-6);
   right: var(--space-6);
@@ -60,8 +59,16 @@
   background: var(--color-paper);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-paper);
-  transform-origin: 100% 50%;
   pointer-events: auto;
+}
+/* 펼쳐진 종이와 바뀐 뒤 글자가 떠오른다(종이 자체는 바로 — 펼친 종이와 같은 자리 · 같은 색) */
+.advisor > * {
+  animation: advisor-in 220ms var(--ease-out) both;
+}
+@keyframes advisor-in {
+  from {
+    opacity: 0;
+  }
 }
 .advisor-title {
   margin: 0;
@@ -104,49 +111,6 @@
 }
 .advisor-restart {
   align-self: flex-start;
-}
-
-/* 접힌 종이가 펼쳐지는 동안의 겉모습 — 세 칸(편지 접기). 다 펼쳐지면 진짜 패널(.advisor)과 바뀐다 */
-.advisor-unfold {
-  display: flex;
-  flex-direction: column;
-  perspective: 1400px;
-  pointer-events: none;
-}
-.unfold-middle,
-.unfold-flap {
-  flex: 1;
-  position: relative;
-  transform-style: preserve-3d;
-}
-.unfold-middle {
-  background: var(--color-paper);
-  box-shadow: var(--shadow-paper);
-}
-.unfold-flap.is-top {
-  transform-origin: 50% 100%;
-}
-.unfold-flap.is-bottom {
-  transform-origin: 50% 0;
-}
-.unfold-face {
-  position: absolute;
-  inset: 0;
-  background: var(--color-paper);
-  backface-visibility: hidden;
-}
-/* 접힌 선이 보이게 칸 사이에 옅은 선 */
-.unfold-flap.is-top .unfold-face {
-  border-bottom: 1px solid var(--color-paper-line);
-  border-radius: var(--radius-card) var(--radius-card) 0 0;
-}
-.unfold-flap.is-bottom .unfold-face {
-  border-top: 1px solid var(--color-paper-line);
-  border-radius: 0 0 var(--radius-card) var(--radius-card);
-}
-.unfold-face.is-back {
-  background: var(--color-paper-shade);
-  transform: rotateX(180deg);
 }
 
 /* 지도 핀 자리(map/maps2d.ts 가 만든 요소). 구글이 아래 가운데를 좌표에 맞추므로 점이 맨 아래에 온다 */
@@ -218,13 +182,49 @@
   border-color: var(--color-indigo-700);
 }
 
-/* 패널에서 첫 카드로 날아가는 종이새 (2D). 자리는 Landing.tsx 가 x · y 로 준다 */
-.paper-bird {
+/* 패널에서 첫 카드로 메모를 물고 날아가는 종이새 (2D). 자리 · 방향은 Landing.tsx 가 준다 */
+.paper-bird,
+.paper-bird-memo.is-falling {
   position: fixed;
   left: 0;
   top: 0;
   pointer-events: none;
   z-index: 2;
+}
+.paper-bird svg {
+  display: block;
+  animation: bird-flap 180ms ease-in-out infinite alternate;
+}
+/* 날갯짓 — 2D 라 위아래로 눌렀다 편다 */
+@keyframes bird-flap {
+  to {
+    scale: 1 0.7;
+  }
+}
+/* 부리에 문 접힌 메모 */
+.paper-bird-memo {
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  background: #fffaf0;
+  border: 1px solid var(--color-indigo-700);
+  border-radius: 1px;
+  rotate: 18deg;
+}
+/* 새가 메모를 놓기 전까지 그 카드는 숨긴다. visibility 라 보이지 않는 동안 누르거나 포커스할 수도 없다 */
+.spot-pin.is-pending .part-card {
+  visibility: hidden;
+}
+/* 메모가 꽂힌 점에서 카드가 위로 자라난다. 기준점 = 카드 아래 가운데에서 간격(8px) + 점 반지름(7px) 아래 */
+.spot-pin.is-delivered .part-card {
+  transform-origin: 50% calc(100% + 15px);
+  animation: memo-open 420ms var(--ease-out);
+}
+@keyframes memo-open {
+  from {
+    opacity: 0.4;
+    transform: scale(0.06) rotate(-25deg);
+  }
 }
 .paper-bird-body {
   fill: var(--color-paper);
@@ -246,6 +246,11 @@
     bottom: var(--space-3);
     width: auto;
     height: 50%;
-    transform-origin: 50% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advisor > * {
+    animation: none;
   }
 }

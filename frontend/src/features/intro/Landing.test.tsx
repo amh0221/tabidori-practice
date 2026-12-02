@@ -69,13 +69,18 @@ function fakeMap() {
   return { map, slots }
 }
 
-const show = (p: { v?: Partial<FirstView>; map?: MapView | null; onRetry?: () => void }) =>
+const show = (p: {
+  v?: Partial<FirstView>
+  map?: MapView | null
+  onRetry?: () => void
+  reduced?: boolean
+}) =>
   render(
     <Landing
       trip={TRIP}
       view={view(p.v ?? {})}
       map={p.map ?? null}
-      reduced
+      reduced={p.reduced ?? true}
       arrived
       onRetry={p.onRetry ?? (() => {})}
       onRestart={() => {}}
@@ -141,6 +146,36 @@ describe('착지 직후 장면', () => {
       ],
       expect.any(Object),
     )
+  })
+
+  it('새가 메모를 떨어뜨리기 전까지 첫 카드는 숨겨 두고, 연출이 끝나지 않아도 결국 펼친다', async () => {
+    vi.useFakeTimers()
+    try {
+      const { map, slots } = fakeMap()
+      show({ map, reduced: false })
+      await act(async () => {})
+      // 숨긴 카드도 문서에는 있다(visibility) — 보이지 않는 동안 누를 수 없을 뿐
+      expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
+      expect(slots[0]?.classList.contains('is-pending')).toBe(true)
+      await act(async () => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(slots[0]?.classList.contains('is-pending')).toBe(false)
+      expect(slots[0]?.classList.contains('is-delivered')).toBe(true)
+      // 자라나는 연출은 한 번만 — 끝나면 클래스를 떼어 다시 열 때 또 자라나지 않게
+      fireEvent.animationEnd(slots[0]!.querySelector('.part-card')!)
+      expect(slots[0]?.classList.contains('is-delivered')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('동작 줄이기면 새 없이 카드를 바로 펼친다', async () => {
+    const { map, slots } = fakeMap()
+    show({ map })
+    await act(async () => {})
+    expect(slots[0]?.classList.contains('is-pending')).toBe(false)
+    expect(document.querySelector('.paper-bird')).toBeNull()
   })
 
   it('착지 뒤에는 지도를 손으로 움직일 수 있다', () => {
