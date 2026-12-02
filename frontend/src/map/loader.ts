@@ -18,6 +18,25 @@ export interface Camera {
   heading: number
 }
 
+export interface LatLng {
+  lat: number
+  lng: number
+}
+
+/** 지도 위 한 점에 붙은 자리. 화면은 el 안에 그리고, 지도는 카메라가 움직여도 el 을 그 점에 붙여 둔다 */
+export interface MapPin {
+  el: HTMLElement
+  remove(): void
+}
+
+/** 지도를 가리는 화면 몫(px). 카메라를 맞출 때 이만큼 비켜 놓는다 */
+export interface Inset {
+  top: number
+  right: number
+  bottom: number
+  left: number
+}
+
 /** 화면 코드가 지도에 내리는 명령. 2D · 3D 가 같은 모양이라 화면은 어느 지도인지 모른다 */
 export interface MapView {
   flyTo(camera: Camera, durationMs: number): void
@@ -25,6 +44,12 @@ export interface MapView {
   /** 시야각. 3D 는 급강하 때 넓혀 속도감을 준다. 2D 에는 시야각이 없어 아무 일도 하지 않는다 */
   setFov(fov: number): void
   readonly baseFov: number
+  /** 점에 자리를 붙인다. 이 지도가 자리를 못 붙이면 null — 화면은 지도 밖(패널)에 그린다 */
+  pin(at: LatLng): Promise<MapPin | null>
+  /** 점들이 모두 보이게 카메라를 맞춘다 */
+  fit(points: LatLng[], inset: Inset): void
+  /** 손으로 끌고 확대할 수 있게 한다. 연출 중에는 끈다 */
+  setInteractive(on: boolean): void
   /** 화면에서 떼어 낸다. 지도는 다음 mount 때 다시 쓴다 */
   detach(): void
 }

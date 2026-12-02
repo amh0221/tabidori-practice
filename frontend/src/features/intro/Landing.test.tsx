@@ -1,0 +1,174 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CATALOG_ID } from '../../catalog/types'
+import type { MapView } from '../../map/loader'
+import type { FirstView } from '../../stream/useFirstView'
+import Landing from './Landing'
+import type { Itinerary } from './oneLine'
+
+const TRIP: Itinerary = { area: '교토', date: null, modes: ['walk', 'transit'], wish: '단풍' }
+
+const EIKANDO = { name: '에이칸도', nameJa: '永観堂', indoor: false, lat: 35.0145, lng: 135.7943 }
+const NANZENJI = { name: '난젠지', nameJa: '南禅寺', indoor: false, lat: 35.0113, lng: 135.7942 }
+
+/** 안내 한 줄 + 스팟 카드들. 데이터는 서버가 넣는 모양 그대로(좌표 포함) */
+function screenOf(spots: Record<string, object>): unknown[] {
+  const ids = Object.keys(spots)
+  return [
+    {
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'main',
+        catalogId: CATALOG_ID,
+        components: [
+          { id: 'root', component: 'Column', children: ['note', ...ids.map((i) => `card-${i}`)] },
+          { id: 'note', component: 'Note', text: '단풍 보기 좋은 곳이에요' },
+          ...ids.map((i) => ({
+            id: `card-${i}`,
+            component: 'SpotCard',
+            spotId: i,
+            reason: '단풍',
+          })),
+        ],
+      },
+    },
+    {
+      version: '1.0',
+      updateDataModel: { surfaceId: 'main', path: '/', value: { spots, facts: {} } },
+    },
+  ]
+}
+const MESSAGES = screenOf({ eikando: EIKANDO })
+
+const view = (v: Partial<FirstView>): FirstView => ({
+  status: 'done',
+  messages: MESSAGES,
+  say: '',
+  error: null,
+  ...v,
+})
+
+/** 가짜 지도. 핀 자리는 문서에 붙인 div — 카드가 그 안에 그려지는지 본다 */
+function fakeMap() {
+  const slots: HTMLElement[] = []
+  const map: MapView = {
+    baseFov: 45,
+    flyTo: () => {},
+    jump: () => {},
+    setFov: () => {},
+    detach: () => {},
+    pin: vi.fn(async () => {
+      const el = document.createElement('div')
+      document.body.append(el)
+      slots.push(el)
+      return { el, remove: () => el.remove() }
+    }),
+    fit: vi.fn(),
+    setInteractive: vi.fn(),
+  }
+  return { map, slots }
+}
+
+const show = (p: { v?: Partial<FirstView>; map?: MapView | null; onRetry?: () => void }) =>
+  render(
+    <Landing
+      trip={TRIP}
+      view={view(p.v ?? {})}
+      map={p.map ?? null}
+      reduced
+      arrived
+      onRetry={p.onRetry ?? (() => {})}
+      onRestart={() => {}}
+    />,
+  )
+
+describe('착지 직후 장면', () => {
+  afterEach(() => {
+    cleanup()
+    document.body.innerHTML = ''
+  })
+
+  it('조건 칩: 지역 · 날짜 · 이동수단', () => {
+    show({})
+    const tags = within(screen.getByRole('list', { name: '여행 조건' }))
+    expect(tags.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '교토',
+      '날짜 미정',
+      '도보 · 전철',
+    ])
+  })
+
+  it('지도가 없으면 스팟 카드도 대화 패널 안에 놓인다', () => {
+    show({})
+    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    expect(panel.getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
+    expect(panel.getByText('에이칸도')).toBeTruthy()
+  })
+
+  it('지도가 있으면 스팟 카드는 그 핀 자리에 놓이고, 카메라가 핀을 맞춘다', async () => {
+    const { map, slots } = fakeMap()
+    show({ map })
+    await act(async () => {})
+    expect(map.pin).toHaveBeenCalledWith({ lat: 35.0145, lng: 135.7943 })
+    expect(slots[0]?.textContent).toContain('에이칸도')
+    expect(slots[0]?.querySelector('.spot-pin-dot')).not.toBeNull()
+    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    expect(panel.queryByText('에이칸도')).toBeNull()
+    expect(panel.getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
+    expect(map.fit).toHaveBeenCalledWith([{ lat: 35.0145, lng: 135.7943 }], expect.any(Object))
+  })
+
+  it('지도 위 카드는 한 번에 하나만 펼친다 — 나머지는 이름 꼬리표, 누르면 그 카드가 펼쳐진다', async () => {
+    const { map, slots } = fakeMap()
+    const two = screenOf({ eikando: EIKANDO, nanzenji: NANZENJI })
+    show({ v: { messages: two }, map })
+    await act(async () => {})
+    // 처음 꽂힌 핀(에이칸도)이 펼쳐지고, 난젠지는 꼬리표만
+    expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
+    const label = within(slots[1]!).getByRole('button', { name: '난젠지' })
+    expect(slots[1]?.querySelector('.part-card')).toBeNull()
+    fireEvent.click(label)
+    expect(slots[1]?.querySelector('.part-card')).not.toBeNull()
+    expect(within(slots[0]!).getByRole('button', { name: '에이칸도' })).toBeTruthy()
+    // 점을 눌러도 펼쳐진다
+    fireEvent.click(slots[0]!.querySelector('.spot-pin-dot')!)
+    expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
+    expect(slots[1]?.querySelector('.part-card')).toBeNull()
+    expect(map.fit).toHaveBeenLastCalledWith(
+      [
+        { lat: 35.0145, lng: 135.7943 },
+        { lat: 35.0113, lng: 135.7942 },
+      ],
+      expect.any(Object),
+    )
+  })
+
+  it('착지 뒤에는 지도를 손으로 움직일 수 있다', () => {
+    const { map } = fakeMap()
+    show({ map })
+    expect(map.setInteractive).toHaveBeenCalledWith(true)
+  })
+
+  it('지도가 자리를 못 붙이면 카드는 패널에 남는다', async () => {
+    const { map } = fakeMap()
+    map.pin = vi.fn(async () => null)
+    show({ map })
+    await act(async () => {})
+    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    expect(panel.getByText('에이칸도')).toBeTruthy()
+  })
+
+  it('받는 중이고 아직 부품이 없으면 짜는 중이라고 알린다', () => {
+    show({ v: { status: 'streaming', messages: [] } })
+    expect(screen.getByRole('status').textContent).toBe('교토에 맞춰 화면을 짜는 중이에요…')
+  })
+
+  it('실패하면 이유와 [다시 시도]', () => {
+    const onRetry = vi.fn()
+    show({ v: { status: 'error', messages: [], error: '연결이 끊겼어요' }, onRetry })
+    const alert = within(screen.getByRole('alert'))
+    expect(alert.getByText('연결이 끊겼어요')).toBeTruthy()
+    fireEvent.click(alert.getByRole('button', { name: '다시 시도' }))
+    expect(onRetry).toHaveBeenCalledOnce()
+  })
+})

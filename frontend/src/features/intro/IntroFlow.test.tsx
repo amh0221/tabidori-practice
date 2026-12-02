@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Area, ReadLineResponse } from '../../api/client'
 import IntroScreen from './IntroScreen'
@@ -7,8 +7,15 @@ import { FILL_MS, LAUNCH_TOTAL_MS } from './timeline'
 // 백엔드(Claude) 대신 가짜 응답. 실제 API는 부르지 않는다
 const readLine = vi.fn<(line: string) => Promise<ReadLineResponse>>()
 const areas = vi.fn<() => Promise<Area[]>>()
+// 첫 화면 스트림은 끝나지 않는 것으로 둔다 — 여기서는 연출 흐름만 본다(받기는 Landing.test.tsx)
+const startChat = vi.fn((_id: string, _body: unknown) => new Promise<never>(() => {}))
 vi.mock('../../api/client', () => ({
-  api: { readLine: (l: string) => readLine(l), areas: () => areas() },
+  api: {
+    readLine: (l: string) => readLine(l),
+    areas: () => areas(),
+    startChat: (id: string, body: unknown) => startChat(id, body),
+  },
+  ApiError: class extends Error {},
 }))
 
 const AREAS: Area[] = [
@@ -29,11 +36,13 @@ describe('시작 연출 흐름', () => {
   // 달력 모듈을 처음 불러오는 데 실제 시간이 걸린다(가짜 타이머로는 못 당긴다) — 미리 한 번 불러 둔다
   beforeAll(async () => {
     await import('../../ui/date/DateSlip')
+    await import('./BirdOverlay') // 종이새도 lazy — 착지 뒤 선회가 끝나야 패널이 열린다
   })
   beforeEach(() => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date(2026, 10, 23)) // 응답 날짜(2026-11-29)와 같은 해 — 연도가 붙지 않는다
     readLine.mockReset().mockResolvedValue(KYOTO)
+    startChat.mockClear()
     areas.mockReset().mockResolvedValue(AREAS)
   })
   afterEach(() => {
@@ -46,6 +55,12 @@ describe('시작 연출 흐름', () => {
   const lineInput = () => screen.getByLabelText('한 줄로 적기')
   const submit = () => fireEvent.submit(screen.getByRole('form', { name: '여행 일정표' }))
   const area = (name: string) => screen.getByRole('radio', { name })
+  // 착지하면 대화 패널이 펼쳐지고, 조건 칩에 지역이 붙는다
+  const landedAt = (name: string) => {
+    expect(screen.getByRole('complementary', { name: '旅鳥 어드바이저' })).toBeTruthy()
+    return within(screen.getByRole('list', { name: '여행 조건' })).getByText(name)
+  }
+  const notLanded = () => screen.queryByRole('complementary', { name: '旅鳥 어드바이저' })
   const dateButton = () => screen.getByRole('button', { name: /언제 떠나요/ })
   const open = async () => {
     render(<IntroScreen />)
@@ -66,8 +81,10 @@ describe('시작 연출 흐름', () => {
     expect(readLine).toHaveBeenCalledWith('돌아오는 일요일 교토')
     expect(area('교토')).toHaveProperty('checked', true)
     expect(dateButton().textContent).toBe('11월 29일 일요일')
+    // 첫 화면은 날리는 순간 받기 시작한다 — 연출 동안 부품을 모아 둔다
+    expect(startChat).toHaveBeenCalledWith(expect.any(String), { wish: '단풍이랑 말차' })
     await advance(FILL_MS + LAUNCH_TOTAL_MS)
-    expect(screen.getByText(/교토에 내려앉았어요/)).toBeTruthy()
+    expect(landedAt('교토')).toBeTruthy()
   })
 
   it('지역 칩은 서버 목록이다', async () => {
@@ -101,7 +118,7 @@ describe('시작 연출 흐름', () => {
     fireEvent.change(lineInput(), { target: { value: '삿포로 내일' } })
     submit()
     await advance(FILL_MS + LAUNCH_TOTAL_MS)
-    expect(screen.queryByText(/내려앉았어요/)).toBeNull()
+    expect(notLanded()).toBeNull()
 
     // 칸을 고르면 그 칸의 이유는 사라진다
     fireEvent.click(area('오사카'))
@@ -110,7 +127,7 @@ describe('시작 연출 흐름', () => {
     submit()
     await advance(LAUNCH_TOTAL_MS)
     expect(readLine).toHaveBeenCalledTimes(1)
-    expect(screen.getByText(/오사카에 내려앉았어요/)).toBeTruthy()
+    expect(landedAt('오사카')).toBeTruthy()
   })
 
   it('받아 적었는데 지역을 말하지 않았으면 멈추고 지역 칩으로 초점을 옮긴다', async () => {
@@ -119,7 +136,7 @@ describe('시작 연출 흐름', () => {
     fireEvent.change(lineInput(), { target: { value: '내일 단풍' } })
     submit()
     await advance(FILL_MS + LAUNCH_TOTAL_MS)
-    expect(screen.queryByText(/내려앉았어요/)).toBeNull()
+    expect(notLanded()).toBeNull()
     expect(screen.getByText('어디로 갈지 골라 주세요')).toBeTruthy()
     expect(document.activeElement).toBe(area('오사카'))
   })
@@ -130,7 +147,7 @@ describe('시작 연출 흐름', () => {
     submit()
     await advance(LAUNCH_TOTAL_MS)
     expect(readLine).not.toHaveBeenCalled()
-    expect(screen.getByText(/오사카에 내려앉았어요/)).toBeTruthy()
+    expect(landedAt('오사카')).toBeTruthy()
   })
 
   it('지역 없이 날리면 출발하지 않고 이유를 보여 준다', async () => {
@@ -139,7 +156,7 @@ describe('시작 연출 흐름', () => {
     submit()
     await advance(LAUNCH_TOTAL_MS)
     expect(readLine).not.toHaveBeenCalled()
-    expect(screen.queryByText(/내려앉았어요/)).toBeNull()
+    expect(notLanded()).toBeNull()
     expect(screen.getByText('어디로 갈지 골라 주세요')).toBeTruthy()
   })
 
@@ -212,7 +229,7 @@ describe('시작 연출 흐름', () => {
     submit()
     await advance(FILL_MS + LAUNCH_TOTAL_MS)
     expect(screen.getByText(/칸에서 직접 골라 주세요/)).toBeTruthy()
-    expect(screen.queryByText(/내려앉았어요/)).toBeNull()
+    expect(notLanded()).toBeNull()
     expect(lineInput()).toHaveProperty('disabled', false)
   })
 
@@ -223,7 +240,7 @@ describe('시작 연출 흐름', () => {
     fireEvent.click(screen.getByRole('button', { name: '접어서 날리기' }))
     await advance(500)
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
-    expect(screen.getByText(/내려앉았어요/)).toBeTruthy()
+    expect(notLanded()).not.toBeNull()
   })
 
   it('처음부터: 종이를 다시 쓸 수 있게 된다', async () => {

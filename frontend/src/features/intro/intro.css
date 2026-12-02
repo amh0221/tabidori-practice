@@ -3,7 +3,8 @@
 .intro {
   position: fixed;
   inset: 0;
-  overflow: hidden;
+  /* hidden 은 초점 이동(Tab) · scrollIntoView 로는 여전히 스크롤된다 — 화면 아래 손 그림이 올라와 지도가 밀렸다(12/02) */
+  overflow: clip;
   background: var(--color-night);
 }
 .map-host {
@@ -12,7 +13,7 @@
 }
 .map-fallback {
   position: absolute;
-  /* 위쪽: 아래는 착지 후 안내(.dock)와 겹친다 */
+  /* 위쪽: 아래는 착지 뒤 대화 패널과 겹친다 */
   inset: 16px 0 auto;
   pointer-events: none;
   text-align: center;
@@ -393,27 +394,6 @@
   top: 20px;
   background: var(--color-surface-glass);
   color: var(--color-indigo-700);
-}
-.dock {
-  position: absolute;
-  left: 50%;
-  bottom: 32px;
-  translate: -50% 0;
-  width: min(640px, calc(100% - 32px));
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 12px 12px 18px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-}
-.dock p {
-  flex: 1;
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
 }
 
 @media (prefers-reduced-motion: reduce) {
