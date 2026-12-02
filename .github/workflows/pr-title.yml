@@ -15,6 +15,9 @@ permissions:
 
 jobs:
   pr-title:
+    # Dependabot 은 영어 제목만 단다 — 사람이 연 PR만 검사한다.
+    # actor 가 아니라 연 사람으로 본다: 사람이 Dependabot PR 제목을 고치면 actor 는 그 사람이 된다
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: 접두사와 한국어 요약 확인
