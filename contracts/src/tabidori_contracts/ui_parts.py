@@ -212,6 +212,10 @@ class SpotView(_Spec):
     name_ja: str = Field(alias="nameJa", description="현지 표기")
     photo_url: str | None = Field(default=None, alias="photoUrl")
     indoor: bool = Field(description="실내면 비 예보에도 ☂ 표시를 하지 않는다")
+    # 카드를 지도의 그 핀 옆에 놓는 데 쓴다.
+    # 좌표가 없는 스팟(큐레이션 좌표 미입력)은 카드가 대화 패널에 남는다
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
 
 
 class Facts(_Spec):

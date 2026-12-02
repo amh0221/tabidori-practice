@@ -1553,6 +1553,10 @@ export interface components {
              * @description 실내면 비 예보에도 ☂ 표시를 하지 않는다
              */
             indoor: boolean;
+            /** Lat */
+            lat?: number | null;
+            /** Lng */
+            lng?: number | null;
             /**
              * Name
              * @description 한국어 이름
