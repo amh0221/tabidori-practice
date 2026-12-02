@@ -17,7 +17,7 @@ import { landingFor } from './areas'
 import { api, type Area } from '../../api/client'
 import { useFirstView } from '../../stream/useFirstView'
 import Landing from './Landing'
-import { panelCenter } from './panel'
+import { panelRect, TURN_S, UNFOLD_S } from './panel'
 import {
   dropEditedNotes,
   EMPTY_ITINERARY,
@@ -63,14 +63,14 @@ export default function IntroScreen() {
   // 착지 뒤 첫 화면. [접어서 날리기] 때 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
   const first = useFirstView()
   const planId = useRef('')
-  // 종이새가 패널 자리에 닿았나 — 닿으면 Landing 이 종이를 편다
+  // 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 진짜 패널(Landing)로 바꾼다
   const [arrived, setArrived] = useState(false)
-  const [exitTo, setExitTo] = useState(panelCenter)
+  const [panel, setPanel] = useState(panelRect)
   const onExited = useCallback(() => setArrived(true), [])
-  // 새가 못 오는 경우(three.js 를 아직 못 불러옴 · 그리기 실패)에도 패널은 열린다. 선회(0.85초)보다 넉넉히
+  // 새가 못 오는 경우(three.js 를 아직 못 불러옴 · 그리기 실패)에도 패널은 열린다. 선회 + 펼침보다 넉넉히
   useEffect(() => {
     if (phase !== 'done') return
-    const t = window.setTimeout(() => setArrived(true), 1500)
+    const t = window.setTimeout(() => setArrived(true), (TURN_S + UNFOLD_S + 0.5) * 1000)
     return () => window.clearTimeout(t)
   }, [phase])
   const alive = useRef(true)
@@ -194,7 +194,7 @@ export default function IntroScreen() {
 
   const startTimeline = (delay: number) => {
     setArrived(false)
-    setExitTo(panelCenter())
+    setPanel(panelRect())
     if (prefersReducedMotion()) return finish()
     for (const [p, at] of LAUNCH_TIMELINE) {
       timers.current.push(window.setTimeout(() => setPhase(p), delay + at))
@@ -284,7 +284,7 @@ export default function IntroScreen() {
           <BirdOverlay
             mode={birdMode(phase)}
             still={prefersReducedMotion()}
-            exitTo={exitTo}
+            panel={panel}
             onExited={onExited}
           />
         </Suspense>
