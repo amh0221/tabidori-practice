@@ -16,6 +16,13 @@ export interface Placement {
   isOpen(spotId: string): boolean
   /** 그 카드를 펼친다(다른 카드는 접힌다) */
   open(spotId: string): void
+  /** 펼친 카드를 접는다 — 지도를 한눈에 보고 싶을 때. 없으면 접기 단추를 그리지 않는다 */
+  close?(spotId: string): void
+  /**
+   * 접힌 카드의 꼬리표를 다르게 쓸 때. 가까운 핀이 묶이면 대표 꼬리표가 "이름 외 n곳"이 되고 누르면 그곳들을 보인다.
+   * 없거나 null 이면 이름 그대로, 누르면 펼친다
+   */
+  tag?(spotId: string): { more: number; onPress: () => void } | null
 }
 
 /** 기본값은 "언제나 제자리" — 갤러리 · 테스트는 넣지 않아도 된다 */

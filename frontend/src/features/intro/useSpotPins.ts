@@ -16,6 +16,8 @@ function dot(onPick: () => void): HTMLElement {
   return d
 }
 
+const FOCUS_MAX_ZOOM = 16
+
 const hasPoint = (s: SpotView | undefined): s is SpotView & LatLng =>
   typeof s?.lat === 'number' && typeof s?.lng === 'number'
 
@@ -85,10 +87,22 @@ export function useSpotPins(
   }, [])
   useEffect(() => clear, [clear])
 
+  /**
+   * 그 핀들이 모두 보이게 맞춘다 — 묶음을 누를 때. 핀이 풀릴 만큼 확대된다.
+   * 16 이면 화면 1px 이 약 2m 라 80m 떨어진 두 곳도 꼬리표가 갈라진다. 그 이상은 거리 한 블록이 화면을 채운다
+   */
+  const focus = useCallback(
+    (ids: string[]) => {
+      const points = ids.flatMap((id) => asked.current.get(id) ?? [])
+      if (map && points.length) map.fit(points, { top, right, bottom, left }, FOCUS_MAX_ZOOM)
+    },
+    [map, top, right, bottom, left],
+  )
+
   // 펼침(isOpen · open)은 화면이 정한다 — Landing.tsx
   const placement: Pick<Placement, 'request' | 'slot'> = useMemo(
     () => ({ request, slot }),
     [request, slot],
   )
-  return { placement, pins, clear }
+  return { placement, pins, clear, focus }
 }

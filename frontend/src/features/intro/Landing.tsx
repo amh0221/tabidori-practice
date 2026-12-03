@@ -19,6 +19,7 @@ import Screen from '../../renderer/Screen'
 import type { FirstView } from '../../stream/useFirstView'
 import { formatKoreanDate } from '../../ui/date/dates'
 import { MODE_LABEL, type Itinerary } from './oneLine'
+import { usePinLayout } from './usePinLayout'
 import { useSpotPins } from './useSpotPins'
 import './landing.css'
 
@@ -176,15 +177,31 @@ export default function Landing(p: {
   const opened = p.reduced || p.arrived
   // 펼친 카드 — 사용자가 고른 것(꼬리표 · 점) > 지도 초점 부품(MapFocus)이 가리킨 것 > 처음 꽂힌 핀
   const [picked, setPicked] = useState<string | null>(null)
-  const { placement: pinPlacement, pins, clear } = useSpotPins(p.map, INSET, opened, setPicked)
+  // 사용자가 카드를 접었나 — 그동안은 아무 카드도 펼치지 않는다(지도를 한눈에 보려고). 꼬리표 · 점을 누르면 다시 펼친다
+  const [closed, setClosed] = useState(false)
+  const openCard = useCallback((id: string) => {
+    setClosed(false)
+    setPicked(id)
+  }, [])
+  const closeCard = useCallback(() => setClosed(true), [])
+  const {
+    placement: pinPlacement,
+    pins,
+    clear,
+    focus,
+  } = useSpotPins(p.map, INSET, opened, openCard)
   const panel = useRef<HTMLElement>(null)
 
   const [focused, setFocused] = useState<string | null>(null)
   const first = Object.keys(pins).find((k) => pins[k]) // 꽂힌 순서대로 쌓인다
-  const openId = picked ?? (focused && pins[focused] ? focused : null) ?? first ?? null
+  const openId = closed
+    ? null
+    : (picked ?? (focused && pins[focused] ? focused : null) ?? first ?? null)
+  // 가까운 핀은 묶고, 펼친 카드는 다른 핀을 덜 가리는 쪽으로(usePinLayout)
+  const { isOpen, tag } = usePinLayout(p.map, pins, openId, focus)
   const placement: Placement = useMemo(
-    () => ({ ...pinPlacement, isOpen: (id) => id === openId, open: setPicked }),
-    [pinPlacement, openId],
+    () => ({ ...pinPlacement, isOpen, tag, open: openCard, close: closeCard }),
+    [pinPlacement, isOpen, tag, openCard, closeCard],
   )
   // 새는 처음 펼쳐진 카드에만 간다(사용자가 다른 카드를 열 때는 날지 않는다)
   const [birdTo, setBirdTo] = useState<HTMLElement | null>(null)

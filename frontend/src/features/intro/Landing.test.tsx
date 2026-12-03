@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CATALOG_ID } from '../../catalog/types'
 import type { MapView } from '../../map/loader'
@@ -65,6 +65,7 @@ function fakeMap() {
     }),
     fit: vi.fn(),
     setInteractive: vi.fn(),
+    onIdle: vi.fn(() => () => {}),
   }
   return { map, slots }
 }
@@ -149,7 +150,8 @@ describe('착지 직후 장면', () => {
   })
 
   it('새가 메모를 떨어뜨리기 전까지 첫 카드는 숨겨 두고, 연출이 끝나지 않아도 결국 펼친다', async () => {
-    vi.useFakeTimers()
+    // setTimeout 만 가짜로 — requestAnimationFrame 까지 바꾸면 뒤 시험의 핀 배치 계산이 멈춘다
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     try {
       const { map, slots } = fakeMap()
       show({ map, reduced: false })
@@ -176,6 +178,64 @@ describe('착지 직후 장면', () => {
     await act(async () => {})
     expect(slots[0]?.classList.contains('is-pending')).toBe(false)
     expect(document.querySelector('.paper-bird')).toBeNull()
+  })
+
+  it('가까운 핀은 "이름 외 n곳"으로 묶이고 카드는 접힌다 — 누르면 그곳들이 보이게 확대', async () => {
+    // 화면 위치: 꽂힌 순서대로 점을 놓는다. 에이칸도 · 난젠지는 꼬리표가 겹칠 만큼 가깝다
+    const at = [
+      { x: 500, y: 400 },
+      { x: 505, y: 380 },
+    ]
+    const { map, slots } = fakeMap()
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const i = slots.findIndex((s) => s.contains(this))
+        const p = this.classList.contains('spot-pin-dot') ? at[i] : undefined
+        return (
+          p
+            ? {
+                left: p.x - 9,
+                top: p.y - 9,
+                right: p.x + 9,
+                bottom: p.y + 9,
+                width: 18,
+                height: 18,
+              }
+            : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }
+        ) as DOMRect
+      })
+    try {
+      show({ v: { messages: screenOf({ eikando: EIKANDO, nanzenji: NANZENJI }) }, map })
+      await act(async () => {})
+      const tag = await waitFor(() =>
+        within(slots[0]!).getByRole('button', { name: '에이칸도 외 1곳' }),
+      )
+      expect(slots[0]?.querySelector('.part-card')).toBeNull()
+      expect(slots[1]?.classList.contains('is-merged')).toBe(true)
+      fireEvent.click(tag)
+      // 풀릴 만큼만 — 너무 가까이 들어가지 않게 최대 줌을 건다
+      expect(map.fit).toHaveBeenLastCalledWith(
+        [
+          { lat: 35.0145, lng: 135.7943 },
+          { lat: 35.0113, lng: 135.7942 },
+        ],
+        expect.any(Object),
+        16,
+      )
+    } finally {
+      rect.mockRestore()
+    }
+  })
+
+  it('펼친 카드는 접을 수 있다 — 접은 동안은 아무 카드도 펼치지 않고, 꼬리표를 누르면 다시 펼친다', async () => {
+    const { map, slots } = fakeMap()
+    show({ map })
+    await act(async () => {})
+    fireEvent.click(within(slots[0]!).getByRole('button', { name: '에이칸도 접기' }))
+    expect(slots[0]?.querySelector('.part-card')).toBeNull()
+    fireEvent.click(within(slots[0]!).getByRole('button', { name: '에이칸도' }))
+    expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
   })
 
   it('착지 뒤에는 지도를 손으로 움직일 수 있다', () => {
