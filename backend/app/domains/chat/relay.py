@@ -1,10 +1,12 @@
 # 설계: notes/generative-ui.md
 """그래프 조각 → 브라우저 조각(SSE 중계).
 
-브라우저로 보내기 전에 여기서 거른다: 계약에 안 맞는 메시지, 없는 스팟, 휴무 스팟 추천.
+브라우저로 보내기 전에 여기서 거른다: 계약에 안 맞는 메시지, 없는 스팟, 휴무 스팟 추천,
+철 지난 계절 그림.
 데이터를 가진 쪽이 웹서버라서 이 일은 그래프가 아니라 여기서 한다.
 """
 
+import datetime as dt
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
@@ -14,10 +16,12 @@ from pydantic import TypeAdapter, ValidationError
 from tabidori_contracts.chat import A2uiEvent, ChatEvent, EndEvent, ErrorEvent, SayEvent
 from tabidori_contracts.graph import GraphChunk
 from tabidori_contracts.ui_parts import (
+    NoteComponent,
     SurfaceData,
     UiComponent,
     UiMessage,
     UpdateDataModel,
+    sticker_fits,
 )
 
 log = logging.getLogger(__name__)
@@ -43,11 +47,21 @@ def _keep(c: UiComponent, data: SurfaceData) -> bool:
     return True
 
 
-def _filter(message: UiMessage, data: SurfaceData) -> UiMessage | None:
+def _unseasonal(c: UiComponent, basis: dt.date) -> None:
+    """프롬프트로 일러도 철 지난 그림을 고를 수 있다. 한마디는 살리고 그림만 뗀다."""
+    part = c.root
+    if isinstance(part, NoteComponent) and part.sticker and not sticker_fits(part.sticker, basis):
+        log.warning("철 지난 그림을 뗌: %s (%s)", part.sticker, basis)
+        part.sticker = None
+
+
+def _filter(message: UiMessage, data: SurfaceData, basis: dt.date) -> UiMessage | None:
     body = message.create_surface or message.update_components
     if body is None:
         return message
     kept = [c for c in body.components if _keep(c, data)]
+    for c in kept:
+        _unseasonal(c, basis)
     if message.update_components and not kept:
         return None
     body.components = kept
@@ -57,9 +71,13 @@ def _filter(message: UiMessage, data: SurfaceData) -> UiMessage | None:
 async def relay(
     chunks: AsyncIterator[Any],
     data: SurfaceData,
+    basis: dt.date,
     on_failure: Callable[[], Awaitable[None]] | None = None,
 ) -> AsyncIterator[ChatEvent]:
-    """조각을 받는 대로 거르고 넘긴다. 실패해도 끝 조각은 꼭 보낸다."""
+    """조각을 받는 대로 거르고 넘긴다. 실패해도 끝 조각은 꼭 보낸다.
+
+    `basis` 는 계절을 가늠하는 날 — 여행 날짜, 없으면 오늘.
+    """
     try:
         async for raw in chunks:
             try:
@@ -77,7 +95,7 @@ async def relay(
                 except ValidationError as e:
                     log.warning("계약에 안 맞는 메시지를 버림: %s", e)
                     continue
-                if (filtered := _filter(message, data)) is None:
+                if (filtered := _filter(message, data, basis)) is None:
                     continue
                 yield A2uiEvent(message=filtered)
                 if created := filtered.create_surface:

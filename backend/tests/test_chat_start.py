@@ -1,11 +1,13 @@
 """대화 시작(착지) — 에이전트 서버 없이 중계 규칙을 본다. 가짜 창구가 그래프 조각을 흘린다."""
 
+import datetime as dt
 import json
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.core.clock import get_today
 from app.domains.chat.router import get_gateway
 from app.main import app
 
@@ -39,6 +41,10 @@ def update(*components: dict) -> dict:
 
 def card(cid: str, spot: str) -> dict:
     return {"id": cid, "component": "SpotCard", "spotId": spot, "reason": "좋아요"}
+
+
+def note(cid: str, sticker: str) -> dict:
+    return {"id": cid, "component": "Note", "text": "한마디", "sticker": sticker}
 
 
 class FakeGateway:
@@ -99,6 +105,18 @@ def test_없는_스팟_카드는_브라우저로_보내지_않는다(use):
         for c in e["message"]["updateComponents"]["components"]
     ]
     assert sent == ["eikando"]
+
+
+def test_날짜가_없으면_오늘의_계절에_안_맞는_그림만_뗀다(use):
+    notes = update(note("a", "sakura"), note("b", "maple"), note("c", "torii"))
+    gw = FakeGateway([create(), notes])
+    app.dependency_overrides[get_today] = lambda: dt.date(2026, 12, 3)
+    ev = events(use(gw).post(URL, json={}))
+    sent = ev[2]["message"]["updateComponents"]["components"]
+    assert [n.get("sticker") for n in sent] == [None, "maple", "torii"]
+    assert "sticker" not in sent[0]
+    assert sent[0]["text"] == "한마디"
+    assert gw.started_with.today == dt.date(2026, 12, 3)
 
 
 def test_계약에_안_맞는_메시지와_모르는_조각은_버린다(use):

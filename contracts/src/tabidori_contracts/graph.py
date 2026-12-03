@@ -23,6 +23,7 @@ class FirstViewInput(BaseModel):
 
     area: str = Field(description="지역 이름")
     date: dt.date | None = None
+    today: dt.date = Field(description="오늘(UTC+9). 날짜가 없을 때 계절을 이걸로 가늠한다")
     modes: list[TravelMode]
     wish: str | None = None
     spots: list[SpotCandidate]

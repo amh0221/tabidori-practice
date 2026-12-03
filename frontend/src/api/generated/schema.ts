@@ -1369,7 +1369,7 @@ export interface components {
             id: components["schemas"]["ComponentId"];
             /**
              * Sticker
-             * @description 사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다
+             * @description 사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다. sakura 는 3~4월 · maple 은 10~12월 · snow 는 12~2월에만 쓴다
              */
             sticker?: ("maple" | "sakura" | "matcha" | "rain" | "snow" | "torii" | "onsen" | "night" | "onigiri" | "sea") | null;
             /**

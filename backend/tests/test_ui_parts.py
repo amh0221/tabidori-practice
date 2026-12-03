@@ -1,5 +1,6 @@
 """생성형 UI 카탈로그 계약 — 실제 Claude 출력이 통과하고, 렌더러가 못 그리는 값은 막히는가."""
 
+import datetime as dt
 import json
 from pathlib import Path
 from typing import get_args
@@ -16,6 +17,7 @@ from tabidori_contracts.ui_parts import (
     SurfaceData,
     UiComponent,
     UiMessage,
+    sticker_fits,
 )
 
 FIXTURES = Path(__file__).parents[2] / "contracts" / "fixtures" / "genui"
@@ -116,3 +118,19 @@ def test_글자_칸에는_함수_호출이_열려_있지_않다():
             if name.startswith(("on", "@")):
                 continue
             assert "FunctionCall" not in json.dumps(prop), f"{model.__name__}.{name}"
+
+
+@pytest.mark.parametrize(
+    ("sticker", "month", "fits"),
+    [
+        ("sakura", 4, True),
+        ("sakura", 12, False),
+        ("maple", 12, True),
+        ("maple", 9, False),
+        ("snow", 1, True),
+        ("snow", 3, False),
+        ("matcha", 7, True),
+    ],
+)
+def test_계절_그림은_그_달에만_붙는다(sticker, month, fits):
+    assert sticker_fits(sticker, dt.date(2026, month, 1)) is fits

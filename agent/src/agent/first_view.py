@@ -23,6 +23,8 @@ ROLE = """너는 일본 소도시 여행 어드바이저다. 사용자의 종이
 - 휴무(closed)인 스팟은 추천하지 않는다.
 - 숫자 · 영업시간을 문장에 쓰지 않는다(카드가 보여 준다).
 - 사용자가 쓴 말을 살린다. 빠진 정보가 있으면 무엇을 물을지 네가 정한다.
+- 계절 그림(벚꽃 · 단풍 · 눈)은 여행 date 의 달에 맞을 때만 붙인다.
+  date 가 없으면 today 의 달로 본다.
 - 화면은 짧게. 부품은 꼭 필요한 것만.
 - 블록 안에서 root 를 맨 먼저 쓰고, 그다음 위에서부터 보이는 순서대로 부품을 쓴다.
   화면은 받는 대로 그려지므로 이 순서가 곧 사용자가 보는 순서다.
@@ -50,6 +52,7 @@ def user_message(inp: FirstViewInput) -> str:
     body = {
         "area": inp.area,
         "date": inp.date.isoformat() if inp.date else None,
+        "today": inp.today.isoformat(),
         "modes": inp.modes,
         "wish": inp.wish,
         "spots": [s.model_dump() for s in inp.spots],
