@@ -113,12 +113,18 @@
   align-self: flex-start;
 }
 
-/* 지도 핀 자리(map/maps2d.ts 가 만든 요소). 구글이 아래 가운데를 좌표에 맞추므로 점이 맨 아래에 온다 */
+/*
+ * 지도 핀 자리(map/maps2d.ts 가 만든 요소). 구글이 이 요소의 아래 가운데를 좌표에 맞춘다 —
+ * 그래서 요소 자체는 점 크기로 두고, 카드 · 꼬리표는 점 바깥에 띄운다(카드를 어느 쪽에 펴도 점이 움직이지 않게)
+ */
 .spot-pin {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: var(--space-2);
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+/* 가까워서 묶인 핀 — 대표 꼬리표("이름 외 n곳")만 남긴다 */
+.spot-pin.is-merged {
+  visibility: hidden;
 }
 /* 점은 작아도 누르기 쉽게 — 보이지 않는 44px 누름 영역 */
 .spot-pin-dot::after {
@@ -127,25 +133,58 @@
   inset: -15px;
 }
 .spot-pin-dot {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
   cursor: pointer;
-  width: 14px;
-  height: 14px;
   border-radius: 50%;
   background: var(--color-indigo-700);
   border: 2px solid var(--color-surface);
   box-shadow: 0 1px 3px rgb(5 12 28 / 0.35);
 }
+/* 펼친 카드 덩어리(카드 + 접기 단추). 기본은 점 위, 다른 핀을 가리면 옆 · 아래(usePinLayout) */
+.spot-pin-card {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  rotate: -2deg;
+}
 /* 핀 옆 메모지 카드: 종이 + 마스킹테이프 + 손글씨 이름 */
 .spot-pin .part-card {
   position: relative;
   width: 200px;
-  flex: none;
   padding: var(--space-6) var(--space-4) var(--space-3);
   border: 0;
   border-radius: 4px;
   box-shadow: 0 10px 22px rgb(5 12 28 / 0.22);
-  rotate: -2deg;
+}
+/* 카드 접기 — 오른쪽 위 모서리. 작아도 누르기 쉽게 보이지 않는 44px 누름 영역 */
+.spot-pin-close {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-paper-line);
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 2px 4px rgb(5 12 28 / 0.2);
+  color: var(--color-text-sub);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.spot-pin-close::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.spot-pin-close:hover,
+.spot-pin-close:focus-visible {
+  border-color: var(--color-indigo-700);
+  color: var(--color-text);
 }
 .spot-pin .part-card::before {
   content: '';
@@ -158,6 +197,23 @@
   rotate: 3deg;
   background: color-mix(in srgb, var(--color-paper-line) 70%, transparent);
 }
+.spot-pin.is-side-down .spot-pin-card {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.spot-pin.is-side-left .spot-pin-card,
+.spot-pin.is-side-right .spot-pin-card {
+  bottom: auto;
+  top: 50%;
+  translate: 0 -50%;
+}
+.spot-pin.is-side-left .spot-pin-card {
+  left: auto;
+  right: calc(100% + 8px);
+}
+.spot-pin.is-side-right .spot-pin-card {
+  left: calc(100% + 8px);
+}
 .spot-pin .part-card-name {
   font-family: var(--font-hand);
   font-size: 26px;
@@ -165,8 +221,13 @@
   line-height: 1;
 }
 
-/* 접힌 카드 — 이름 꼬리표만. 누르면 그 카드가 펼쳐진다(펼친 카드는 한 번에 하나) */
+/* 접힌 카드 — 이름 꼬리표만, 점 위. 누르면 그 카드가 펼쳐진다(펼친 카드는 한 번에 하나) */
 .spot-pin-label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
   padding: 2px 10px;
   border: 1px solid var(--color-paper-line);
   border-radius: 3px;
@@ -212,13 +273,22 @@
   rotate: 18deg;
 }
 /* 새가 메모를 놓기 전까지 그 카드는 숨긴다. visibility 라 보이지 않는 동안 누르거나 포커스할 수도 없다 */
-.spot-pin.is-pending .part-card {
+.spot-pin.is-pending .spot-pin-card {
   visibility: hidden;
 }
-/* 메모가 꽂힌 점에서 카드가 위로 자라난다. 기준점 = 카드 아래 가운데에서 간격(8px) + 점 반지름(7px) 아래 */
-.spot-pin.is-delivered .part-card {
-  transform-origin: 50% calc(100% + 15px);
+/* 메모가 꽂힌 점에서 카드가 자라난다. 기준점 = 점 가운데(카드에서 간격 8px + 점 반지름 9px 떨어진 곳) */
+.spot-pin.is-delivered .spot-pin-card {
+  transform-origin: 50% calc(100% + 17px);
   animation: memo-open 420ms var(--ease-out);
+}
+.spot-pin.is-delivered.is-side-down .spot-pin-card {
+  transform-origin: 50% -17px;
+}
+.spot-pin.is-delivered.is-side-left .spot-pin-card {
+  transform-origin: calc(100% + 17px) 50%;
+}
+.spot-pin.is-delivered.is-side-right .spot-pin-card {
+  transform-origin: -17px 50%;
 }
 @keyframes memo-open {
   from {
