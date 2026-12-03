@@ -13,14 +13,7 @@ PLAN = uuid4()
 
 # 구현하면 이 목록에서 뺀다 — 남아 있으면 「구현 전」이라는 뜻
 NOT_YET = [
-    ("post", "/api/plans", None),
-    ("get", f"/api/plans/{PLAN}", None),
     ("patch", f"/api/plans/{PLAN}/filters", {}),
-    ("post", f"/api/plans/{PLAN}/tray", {"place_id": "ChIJ_test"}),
-    ("delete", f"/api/plans/{PLAN}/tray/ChIJ_test", None),
-    ("put", f"/api/plans/{PLAN}/tray/order", {"place_ids": ["ChIJ_test"], "tray_version": 1}),
-    ("patch", f"/api/plans/{PLAN}/tray/ChIJ_test", {"dwell_min": 90}),
-    ("post", f"/api/plans/{PLAN}/undo", None),
     ("post", f"/api/plans/{PLAN}/recheck", {}),
     ("get", "/api/me", None),
     ("get", "/api/spots", None),
@@ -64,8 +57,3 @@ def test_견본은_요청_응답_오류가_명세에_나온다():
         "/TrayResponse"
     )
     assert {"400", "404", "409", "422"} <= op["responses"].keys()
-
-
-def test_잘못된_요청은_구현_전이어도_422로_먼저_거른다():
-    res = client.post(f"/api/plans/{PLAN}/tray", json={"place_id": ""})
-    assert res.status_code == 422
