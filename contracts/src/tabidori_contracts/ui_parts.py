@@ -12,6 +12,7 @@
 부품을 더하거나 칸을 바꿀 때는 `ui-part` 스킬을 따른다. 결정과 근거는 `notes/generative-ui.md`.
 """
 
+import datetime as dt
 from typing import Annotated, Literal
 
 from a2ui.core.catalog.catalog import Catalog
@@ -49,6 +50,19 @@ Sticker = Literal[
 maple 단풍 · sakura 벚꽃 · matcha 말차 · rain 비 · snow 눈 · torii 절 · 신사 · onsen 온천 ·
 night 야경 · onigiri 먹거리 · sea 바다
 """
+
+SEASONAL: dict[Sticker, frozenset[int]] = {
+    "sakura": frozenset({3, 4}),
+    "maple": frozenset({10, 11, 12}),
+    "snow": frozenset({12, 1, 2}),
+}
+"""계절이 있는 그림과 그 달. 여기 없는 그림은 언제든 붙는다."""
+
+
+def sticker_fits(sticker: Sticker, day: dt.date) -> bool:
+    """그 날짜의 달에 붙여도 되는 그림인가. 웹서버가 Claude 출력을 이걸로 거른다."""
+    months = SEASONAL.get(sticker)
+    return months is None or day.month in months
 
 
 class _Spec(BaseModel):
@@ -111,7 +125,10 @@ class NoteComponent(ComponentCommon):
     )
     sticker: Sticker | None = Field(
         default=None,
-        description="사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다",
+        description=(
+            "사용자가 쓴 말과 맞는 그림이 있을 때만 하나. 맞는 게 없으면 비운다."
+            " sakura 는 3~4월 · maple 은 10~12월 · snow 는 12~2월에만 쓴다"
+        ),
     )
 
 

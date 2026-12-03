@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterable
+from datetime import date
 from functools import cache
 from typing import Annotated
 from uuid import UUID
@@ -6,6 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse
 
+from app.core.clock import get_today
 from app.core.config import settings
 from app.core.stub import NOT_YET, not_implemented
 from app.domains.chat import dev_data
@@ -63,6 +65,7 @@ async def start(
     body: StartChatRequest,
     plan: Annotated[dev_data.PlanForChat, Depends(claim_plan)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
+    today: Annotated[date, Depends(get_today)],
 ) -> AsyncIterable[ChatEvent]:
     """착지 때 한 번. 일정표 값으로 에이전트를 시작하고 첫 화면 부품을 스트림으로 돌려준다.
 
@@ -73,6 +76,7 @@ async def start(
     start_input = FirstViewInput(
         area=plan.area,
         date=plan.date,
+        today=today,
         modes=plan.modes,
         wish=body.wish,
         spots=candidates,
@@ -81,6 +85,7 @@ async def start(
     async for event in relay(
         gateway.first_view(plan.plan_id, start_input),
         SurfaceData(spots=views, facts=facts),
+        basis=plan.date or today,
         on_failure=lambda: gateway.release_thread(plan.plan_id),
     ):
         yield event

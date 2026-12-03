@@ -25,6 +25,7 @@ BROKEN = [p for p in WITH_RAW if _load(p).get("measure", {}).get("problems")]
 
 INPUT = FirstViewInput(
     area="교토",
+    today="2026-12-03",
     modes=["walk"],
     wish="단풍이랑 말차",
     spots=[{"id": "tofukuji", "name": "도후쿠지", "tags": ["단풍"], "indoor": False}],
@@ -99,8 +100,11 @@ def test_프롬프트에_후보와_사실이_뜻으로_들어간다():
     body = json.loads(first_view.user_message(INPUT))
     assert body["facts"] == {"closed": ["ippodo"], "partly_closed": ["museum"], "weather": "rain"}
     assert body["spots"][0]["id"] == "tofukuji"
+    assert body["date"] is None
+    assert body["today"] == "2026-12-03"
     prompt = first_view.system_prompt()
     assert "root 를 맨 먼저" in prompt
+    assert "sakura 는 3~4월" in prompt
 
 
 def test_동작_칸은_지도_모양이_아니라_Event_로_안내된다():

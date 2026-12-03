@@ -48,7 +48,13 @@ SCENARIOS = {
 async def one(client: AsyncAnthropic, key: str, mode: str, n: int) -> dict:
     title, day, wish, facts = SCENARIOS[key]
     inp = FirstViewInput(
-        area="교토", date=day, modes=["walk", "transit"], wish=wish, spots=SPOTS, facts=facts
+        area="교토",
+        date=day,
+        today=date.today(),
+        modes=["walk", "transit"],
+        wish=wish,
+        spots=SPOTS,
+        facts=facts,
     )
     usage: dict = {}
     raw: list[str] = []
