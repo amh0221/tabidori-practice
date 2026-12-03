@@ -46,10 +46,12 @@ export interface MapView {
   readonly baseFov: number
   /** 점에 자리를 붙인다. 이 지도가 자리를 못 붙이면 null — 화면은 지도 밖(패널)에 그린다 */
   pin(at: LatLng): Promise<MapPin | null>
-  /** 점들이 모두 보이게 카메라를 맞춘다 */
-  fit(points: LatLng[], inset: Inset): void
+  /** 점들이 모두 보이게 카메라를 맞춘다. maxZoom 을 주면 그보다 가까이 들어가지 않는다 */
+  fit(points: LatLng[], inset: Inset, maxZoom?: number): void
   /** 손으로 끌고 확대할 수 있게 한다. 연출 중에는 끈다 */
   setInteractive(on: boolean): void
+  /** 카메라가 멈출 때마다(끌기 · 확대가 끝났을 때). 돌려받은 함수로 그만 듣는다 */
+  onIdle(cb: () => void): () => void
   /** 화면에서 떼어 낸다. 지도는 다음 mount 때 다시 쓴다 */
   detach(): void
 }

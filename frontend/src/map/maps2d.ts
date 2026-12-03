@@ -123,7 +123,11 @@ export async function mountMap2D(host: HTMLElement, start: Camera): Promise<MapV
     setInteractive(on) {
       map.setOptions({ gestureHandling: on ? 'greedy' : 'none' })
     },
-    fit(points, inset) {
+    onIdle(cb) {
+      const l = map.addListener('idle', cb)
+      return () => l.remove()
+    },
+    fit(points, inset, maxZoom) {
       if (points.length === 0) return
       stop()
       const lats = points.map((p) => p.lat)
@@ -140,6 +144,14 @@ export async function mountMap2D(host: HTMLElement, start: Camera): Promise<MapV
           },
           inset,
         )
+        // fitBounds 에는 최대 줌이 없다 — 가까운 두 점이면 거리 한 블록이 화면을 채운다. 맞춘 뒤 줌을 되돌린다.
+        // 이미 맞는 자리라 카메라가 안 움직이면 idle 이 오지 않는다 — 듣기를 남겨 두면 나중에 손으로 확대한 것까지 되돌려 버리므로 잠시 뒤 그만 듣는다
+        if (maxZoom === undefined) return
+        const cap = map.addListener('idle', () => {
+          cap.remove()
+          if ((map.getZoom() ?? 0) > maxZoom) map.setZoom(maxZoom)
+        })
+        window.setTimeout(() => cap.remove(), 2000)
       }
       // 기울어진 지도에서는 fitBounds 가 비켜 둘 몫(inset)을 제대로 못 맞춘다
       // 핀을 읽는 화면이라 위에서 똑바로 내려다본다. 같은 틀에 바로 맞추면 기울기가 덜 풀린 채 계산돼서, 기울기가 다 풀린 뒤(idle) 맞춘다
