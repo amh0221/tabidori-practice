@@ -1,7 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import settings
+from app.core.errors import AppError
 from app.domains.admin.router import router as admin_router
 from app.domains.areas.router import router as areas_router
 from app.domains.auth.router import router as auth_router
@@ -43,6 +45,13 @@ app = FastAPI(
     ),
     openapi_tags=OPENAPI_TAGS,
 )
+
+
+@app.exception_handler(AppError)
+async def app_error(_: Request, exc: AppError) -> JSONResponse:
+    # 서비스가 던진 오류를 상태 코드 + {"detail": "..."} 로 바꾼다
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
 
 app.add_middleware(
     CORSMiddleware,

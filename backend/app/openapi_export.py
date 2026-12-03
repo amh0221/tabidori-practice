@@ -16,5 +16,8 @@ if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.parent.mkdir(parents=True, exist_ok=True)
     # 키 순서를 고정해야 실행할 때마다 diff가 생기지 않는다
-    out.write_text(json.dumps(app.openapi(), ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    out.write_text(
+        json.dumps(app.openapi(), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",  # Windows 기본(cp949)으로 쓰면 한글 설명에서 깨진다
+    )
     print(f"OpenAPI → {out}")
