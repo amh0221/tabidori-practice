@@ -16,7 +16,7 @@ NOT_YET = [
     ("patch", f"/api/plans/{PLAN}/filters", {}),
     ("post", f"/api/plans/{PLAN}/recheck", {}),
     ("get", "/api/me", None),
-    ("get", "/api/spots", None),
+    ("get", f"/api/plans/{PLAN}/result", None),
     ("post", f"/api/plans/{PLAN}/verify", None),
     ("get", "/api/admin/spots", None),
 ]
