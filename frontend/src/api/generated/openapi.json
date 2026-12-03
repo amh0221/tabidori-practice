@@ -1882,7 +1882,7 @@
     },
     "/api/plans": {
       "post": {
-        "description": "착지할 때 일정을 만든다.\n시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.\n일정 ID = 채팅 스레드 ID.\n\n지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.",
+        "description": "착지할 때 일정을 만든다. 바로 다음에 화면이 `chat/start` 를 부른다.\n일정 ID = 채팅 스레드 ID.\n\n로그인 전에는 익명 주인 쿠키(tabidori_anon)로 주인을 정한다. 쿠키가 없으면 새로 만들어\n내려주고(HttpOnly · SameSite=Lax · 서명) plans.anon_session_id 에 저장한다.\narea_id 를 안 보내면 422(착지할 도시가 없음), 없는 지역 번호면 400.\n첫 스팟 도착 시각은 09:00 으로 시작한다.",
         "operationId": "create_plan_api_plans_post",
         "requestBody": {
           "content": {
@@ -1905,6 +1905,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 여행 지역"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -1914,19 +1924,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 일정 만들기",
+        "summary": "일정 만들기",
         "tags": [
           "일정"
         ]
@@ -1979,7 +1979,7 @@
         ]
       },
       "get": {
-        "description": "필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정)\n· 마지막 검증 요약. 다시 열었을 때 화면 복원용.",
+        "description": "필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정) · 마지막 검증 요약.\n다시 열었을 때 화면 복원용.",
         "operationId": "get_plan_api_plans__plan_id__get",
         "parameters": [
           {
@@ -2012,7 +2012,7 @@
                 }
               }
             },
-            "description": "일정이 없거나 내 일정이 아님"
+            "description": "일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404"
           },
           "422": {
             "content": {
@@ -2023,19 +2023,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 일정 불러오기",
+        "summary": "일정 불러오기",
         "tags": [
           "일정"
         ]
@@ -2585,7 +2575,7 @@
     },
     "/api/plans/{plan_id}/tray": {
       "post": {
-        "description": "맨 뒤에 담는다. 날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(결과는 실시간 알림으로).\n7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.",
+        "description": "맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.\n날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(임시휴무 확인 이슈 #45 에서 붙인다).",
         "operationId": "add_spot_api_plans__plan_id__tray_post",
         "parameters": [
           {
@@ -2659,19 +2649,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 스팟 담기",
+        "summary": "스팟 담기",
         "tags": [
           "트레이"
         ]
@@ -2753,19 +2733,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 순서 바꾸기",
+        "summary": "순서 바꾸기",
         "tags": [
           "트레이"
         ]
@@ -2778,20 +2748,20 @@
         "parameters": [
           {
             "in": "path",
-            "name": "plan_id",
+            "name": "place_id",
             "required": true,
             "schema": {
-              "format": "uuid",
-              "title": "Plan Id",
+              "title": "Place Id",
               "type": "string"
             }
           },
           {
             "in": "path",
-            "name": "place_id",
+            "name": "plan_id",
             "required": true,
             "schema": {
-              "title": "Place Id",
+              "format": "uuid",
+              "title": "Plan Id",
               "type": "string"
             }
           }
@@ -2825,7 +2795,7 @@
                 }
               }
             },
-            "description": "확인 카드 대기 중이거나 확정된 일정"
+            "description": "확인 카드 대기 중 · 검증 중 · 확정된 일정"
           },
           "422": {
             "content": {
@@ -2836,27 +2806,26 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 스팟 빼기",
+        "summary": "스팟 빼기",
         "tags": [
           "트레이"
         ]
       },
       "patch": {
-        "description": "결과 화면 편집. 보낸 칸만 바꾸고, null 이면 기본 규칙으로 되돌린다.\n결과 단계면 일정을 다시 계산한다.",
+        "description": "결과 화면 편집. 보낸 칸만 바꾸고, null 이면 기본 규칙으로 되돌린다.\n트레이 버전이 올라가서 화면이 「다시 검증하기」를 띄운다.",
         "operationId": "update_tray_item_api_plans__plan_id__tray__place_id__patch",
         "parameters": [
+          {
+            "in": "path",
+            "name": "place_id",
+            "required": true,
+            "schema": {
+              "title": "Place Id",
+              "type": "string"
+            }
+          },
           {
             "in": "path",
             "name": "plan_id",
@@ -2864,15 +2833,6 @@
             "schema": {
               "format": "uuid",
               "title": "Plan Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "place_id",
-            "required": true,
-            "schema": {
-              "title": "Place Id",
               "type": "string"
             }
           }
@@ -2916,7 +2876,7 @@
                 }
               }
             },
-            "description": "확인 카드 대기 중이거나 확정된 일정"
+            "description": "확인 카드 대기 중 · 검증 중 · 확정된 일정"
           },
           "422": {
             "content": {
@@ -2927,19 +2887,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 체류시간 · 이동수단 바꾸기",
+        "summary": "체류시간 · 이동수단 바꾸기",
         "tags": [
           "트레이"
         ]
@@ -2947,7 +2897,7 @@
     },
     "/api/plans/{plan_id}/undo": {
       "post": {
-        "description": "직전 편집 하나를 되돌린다. 채팅 요청 한 번으로 바뀐 편집은 한 묶음으로 되돌린다.",
+        "description": "직전 편집 하나를 되돌린다.",
         "operationId": "undo_api_plans__plan_id__undo_post",
         "parameters": [
           {
@@ -3001,19 +2951,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 되돌리기",
+        "summary": "되돌리기",
         "tags": [
           "트레이"
         ]

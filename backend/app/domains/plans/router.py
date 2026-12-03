@@ -1,8 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request, Response
 
+from app.core.anon_session import issue_anon_cookie
+from app.core.db import DbSession
 from app.core.stub import NOT_YET, err, not_implemented
+from app.domains.plans import service
+from app.domains.plans.deps import OwnedPlan
 from tabidori_contracts.plans import (
     CreatePlanRequest,
     PlanFilters,
@@ -12,34 +16,42 @@ from tabidori_contracts.plans import (
 
 router = APIRouter(prefix="/api/plans", tags=["일정"])
 
+NOT_MINE = err("일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404")
+
 
 @router.post(
     "",
-    summary="[견본] 일정 만들기",
+    summary="일정 만들기",
     response_model=PlanResponse,
     status_code=201,
-    responses=NOT_YET,  # 요약의 [견본]과 같이 움직인다. 구현할 때 둘 다 지운다(테스트가 검사)
+    responses={400: err("없는 여행 지역")},
 )
-async def create_plan(body: CreatePlanRequest) -> PlanResponse:
-    """착지할 때 일정을 만든다.
-    시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
+def create_plan(
+    body: CreatePlanRequest, request: Request, response: Response, db: DbSession
+) -> PlanResponse:
+    """착지할 때 일정을 만든다. 바로 다음에 화면이 `chat/start` 를 부른다.
     일정 ID = 채팅 스레드 ID.
 
-    지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.
+    로그인 전에는 익명 주인 쿠키(tabidori_anon)로 주인을 정한다. 쿠키가 없으면 새로 만들어
+    내려주고(HttpOnly · SameSite=Lax · 서명) plans.anon_session_id 에 저장한다.
+    area_id 를 안 보내면 422(착지할 도시가 없음), 없는 지역 번호면 400.
+    첫 스팟 도착 시각은 09:00 으로 시작한다.
     """
-    not_implemented()
+    anon_id = issue_anon_cookie(request, response)
+    plan = service.create_plan(db, anon_id, body)
+    return service.to_response(db, plan)
 
 
 @router.get(
     "/{plan_id}",
-    summary="[견본] 일정 불러오기",
+    summary="일정 불러오기",
     response_model=PlanResponse,
-    responses={**NOT_YET, 404: err("일정이 없거나 내 일정이 아님")},
+    responses={404: NOT_MINE},
 )
-async def get_plan(plan_id: UUID) -> PlanResponse:
-    """필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정)
-    · 마지막 검증 요약. 다시 열었을 때 화면 복원용."""
-    not_implemented()
+def get_plan(plan: OwnedPlan, db: DbSession) -> PlanResponse:
+    """필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정) · 마지막 검증 요약.
+    다시 열었을 때 화면 복원용."""
+    return service.to_response(db, plan)
 
 
 @router.patch(

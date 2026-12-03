@@ -445,12 +445,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [견본] 일정 만들기
-         * @description 착지할 때 일정을 만든다.
-         *     시작 화면에서 적은 지역 · 날짜 · 이동수단을 저장하고 일정 ID를 돌려준다.
+         * 일정 만들기
+         * @description 착지할 때 일정을 만든다. 바로 다음에 화면이 `chat/start` 를 부른다.
          *     일정 ID = 채팅 스레드 ID.
          *
-         *     지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.
+         *     로그인 전에는 익명 주인 쿠키(tabidori_anon)로 주인을 정한다. 쿠키가 없으면 새로 만들어
+         *     내려주고(HttpOnly · SameSite=Lax · 서명) plans.anon_session_id 에 저장한다.
+         *     area_id 를 안 보내면 422(착지할 도시가 없음), 없는 지역 번호면 400.
+         *     첫 스팟 도착 시각은 09:00 으로 시작한다.
          */
         post: operations["create_plan_api_plans_post"];
         delete?: never;
@@ -467,9 +469,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [견본] 일정 불러오기
-         * @description 필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정)
-         *     · 마지막 검증 요약. 다시 열었을 때 화면 복원용.
+         * 일정 불러오기
+         * @description 필터 · 트레이 · 단계(편집 · 검증 중 · 결과 · 확정) · 마지막 검증 요약.
+         *     다시 열었을 때 화면 복원용.
          */
         get: operations["get_plan_api_plans__plan_id__get"];
         put?: never;
@@ -688,9 +690,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [견본] 스팟 담기
-         * @description 맨 뒤에 담는다. 날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(결과는 실시간 알림으로).
-         *     7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.
+         * 스팟 담기
+         * @description 맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.
+         *     날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(임시휴무 확인 이슈 #45 에서 붙인다).
          */
         post: operations["add_spot_api_plans__plan_id__tray_post"];
         delete?: never;
@@ -708,7 +710,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * [견본] 순서 바꾸기
+         * 순서 바꾸기
          * @description 드래그 결과의 새 순서. 다음 스팟이 그대로인 구간은 직접 고른 이동수단을 유지하고,
          *     다음 스팟이 바뀐 구간만 자동으로 되돌린다.
          */
@@ -731,7 +733,7 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * [견본] 스팟 빼기
+         * 스팟 빼기
          * @description 빼고 나서 뒤의 순서를 당긴다.
          *     앞 스팟의 직접 고른 이동수단은 다음 스팟이 바뀌었으니 지운다.
          */
@@ -739,9 +741,9 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * [견본] 체류시간 · 이동수단 바꾸기
+         * 체류시간 · 이동수단 바꾸기
          * @description 결과 화면 편집. 보낸 칸만 바꾸고, null 이면 기본 규칙으로 되돌린다.
-         *     결과 단계면 일정을 다시 계산한다.
+         *     트레이 버전이 올라가서 화면이 「다시 검증하기」를 띄운다.
          */
         patch: operations["update_tray_item_api_plans__plan_id__tray__place_id__patch"];
         trace?: never;
@@ -756,8 +758,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [견본] 되돌리기
-         * @description 직전 편집 하나를 되돌린다. 채팅 요청 한 번으로 바뀐 편집은 한 묶음으로 되돌린다.
+         * 되돌리기
+         * @description 직전 편집 하나를 되돌린다.
          */
         post: operations["undo_api_plans__plan_id__undo_post"];
         delete?: never;
@@ -2265,6 +2267,15 @@ export interface operations {
                     "application/json": components["schemas"]["PlanResponse"];
                 };
             };
+            /** @description 없는 여행 지역 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2272,15 +2283,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2305,7 +2307,7 @@ export interface operations {
                     "application/json": components["schemas"]["PlanResponse"];
                 };
             };
-            /** @description 일정이 없거나 내 일정이 아님 */
+            /** @description 일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404 */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2321,15 +2323,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2845,15 +2838,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     reorder_api_plans__plan_id__tray_order_put: {
@@ -2916,15 +2900,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     remove_spot_api_plans__plan_id__tray__place_id__delete: {
@@ -2932,8 +2907,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                plan_id: string;
                 place_id: string;
+                plan_id: string;
             };
             cookie?: never;
         };
@@ -2957,7 +2932,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 확인 카드 대기 중이거나 확정된 일정 */
+            /** @description 확인 카드 대기 중 · 검증 중 · 확정된 일정 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2975,15 +2950,6 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     update_tray_item_api_plans__plan_id__tray__place_id__patch: {
@@ -2991,8 +2957,8 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                plan_id: string;
                 place_id: string;
+                plan_id: string;
             };
             cookie?: never;
         };
@@ -3020,7 +2986,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 확인 카드 대기 중이거나 확정된 일정 */
+            /** @description 확인 카드 대기 중 · 검증 중 · 확정된 일정 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3036,15 +3002,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3094,15 +3051,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
