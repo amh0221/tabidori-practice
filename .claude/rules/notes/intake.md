@@ -75,5 +75,6 @@ SDK가 Pydantic 제약을 description으로 옮기고 **응답을 받은 뒤 검
 - **502 의 원인은 로그로만 남긴다.** 화면에는 짧은 문구, 키 · 타임아웃 · 응답 형식 오류는 백엔드 로그에서 본다.
 
 - **'오늘'은 Asia/Seoul로 잡는다.** 서버 시계(UTC)면 자정~오전 9시에 하루 어긋난다. 테스트는 `get_today`를 바꿔 끼운다.
+  대화 시작도 같은 '오늘'을 써서 `app/core/clock.py` 로 옮겼다(한국 · 일본 둘 다 UTC+9 라 날짜가 같다).
 - **`.env`의 빈 값.** `INTAKE_MODEL=`처럼 비워 두면 기본값을 지운다 — `env_ignore_empty=True`로 막았다.
 - ISO 날짜를 `new Date()`에 넣으면 UTC 자정으로 읽혀 하루 밀릴 수 있다. `formatKoreanDate`는 문자열을 쪼갠다.
