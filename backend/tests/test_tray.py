@@ -1,6 +1,17 @@
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from tests.factories import curated_spot, place_label
+
+from app.core.db import get_engine
+from app.domains.plans.models import Plan
+from app.domains.tray import service as tray_service
+from app.domains.tray.models import TrayItemRow
+from tabidori_contracts.tray import AddSpotRequest
 
 
 def _plan(client: TestClient, area_id: int, **body) -> str:
@@ -113,3 +124,42 @@ def test_남의_일정_트레이는_404(client: TestClient, other_client: TestCl
 def test_빈_장소_ID_는_422(client: TestClient, area_id: int):
     plan = _plan(client, area_id)
     assert client.post(f"/api/plans/{plan}/tray", json={"place_id": ""}).status_code == 422
+
+
+def test_되돌리기도_마지막_활동_시각을_갱신한다(client: TestClient, db: Session, area_id: int):
+    plan = _plan(client, area_id)
+    _add(client, plan, "A")
+    before = db.get(Plan, uuid.UUID(plan)).last_active_at
+    client.post(f"/api/plans/{plan}/undo")
+    db.expire_all()
+    assert db.get(Plan, uuid.UUID(plan)).last_active_at > before
+
+
+def test_같은_순서_번호는_DB_가_막는다(client: TestClient, db: Session, area_id: int):
+    plan = uuid.UUID(_plan(client, area_id))
+    db.add_all(
+        [
+            TrayItemRow(plan_id=plan, place_id="A", position=1),
+            TrayItemRow(plan_id=plan, place_id="B", position=1),
+        ]
+    )
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
+
+
+def test_동시에_담아도_순서_번호가_겹치지_않는다(client: TestClient, area_id: int):
+    plan_id = uuid.UUID(_plan(client, area_id))
+
+    def add(place_id: str) -> None:
+        # 화면과 채팅이 따로 연결한 것처럼 세션을 따로 쓴다
+        with Session(get_engine(), expire_on_commit=False) as s:
+            plan = s.get(Plan, plan_id)
+            tray_service.add_spot(s, plan, AddSpotRequest(place_id=place_id))
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        list(pool.map(add, [f"P{i}" for i in range(5)]))
+
+    tray = client.get(f"/api/plans/{plan_id}").json()["tray"]
+    assert sorted(i["position"] for i in tray["items"]) == [1, 2, 3, 4, 5]
+    assert tray["tray_version"] == 5

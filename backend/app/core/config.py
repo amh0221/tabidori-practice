@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,6 +13,13 @@ class Settings(BaseSettings):
     session_secret: str = ""
     # https 로 배포할 때만 true. localhost(http)에서 true 면 브라우저가 쿠키를 버린다
     cookie_secure: bool = False
+
+    @model_validator(mode="after")
+    def _secret_required_on_https(self) -> "Settings":
+        # 개발용 키는 저장소에 공개돼 있다 — 배포(https)에서 비밀키를 깜빡하면 켜지지 않게 한다
+        if self.cookie_secure and not self.session_secret:
+            raise ValueError("COOKIE_SECURE=true 인데 SESSION_SECRET 이 비어 있어요")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:

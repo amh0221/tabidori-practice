@@ -34,7 +34,8 @@ def create_plan(
 
     로그인 전에는 익명 주인 쿠키(tabidori_anon)로 주인을 정한다. 쿠키가 없으면 새로 만들어
     내려주고(HttpOnly · SameSite=Lax · 서명) plans.anon_session_id 에 저장한다.
-    지역이 없으면 착지할 도시가 없어 422. 첫 스팟 도착 시각은 09:00 으로 시작한다.
+    area_id 를 안 보내면 422(착지할 도시가 없음), 없는 지역 번호면 400.
+    첫 스팟 도착 시각은 09:00 으로 시작한다.
     """
     anon_id = issue_anon_cookie(request, response)
     plan = service.create_plan(db, anon_id, body)

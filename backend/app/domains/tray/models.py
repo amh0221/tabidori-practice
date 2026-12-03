@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, Text
+from sqlalchemy import CheckConstraint, ForeignKey, SmallInteger, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -16,6 +16,14 @@ class TrayItemRow(Base):
         CheckConstraint("dwell_min >= 1", name="ck_tray_items_dwell_min"),
         CheckConstraint(
             "mode_to_next IN ('walk', 'car', 'transit')", name="ck_tray_items_mode_to_next"
+        ),
+        # 같은 순서 번호가 두 개 생기지 않게. 순서 바꾸기 중에는 잠깐 겹치므로 commit 할 때 검사한다
+        UniqueConstraint(
+            "plan_id",
+            "position",
+            name="uq_tray_items_plan_id_position",
+            deferrable=True,
+            initially="DEFERRED",
         ),
     )
 
