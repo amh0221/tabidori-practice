@@ -4,6 +4,7 @@
 export const PHASES = [
   'write', // 일정표를 쓰는 중
   'filled', // 어드바이저가 받아 적음
+  'stamp', // 우표 위에 소인이 찍힘 — 편지를 부친다
   'fold', // 종이가 접히기 시작
   'plane', // 종이새 모양
   'hold', // 손이 올라와 잡음 (1인칭)
@@ -18,16 +19,18 @@ export const PHASES = [
 export type Phase = (typeof PHASES)[number]
 
 /** [접어서 날리기]를 누른 시각을 0으로 한 각 단계의 시작 시각 */
+// 소인(0.3초)이 들어오면서 4초 안에 맞추려고 접기 · 손 동작을 조금씩 줄였다(12/03). 비행 · 급강하 · 착지 길이는 그대로
 export const LAUNCH_TIMELINE: ReadonlyArray<readonly [Phase, number]> = [
-  ['fold', 0],
-  ['plane', 350],
-  ['hold', 750],
-  ['windup', 1100],
-  ['throw', 1300],
-  ['fly', 1400],
-  ['dive', 2600],
-  ['land', 3300],
-  ['done', 3900],
+  ['stamp', 0],
+  ['fold', 300],
+  ['plane', 600],
+  ['hold', 950],
+  ['windup', 1250],
+  ['throw', 1400],
+  ['fly', 1500],
+  ['dive', 2700],
+  ['land', 3400],
+  ['done', 4000],
 ]
 
 /** [적어 줘] 손글씨가 다 적히는 시간 (intro.css .reveal 의 지연 + 길이와 맞춘다) */

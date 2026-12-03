@@ -14,7 +14,7 @@ export default function SpotCard(p: {
       {p.spot.photoUrl ? (
         <img className="part-photo" src={p.spot.photoUrl} alt="" />
       ) : (
-        <div className="part-photo" aria-hidden="true">
+        <div className="part-photo" aria-hidden="true" lang="ja">
           {p.spot.nameJa}
         </div>
       )}

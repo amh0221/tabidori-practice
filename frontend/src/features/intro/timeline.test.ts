@@ -19,6 +19,7 @@ describe('시작 연출 타임라인', () => {
     expect(reachedClasses('plane').split(' ')).toEqual([
       'at-write',
       'at-filled',
+      'at-stamp',
       'at-fold',
       'at-plane',
     ])

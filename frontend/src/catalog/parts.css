@@ -10,12 +10,15 @@
   gap: var(--space-2);
 }
 
+/*
+ * 旅鳥의 말. 정보를 전하는 문장이라 본문 글꼴로 읽기 편하게(12/03 현우 — 대답이 길어지면 손글씨가 불편).
+ * 손글씨는 짧은 곳(이름 · 선택 단추 · 카드 이름 · 조건 칩)에만 남겨 편지 느낌을 낸다
+ */
 .part-note {
   margin: 0;
-  font-family: var(--font-hand);
-  font-size: 22px;
-  line-height: 1.3;
-  color: var(--color-indigo-700);
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--color-text);
 }
 .part-sticker {
   width: 40px;

@@ -4,6 +4,7 @@ import type { Area } from '../../api/client'
 import DateField from '../../ui/date/DateField'
 import type { FieldNotes, Itinerary, Mode } from './oneLine'
 import { EXAMPLE_LINE, MODE_LABEL } from './oneLine'
+import Stamp from './Stamp'
 
 interface Props {
   line: string
@@ -15,6 +16,10 @@ interface Props {
   /** 칸을 비운 이유. 그 칸의 질문 옆에 작게 보인다 */
   notes: FieldNotes
   filled: boolean
+  /** [접어서 날리기]를 눌러 소인이 찍혔나 */
+  stamped: boolean
+  /** 이번 편지에 붙일 우표 그림 */
+  stamp: number
   reading: 'idle' | 'busy' | 'error'
   onFill(): void
   onLaunch(): void
@@ -56,6 +61,14 @@ export default function PaperSheet(p: Props) {
           <h1>
             旅のしおり <small>여행 일정표</small>
           </h1>
+          {/* 지역을 고르면 우표가 붙고, 날리는 순간 소인이 찍힌다 — 도착한 대화 패널에 같은 우표가 있다 */}
+          <Stamp
+            area={p.value.area}
+            kind={p.stamp}
+            affixed={!!p.value.area}
+            postmarked={p.stamped}
+            hit
+          />
           <div className="oneline">
             <label className="sr" htmlFor="oneline">
               한 줄로 적기
