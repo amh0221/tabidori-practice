@@ -17,6 +17,7 @@ import { landingFor } from './areas'
 import { api, type Area } from '../../api/client'
 import { useFirstView } from '../../stream/useFirstView'
 import Landing from './Landing'
+import { pickStamp } from './pickStamp'
 import { panelRect, TURN_S, UNFOLD_S } from './panel'
 import {
   dropEditedNotes,
@@ -65,6 +66,8 @@ export default function IntroScreen() {
   const planId = useRef('')
   // 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 진짜 패널(Landing)로 바꾼다
   const [arrived, setArrived] = useState(false)
+  // 이번 편지의 우표 그림. 일정표와 도착한 답장에 같은 우표가 붙는다. 처음부터 다시 쓰면 새로 뽑는다
+  const [stamp, setStamp] = useState(pickStamp)
   const [panel, setPanel] = useState(panelRect)
   const onExited = useCallback(() => setArrived(true), [])
   // 새가 못 오는 경우(three.js 를 아직 못 불러옴 · 그리기 실패)에도 패널은 열린다. 선회 + 펼침보다 넉넉히
@@ -217,7 +220,7 @@ export default function IntroScreen() {
   }
 
   const launch = async () => {
-    if (reached(phase, 'fold') || reading === 'busy') return
+    if (reached(phase, 'stamp') || reading === 'busy') return
     clearTimers()
     // 한 줄만 쓰고 바로 Enter: 먼저 받아 적고, 손글씨가 다 적힌 뒤(FILL_MS) 접는다.
     // 칸에서 직접 고른 게 있으면 그대로 날린다 — 예시로 덮어쓰지 않는다
@@ -236,13 +239,14 @@ export default function IntroScreen() {
 
   const restart = () => {
     clearTimers()
+    setStamp(pickStamp())
     first.stop()
     map.current?.jump(JAPAN)
     setReading('idle')
     setPhase('write')
   }
 
-  const playing = reached(phase, 'fold') && phase !== 'done'
+  const playing = reached(phase, 'stamp') && phase !== 'done'
 
   return (
     <div className={`intro ${reachedClasses(phase)}`}>
@@ -273,6 +277,8 @@ export default function IntroScreen() {
         }}
         notes={notes}
         filled={reached(phase, 'filled')}
+        stamped={reached(phase, 'stamp')}
+        stamp={stamp}
         reading={reading}
         onFill={() => void fill()}
         onLaunch={() => void launch()}
@@ -308,6 +314,7 @@ export default function IntroScreen() {
       {phase === 'done' && (
         <Landing
           trip={trip}
+          stamp={stamp}
           view={first.view}
           map={mapState === 'ready' ? mapView : null}
           reduced={prefersReducedMotion()}

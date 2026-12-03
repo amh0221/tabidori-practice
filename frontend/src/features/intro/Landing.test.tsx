@@ -79,6 +79,7 @@ const show = (p: {
   render(
     <Landing
       trip={TRIP}
+      stamp={0}
       view={view(p.v ?? {})}
       map={p.map ?? null}
       reduced={p.reduced ?? true}
@@ -102,6 +103,45 @@ describe('착지 직후 장면', () => {
       '날짜 미정',
       '도보 · 전철',
     ])
+  })
+
+  it('대화는 처음에 적은 한 줄(내 말)로 시작하고, 旅鳥 의 말이 이어진다', () => {
+    show({})
+    const items = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')
+    expect(items[0]?.textContent).toBe('나: 단풍')
+    expect(items[0]?.className).toContain('is-me')
+    expect(items[1]?.className).toContain('is-bird')
+    expect(within(items[1]!).getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
+  })
+
+  it('칸에서만 골랐으면(한 줄이 비면) 고른 조건을 첫 말로', () => {
+    render(
+      <Landing
+        trip={{ ...TRIP, wish: ' ' }}
+        stamp={0}
+        view={view({})}
+        map={null}
+        reduced
+        arrived
+        onRetry={() => {}}
+        onRestart={() => {}}
+      />,
+    )
+    const first = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')[0]
+    expect(first?.textContent).toBe('나: 교토, 도보 · 전철')
+  })
+
+  it('답장을 보내면 내 말이 올라가고, 아직 답이 없다고 알린다 — 빈 답장은 보내지 않는다', () => {
+    show({})
+    const box = screen.getByRole('textbox', { name: '旅鳥에게 답장' })
+    const go = screen.getByRole('button', { name: '보내기' })
+    fireEvent.click(go)
+    expect(screen.queryByText(/답장 기능은 곧 연결돼요/)).toBeNull()
+    fireEvent.change(box, { target: { value: '말차 디저트도 넣어 줘' } })
+    fireEvent.click(go)
+    expect(screen.getByText('말차 디저트도 넣어 줘')).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toContain('답장 기능은 곧 연결돼요')
+    expect((box as HTMLInputElement).value).toBe('')
   })
 
   it('지도가 없으면 스팟 카드도 대화 패널 안에 놓인다', () => {

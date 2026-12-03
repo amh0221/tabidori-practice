@@ -20,6 +20,7 @@ import type { FirstView } from '../../stream/useFirstView'
 import { formatKoreanDate } from '../../ui/date/dates'
 import { MODE_LABEL, type Itinerary } from './oneLine'
 import { usePinLayout } from './usePinLayout'
+import Stamp from './Stamp'
 import { useSpotPins } from './useSpotPins'
 import './landing.css'
 
@@ -164,8 +165,45 @@ function BirdToCard(p: {
   )
 }
 
+/**
+ * 답장 적기. 보내는 API(chat/message)는 다음 이슈 — 지금은 내 말을 대화에 올리고 아직 답이 없다고 알린다.
+ * 단추를 막아 두지 않는다: 막힌 단추는 왜 막혔는지 말하지 않는다
+ */
+function Compose({ onSend }: { onSend: (text: string) => void }) {
+  const [draft, setDraft] = useState('')
+  return (
+    <form
+      className="advisor-compose"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const text = draft.trim()
+        if (!text) return
+        onSend(text)
+        setDraft('')
+      }}
+    >
+      <label className="sr" htmlFor="advisor-draft">
+        旅鳥에게 답장
+      </label>
+      <input
+        id="advisor-draft"
+        className="advisor-input"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder="답장 적기"
+        autoComplete="off"
+      />
+      <button type="submit" className="btn">
+        보내기
+      </button>
+    </form>
+  )
+}
+
 export default function Landing(p: {
   trip: Itinerary
+  /** 처음 일정표에 붙인 우표 그림 — 같은 우표가 답장에도 붙어 있다 */
+  stamp: number
   view: FirstView
   map: MapView | null
   reduced: boolean
@@ -242,7 +280,21 @@ export default function Landing(p: {
   }, [clear, p])
 
   const date = p.trip.date ? formatKoreanDate(p.trip.date) : '날짜 미정'
-  const tags = [p.trip.area ?? '', date, p.trip.modes.map((m) => MODE_LABEL[m]).join(' · ')]
+  const modes = p.trip.modes.map((m) => MODE_LABEL[m]).join(' · ')
+  const tags = [p.trip.area ?? '', date, modes]
+  // 대화의 첫 말 = 처음에 적은 한 줄. 칸에서만 골랐으면 고른 조건을 말처럼 잇는다
+  const opening = p.trip.wish.trim() || [p.trip.area, modes].filter(Boolean).join(', ')
+  // 보낸 답장. 보내는 API 가 붙기 전까지는 화면에만 남는다
+  const [sent, setSent] = useState<string[]>([])
+  const log = useRef<HTMLOListElement>(null)
+  const send = useCallback((text: string) => {
+    setSent((s) => [...s, text])
+    // 대화 맨 아래로. scrollIntoView 는 바깥 화면까지 굴려서 쓰지 않는다
+    requestAnimationFrame(() => {
+      const el = log.current
+      if (el) el.scrollTop = el.scrollHeight
+    })
+  }, [])
   const waiting = p.view.status === 'streaming' && p.view.messages.length === 0
 
   return (
@@ -257,34 +309,72 @@ export default function Landing(p: {
 
       {opened && (
         <aside ref={panel} className="advisor" aria-label="旅鳥 어드바이저">
-          <h2 className="advisor-title">旅鳥 어드바이저</h2>
-          <div className="advisor-body">
-            {p.view.say && <p className="advisor-say">{p.view.say}</p>}
-            <MapFocusContext.Provider value={setFocused}>
-              <PlacementContext.Provider value={placement}>
-                <Screen
-                  messages={p.view.messages}
-                  registry={registry}
-                  catalogId={CATALOG_ID}
-                  // 부품을 누른 뒤의 흐름(/chat/answer)은 다음 이슈
-                  onAction={() => {}}
-                />
-              </PlacementContext.Provider>
-            </MapFocusContext.Provider>
-            {waiting && (
-              <p className="advisor-wait" role="status">
-                {p.trip.area}에 맞춰 화면을 짜는 중이에요…
-              </p>
+          <header className="advisor-head">
+            <h2 className="advisor-title">
+              {/* 같은 줄의 두 손글씨가 부딪치지 않게 — 일본어는 크게 또박또박, 한국어는 작게 */}
+              <span lang="ja">旅鳥</span> <span className="advisor-title-sub">어드바이저</span>
+            </h2>
+            {/* 처음 일정표에 붙여 보낸 그 우표 · 소인 */}
+            <Stamp area={p.trip.area} kind={p.stamp} affixed postmarked />
+          </header>
+          {/* 누가 말하는지: 내 말은 오른쪽 남색, 旅鳥 는 왼쪽 종이 말풍선에 이름 */}
+          <ol ref={log} className="advisor-log" aria-label="대화">
+            {opening && (
+              <li className="msg is-me">
+                <span className="sr">나: </span>
+                {opening}
+              </li>
             )}
-            {p.view.status === 'error' && (
-              <div className="advisor-error" role="alert">
-                <p>{p.view.error ?? '첫 화면을 불러오지 못했어요'}</p>
-                <button type="button" className="btn" onClick={p.onRetry}>
-                  다시 시도
-                </button>
+            <li className="msg is-bird">
+              <span className="msg-avatar" aria-hidden="true">
+                <PaperBird size={22} />
+              </span>
+              <div className="msg-main">
+                <span className="msg-who" lang="ja">
+                  旅鳥
+                </span>
+                <div className="msg-bubble">
+                  {p.view.say && <p className="advisor-say">{p.view.say}</p>}
+                  <MapFocusContext.Provider value={setFocused}>
+                    <PlacementContext.Provider value={placement}>
+                      <Screen
+                        messages={p.view.messages}
+                        registry={registry}
+                        catalogId={CATALOG_ID}
+                        // 부품을 누른 뒤의 흐름(/chat/answer)은 다음 이슈
+                        onAction={() => {}}
+                      />
+                    </PlacementContext.Provider>
+                  </MapFocusContext.Provider>
+                  {waiting && (
+                    <p className="advisor-wait" role="status">
+                      {p.trip.area}에 맞춰 화면을 짜는 중이에요…
+                    </p>
+                  )}
+                  {p.view.status === 'error' && (
+                    <div className="advisor-error" role="alert">
+                      <p>{p.view.error ?? '첫 화면을 불러오지 못했어요'}</p>
+                      <button type="button" className="btn" onClick={p.onRetry}>
+                        다시 시도
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
+            </li>
+            {sent.map((text, i) => (
+              <li key={i} className="msg is-me">
+                <span className="sr">나: </span>
+                {text}
+              </li>
+            ))}
+            {sent.length > 0 && (
+              <li className="msg is-note" role="status">
+                답장 기능은 곧 연결돼요. 지금은 지도 위 카드와 위의 선택지로 골라 주세요.
+              </li>
             )}
-          </div>
+          </ol>
+          <Compose onSend={send} />
           <button type="button" className="btn ghost advisor-restart" onClick={restart}>
             처음부터
           </button>
