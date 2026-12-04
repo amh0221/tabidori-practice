@@ -30,6 +30,81 @@
         "title": "AddSpotRequest",
         "type": "object"
       },
+      "AdmissionTicket": {
+        "properties": {
+          "label": {
+            "description": "티켓 이름(예: 본당 · 정원 공통권)",
+            "title": "Label",
+            "type": "string"
+          },
+          "price_adult": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "엔",
+            "title": "Price Adult"
+          },
+          "price_child": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Child"
+          },
+          "price_senior": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Senior"
+          },
+          "price_teen": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Teen"
+          },
+          "ticket_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "이용 제한 메모",
+            "title": "Ticket Note"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "AdmissionTicket",
+        "type": "object"
+      },
       "Category": {
         "properties": {
           "code": {
@@ -255,6 +330,159 @@
         "title": "MeResponse",
         "type": "object"
       },
+      "OpeningHours": {
+        "description": "영업시간 한 줄. 기간(월-일) × 요일 묶음마다 하나. 어느 줄에도 없는 요일은 정기휴무.",
+        "properties": {
+          "close_time": {
+            "format": "time",
+            "title": "Close Time",
+            "type": "string"
+          },
+          "dows": {
+            "description": "요일 묶음. 0 = 월요일 … 6 = 일요일",
+            "items": {
+              "maximum": 6.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "title": "Dows",
+            "type": "array"
+          },
+          "end_md": {
+            "description": "기간 끝 MM-DD. 시작보다 앞이면 해를 넘김",
+            "pattern": "^\\d{2}-\\d{2}$",
+            "title": "End Md",
+            "type": "string"
+          },
+          "open_time": {
+            "format": "time",
+            "title": "Open Time",
+            "type": "string"
+          },
+          "start_md": {
+            "description": "기간 시작 MM-DD",
+            "pattern": "^\\d{2}-\\d{2}$",
+            "title": "Start Md",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_md",
+          "end_md",
+          "dows",
+          "open_time",
+          "close_time"
+        ],
+        "title": "OpeningHours",
+        "type": "object"
+      },
+      "Photo": {
+        "description": "직접 촬영 또는 Wikimedia Commons 만. 화면은 사진 아래에 작성자 · 라이선스를 꼭 표시한다.",
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "사진 출처 페이지",
+            "title": "Source Url"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "Photo",
+        "type": "object"
+      },
+      "PlaceSearchResult": {
+        "description": "Google 장소 검색 결과. 이름은 약관상 저장하지 않는다 — 저장하는 것은 place_id 하나.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "is_curated": {
+            "description": "이미 큐레이션 스팟인가",
+            "title": "Is Curated",
+            "type": "boolean"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "name",
+          "is_curated"
+        ],
+        "title": "PlaceSearchResult",
+        "type": "object"
+      },
       "PlanFilters": {
         "properties": {
           "allowed_modes": {
@@ -461,6 +689,358 @@
           "tray_version"
         ],
         "title": "ReorderRequest",
+        "type": "object"
+      },
+      "SpotDetail": {
+        "properties": {
+          "admission_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "나이 기준 메모",
+            "title": "Admission Note"
+          },
+          "area_id": {
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "closure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClosureCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "date 를 주면 그날의 임시휴무 배지"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "한 줄 소개",
+            "title": "Description"
+          },
+          "dwell_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "기본 체류시간(분)",
+            "title": "Dwell Min"
+          },
+          "fee_status": {
+            "enum": [
+              "unknown",
+              "free",
+              "paid"
+            ],
+            "title": "Fee Status",
+            "type": "string"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/OpeningHours"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "hours_checked_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "영업시간을 확인한 날",
+            "title": "Hours Checked At"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name_ja": {
+            "description": "현지 간판과 맞춰 보기용",
+            "title": "Name Ja",
+            "type": "string"
+          },
+          "name_ko": {
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "official_url": {
+            "title": "Official Url",
+            "type": "string"
+          },
+          "parking": {
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Parking",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place_id": {
+            "description": "Google 장소 ID. 트레이에 담을 때 이 값을 보낸다",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "reservation_required": {
+            "title": "Reservation Required",
+            "type": "boolean"
+          },
+          "spot_id": {
+            "format": "uuid",
+            "title": "Spot Id",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "title": "Tags",
+            "type": "array"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/AdmissionTicket"
+            },
+            "title": "Tickets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spot_id",
+          "place_id",
+          "name_ko",
+          "name_ja",
+          "category",
+          "area_id",
+          "official_url",
+          "parking",
+          "reservation_required",
+          "fee_status"
+        ],
+        "title": "SpotDetail",
+        "type": "object"
+      },
+      "SpotSummary": {
+        "description": "큐레이션 목록 카드.",
+        "properties": {
+          "area_id": {
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "한 줄 소개",
+            "title": "Description"
+          },
+          "dwell_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "기본 체류시간(분)",
+            "title": "Dwell Min"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name_ja": {
+            "description": "현지 간판과 맞춰 보기용",
+            "title": "Name Ja",
+            "type": "string"
+          },
+          "name_ko": {
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "place_id": {
+            "description": "Google 장소 ID. 트레이에 담을 때 이 값을 보낸다",
+            "title": "Place Id",
+            "type": "string"
+          },
+          "spot_id": {
+            "format": "uuid",
+            "title": "Spot Id",
+            "type": "string"
+          },
+          "tags": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "spot_id",
+          "place_id",
+          "name_ko",
+          "name_ja",
+          "category",
+          "area_id"
+        ],
+        "title": "SpotSummary",
+        "type": "object"
+      },
+      "Tag": {
+        "properties": {
+          "name_ko": {
+            "description": "필터 칩에 보이는 이름",
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "description": "작을수록 앞",
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "tag_group": {
+            "enum": [
+              "scenery",
+              "season",
+              "facility",
+              "audience"
+            ],
+            "title": "Tag Group",
+            "type": "string"
+          },
+          "tag_id": {
+            "title": "Tag Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tag_id",
+          "tag_group",
+          "name_ko"
+        ],
+        "title": "Tag",
         "type": "object"
       },
       "TrayItem": {
@@ -1852,18 +2432,64 @@
     },
     "/api/places/search": {
       "get": {
-        "description": "[+ 스팟 추가]. Google Places 를 서버가 대신 부른다.\n결과의 Google 이름은 저장하지 않는다(약관).",
+        "description": "[+ 스팟 추가]. Google Places 를 서버가 대신 부른다.\n결과의 Google 이름은 저장하지 않는다(약관). 부를 때마다 요금이 나가서 호출 상한이 있다.",
         "operationId": "search_places_api_places_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "description": "주면 그 지역 근처 결과를 먼저",
+            "in": "query",
+            "name": "area_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "주면 그 지역 근처 결과를 먼저",
+              "title": "Area Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceSearchResult"
+                  },
+                  "title": "Response Search Places Api Places Search Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -1871,10 +2497,20 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "검색이 너무 잦음(한 사람 1분 · 서버 하루 상한)"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "장소 검색 키가 없거나 Google 이 응답하지 않음"
           }
         },
-        "summary": "[구현 전] 큐레이션 밖 장소 검색",
+        "summary": "큐레이션 밖 장소 검색",
         "tags": [
           "스팟 찾기"
         ]
@@ -3015,44 +3651,60 @@
       "get": {
         "description": "팀이 조사한 스팟. 지역 · 카테고리 · 태그로 거른다.",
         "operationId": "list_spots_api_spots_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
-          }
-        },
-        "summary": "[구현 전] 큐레이션 스팟 목록",
-        "tags": [
-          "스팟 찾기"
-        ]
-      }
-    },
-    "/api/spots/{place_id}": {
-      "get": {
-        "description": "사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.",
-        "operationId": "get_spot_api_spots__place_id__get",
         "parameters": [
           {
-            "in": "path",
-            "name": "place_id",
-            "required": true,
+            "in": "query",
+            "name": "area_id",
+            "required": false,
             "schema": {
-              "title": "Place Id",
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Area Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "sight",
+                    "activity",
+                    "shopping",
+                    "restaurant",
+                    "cafe",
+                    "etc"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "description": "여러 개면 모두 가진 스팟만",
+            "in": "query",
+            "name": "tag_id",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "여러 개면 모두 가진 스팟만",
+              "items": {
+                "type": "integer"
+              },
+              "title": "Tag Id",
+              "type": "array"
             }
           }
         ],
@@ -3060,7 +3712,13 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpotSummary"
+                  },
+                  "title": "Response List Spots Api Spots Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
@@ -3074,8 +3732,60 @@
               }
             },
             "description": "Validation Error"
+          }
+        },
+        "summary": "큐레이션 스팟 목록",
+        "tags": [
+          "스팟 찾기"
+        ]
+      }
+    },
+    "/api/spots/{place_id}": {
+      "get": {
+        "description": "사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.\n임시휴무 배지(closure)는 임시휴무 확인(#45) 전까지 항상 null.",
+        "operationId": "get_spot_api_spots__place_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "place_id",
+            "required": true,
+            "schema": {
+              "title": "Place Id",
+              "type": "string"
+            }
           },
-          "501": {
+          {
+            "description": "주면 그날의 임시휴무 배지",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "주면 그날의 임시휴무 배지",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpotDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3083,10 +3793,20 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "큐레이션 스팟이 아님"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 스팟 상세",
+        "summary": "스팟 상세",
         "tags": [
           "스팟 찾기"
         ]
@@ -3100,23 +3820,19 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "501": {
-            "content": {
-              "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  },
+                  "title": "Response List Tags Api Tags Get",
+                  "type": "array"
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "Successful Response"
           }
         },
-        "summary": "[구현 전] 태그 목록",
+        "summary": "태그 목록",
         "tags": [
           "스팟 찾기"
         ]

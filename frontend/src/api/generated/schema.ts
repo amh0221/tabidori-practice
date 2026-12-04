@@ -422,9 +422,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 큐레이션 밖 장소 검색
+         * 큐레이션 밖 장소 검색
          * @description [+ 스팟 추가]. Google Places 를 서버가 대신 부른다.
-         *     결과의 Google 이름은 저장하지 않는다(약관).
+         *     결과의 Google 이름은 저장하지 않는다(약관). 부를 때마다 요금이 나가서 호출 상한이 있다.
          */
         get: operations["search_places_api_places_search_get"];
         put?: never;
@@ -798,7 +798,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 큐레이션 스팟 목록
+         * 큐레이션 스팟 목록
          * @description 팀이 조사한 스팟. 지역 · 카테고리 · 태그로 거른다.
          */
         get: operations["list_spots_api_spots_get"];
@@ -818,8 +818,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 스팟 상세
+         * 스팟 상세
          * @description 사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.
+         *     임시휴무 배지(closure)는 임시휴무 확인(#45) 전까지 항상 null.
          */
         get: operations["get_spot_api_spots__place_id__get"];
         put?: never;
@@ -838,7 +839,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 태그 목록
+         * 태그 목록
          * @description 필터 칩에 쓴다.
          */
         get: operations["list_tags_api_tags_get"];
@@ -887,6 +888,30 @@ export interface components {
              * @description 담을 장소의 Google 장소 ID
              */
             place_id: string;
+        };
+        /** AdmissionTicket */
+        AdmissionTicket: {
+            /**
+             * Label
+             * @description 티켓 이름(예: 본당 · 정원 공통권)
+             */
+            label: string;
+            /**
+             * Price Adult
+             * @description 엔
+             */
+            price_adult?: number | null;
+            /** Price Child */
+            price_child?: number | null;
+            /** Price Senior */
+            price_senior?: number | null;
+            /** Price Teen */
+            price_teen?: number | null;
+            /**
+             * Ticket Note
+             * @description 이용 제한 메모
+             */
+            ticket_note?: string | null;
         };
         /** Category */
         Category: {
@@ -998,6 +1023,75 @@ export interface components {
             logged_in: boolean;
             user?: components["schemas"]["User"] | null;
         };
+        /**
+         * OpeningHours
+         * @description 영업시간 한 줄. 기간(월-일) × 요일 묶음마다 하나. 어느 줄에도 없는 요일은 정기휴무.
+         */
+        OpeningHours: {
+            /**
+             * Close Time
+             * Format: time
+             */
+            close_time: string;
+            /**
+             * Dows
+             * @description 요일 묶음. 0 = 월요일 … 6 = 일요일
+             */
+            dows: number[];
+            /**
+             * End Md
+             * @description 기간 끝 MM-DD. 시작보다 앞이면 해를 넘김
+             */
+            end_md: string;
+            /**
+             * Open Time
+             * Format: time
+             */
+            open_time: string;
+            /**
+             * Start Md
+             * @description 기간 시작 MM-DD
+             */
+            start_md: string;
+        };
+        /**
+         * Photo
+         * @description 직접 촬영 또는 Wikimedia Commons 만. 화면은 사진 아래에 작성자 · 라이선스를 꼭 표시한다.
+         */
+        Photo: {
+            /** Author */
+            author?: string | null;
+            /** License */
+            license?: string | null;
+            /**
+             * Source Url
+             * @description 사진 출처 페이지
+             */
+            source_url?: string | null;
+            /** Url */
+            url: string;
+        };
+        /**
+         * PlaceSearchResult
+         * @description Google 장소 검색 결과. 이름은 약관상 저장하지 않는다 — 저장하는 것은 place_id 하나.
+         */
+        PlaceSearchResult: {
+            /** Address */
+            address?: string | null;
+            /**
+             * Is Curated
+             * @description 이미 큐레이션 스팟인가
+             */
+            is_curated: boolean;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Name */
+            name: string;
+            /** Place Id */
+            place_id: string;
+        };
         /** PlanFilters */
         PlanFilters: {
             /**
@@ -1090,6 +1184,150 @@ export interface components {
              * @description 화면이 들고 있던 버전. 그 사이 다른 탭 · 채팅이 트레이를 바꿨으면 409 — 옛 화면 순서로 덮어쓰지 않게
              */
             tray_version: number;
+        };
+        /** SpotDetail */
+        SpotDetail: {
+            /**
+             * Admission Note
+             * @description 나이 기준 메모
+             */
+            admission_note?: string | null;
+            /** Area Id */
+            area_id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /** @description date 를 주면 그날의 임시휴무 배지 */
+            closure?: components["schemas"]["ClosureCheck"] | null;
+            /**
+             * Description
+             * @description 한 줄 소개
+             */
+            description?: string | null;
+            /**
+             * Dwell Min
+             * @description 기본 체류시간(분)
+             */
+            dwell_min?: number | null;
+            /**
+             * Fee Status
+             * @enum {string}
+             */
+            fee_status: "unknown" | "free" | "paid";
+            /** Hours */
+            hours?: components["schemas"]["OpeningHours"][];
+            /**
+             * Hours Checked At
+             * @description 영업시간을 확인한 날
+             */
+            hours_checked_at?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Name Ja
+             * @description 현지 간판과 맞춰 보기용
+             */
+            name_ja: string;
+            /** Name Ko */
+            name_ko: string;
+            /** Notice Url */
+            notice_url?: string | null;
+            /** Official Url */
+            official_url: string;
+            /**
+             * Parking
+             * @enum {string}
+             */
+            parking: "yes" | "no" | "unknown";
+            photo?: components["schemas"]["Photo"] | null;
+            /**
+             * Place Id
+             * @description Google 장소 ID. 트레이에 담을 때 이 값을 보낸다
+             */
+            place_id: string;
+            /** Reservation Required */
+            reservation_required: boolean;
+            /**
+             * Spot Id
+             * Format: uuid
+             */
+            spot_id: string;
+            /** Tags */
+            tags?: components["schemas"]["Tag"][];
+            /** Tickets */
+            tickets?: components["schemas"]["AdmissionTicket"][];
+        };
+        /**
+         * SpotSummary
+         * @description 큐레이션 목록 카드.
+         */
+        SpotSummary: {
+            /** Area Id */
+            area_id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /**
+             * Description
+             * @description 한 줄 소개
+             */
+            description?: string | null;
+            /**
+             * Dwell Min
+             * @description 기본 체류시간(분)
+             */
+            dwell_min?: number | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Name Ja
+             * @description 현지 간판과 맞춰 보기용
+             */
+            name_ja: string;
+            /** Name Ko */
+            name_ko: string;
+            photo?: components["schemas"]["Photo"] | null;
+            /**
+             * Place Id
+             * @description Google 장소 ID. 트레이에 담을 때 이 값을 보낸다
+             */
+            place_id: string;
+            /**
+             * Spot Id
+             * Format: uuid
+             */
+            spot_id: string;
+            /** Tags */
+            tags?: components["schemas"]["Tag"][];
+        };
+        /** Tag */
+        Tag: {
+            /**
+             * Name Ko
+             * @description 필터 칩에 보이는 이름
+             */
+            name_ko: string;
+            /**
+             * Sort Order
+             * @description 작을수록 앞
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Tag Group
+             * @enum {string}
+             */
+            tag_group: "scenery" | "season" | "facility" | "audience";
+            /** Tag Id */
+            tag_id: number;
         };
         /** TrayItem */
         TrayItem: {
@@ -2218,7 +2456,11 @@ export interface operations {
     };
     search_places_api_places_search_get: {
         parameters: {
-            query?: never;
+            query: {
+                q: string;
+                /** @description 주면 그 지역 근처 결과를 먼저 */
+                area_id?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2231,11 +2473,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlaceSearchResult"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 검색이 너무 잦음(한 사람 1분 · 서버 하루 상한) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 장소 검색 키가 없거나 Google 이 응답하지 않음 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3097,7 +3357,12 @@ export interface operations {
     };
     list_spots_api_spots_get: {
         parameters: {
-            query?: never;
+            query?: {
+                area_id?: number | null;
+                category?: ("sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc") | null;
+                /** @description 여러 개면 모두 가진 스팟만 */
+                tag_id?: number[];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3110,23 +3375,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SpotSummary"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
     };
     get_spot_api_spots__place_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 주면 그날의 임시휴무 배지 */
+                date?: string | null;
+            };
             header?: never;
             path: {
                 place_id: string;
@@ -3141,7 +3409,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SpotDetail"];
+                };
+            };
+            /** @description 큐레이션 스팟이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3151,15 +3428,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3179,16 +3447,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["Tag"][];
                 };
             };
         };
