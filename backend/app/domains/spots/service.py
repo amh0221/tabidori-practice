@@ -3,10 +3,11 @@
 import datetime as dt
 import uuid
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound, Unavailable
+from app.core.rate_limit import RateLimit
 from app.domains.spots.clients import PlacesClient
 from app.domains.spots.models import (
     AdmissionTicket,
@@ -176,10 +177,29 @@ def area_exists(db: Session, area_id: int) -> bool:
     return db.get(Area, area_id) is not None
 
 
-def search_places(db: Session, client: PlacesClient, query: str) -> list[PlaceSearchResult]:
+def _area_center(db: Session, area_id: int) -> tuple[float, float] | None:
+    # 지역 표에는 좌표가 없어서, 그 지역 큐레이션 스팟 좌표의 평균을 중심으로 쓴다
+    lat, lng = db.execute(
+        select(func.avg(CuratedSpot.latitude), func.avg(CuratedSpot.longitude)).where(
+            CuratedSpot.area_id == area_id, CuratedSpot.latitude.is_not(None)
+        )
+    ).one()
+    return None if lat is None else (float(lat), float(lng))
+
+
+def search_places(
+    db: Session,
+    client: PlacesClient,
+    limit: RateLimit,
+    who: str,
+    query: str,
+    area_id: int | None,
+) -> list[PlaceSearchResult]:
     if not client.enabled:
         raise Unavailable("장소 검색 키(GOOGLE_MAPS_SERVER_KEY)가 없어 검색할 수 없어요")
-    found = client.search(query)
+    limit.hit(who)
+    near = _area_center(db, area_id) if area_id is not None else None
+    found = client.search(query, near)
     curated = set(
         db.scalars(
             select(CuratedSpot.place_id).where(

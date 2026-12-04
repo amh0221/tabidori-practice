@@ -16,6 +16,9 @@ class Settings(BaseSettings):
 
     # 서버에서 부르는 Google Maps Platform 키(장소 검색). 비어 있으면 검색이 503
     google_maps_server_key: str = ""
+    # 장소 검색은 부를 때마다 요금이 나간다 — 한 사람 1분 · 서버 전체 하루 상한
+    places_per_minute: int = 10
+    places_daily_limit: int = 300
 
     @model_validator(mode="after")
     def _secret_required_on_https(self) -> "Settings":

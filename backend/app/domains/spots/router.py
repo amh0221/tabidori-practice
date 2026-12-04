@@ -1,12 +1,13 @@
 import datetime as dt
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.core.db import DbSession
+from app.core.rate_limit import RateLimit
 from app.core.stub import err
 from app.domains.spots import service
-from app.domains.spots.clients import PlacesClient, get_places_client
+from app.domains.spots.clients import PlacesClient, get_places_client, get_places_limit
 from tabidori_contracts.spots import (
     Category,
     CategoryCode,
@@ -19,6 +20,7 @@ from tabidori_contracts.spots import (
 router = APIRouter(prefix="/api", tags=["스팟 찾기"])
 
 Places = Annotated[PlacesClient, Depends(get_places_client)]
+PlacesLimit = Annotated[RateLimit, Depends(get_places_limit)]
 
 
 @router.get("/spots", summary="큐레이션 스팟 목록", response_model=list[SpotSummary])
@@ -64,11 +66,20 @@ async def list_categories() -> list[Category]:
     "/places/search",
     summary="큐레이션 밖 장소 검색",
     response_model=list[PlaceSearchResult],
-    responses={503: err("장소 검색 키가 없음")},
+    responses={
+        429: err("검색이 너무 잦음(한 사람 1분 · 서버 하루 상한)"),
+        503: err("장소 검색 키가 없거나 Google 이 응답하지 않음"),
+    },
 )
 def search_places(
-    db: DbSession, places: Places, q: Annotated[str, Query(min_length=1)]
+    request: Request,
+    db: DbSession,
+    places: Places,
+    limit: PlacesLimit,
+    q: Annotated[str, Query(min_length=1)],
+    area_id: Annotated[int | None, Query(description="주면 그 지역 근처 결과를 먼저")] = None,
 ) -> list[PlaceSearchResult]:
     """[+ 스팟 추가]. Google Places 를 서버가 대신 부른다.
-    결과의 Google 이름은 저장하지 않는다(약관)."""
-    return service.search_places(db, places, q)
+    결과의 Google 이름은 저장하지 않는다(약관). 부를 때마다 요금이 나가서 호출 상한이 있다."""
+    who = request.client.host if request.client else "unknown"
+    return service.search_places(db, places, limit, who, q, area_id)

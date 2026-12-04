@@ -24,5 +24,9 @@ class Conflict(AppError):
     status_code = 409
 
 
+class TooManyRequests(AppError):
+    status_code = 429
+
+
 class Unavailable(AppError):
     status_code = 503

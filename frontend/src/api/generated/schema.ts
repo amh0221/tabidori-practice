@@ -424,7 +424,7 @@ export interface paths {
         /**
          * 큐레이션 밖 장소 검색
          * @description [+ 스팟 추가]. Google Places 를 서버가 대신 부른다.
-         *     결과의 Google 이름은 저장하지 않는다(약관).
+         *     결과의 Google 이름은 저장하지 않는다(약관). 부를 때마다 요금이 나가서 호출 상한이 있다.
          */
         get: operations["search_places_api_places_search_get"];
         put?: never;
@@ -2458,6 +2458,8 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
+                /** @description 주면 그 지역 근처 결과를 먼저 */
+                area_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -2483,7 +2485,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description 장소 검색 키가 없음 */
+            /** @description 검색이 너무 잦음(한 사람 1분 · 서버 하루 상한) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 장소 검색 키가 없거나 Google 이 응답하지 않음 */
             503: {
                 headers: {
                     [name: string]: unknown;
