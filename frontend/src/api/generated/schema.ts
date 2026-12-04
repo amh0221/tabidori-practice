@@ -530,8 +530,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 메시지 보내기
-         * @description 에이전트가 조립한 화면 부품(A2UI 메시지)과 답을 스트림(SSE)으로 돌려준다.
+         * 답장 보내기
+         * @description 타비도리에게 답장한다. 말과 다시 짠 화면 부품을 스트림으로 돌려준다(조각 모양은 착지와 같다).
+         *
+         *     화면을 다시 짜면 새 화면이 오고, 말로만 답하면 화면 조각 없이 말만 온다.
          */
         post: operations["send_message_api_plans__plan_id__chat_post"];
         delete?: never;
@@ -1560,6 +1562,17 @@ export interface components {
              * @enum {string}
              */
             type: "say";
+        };
+        /**
+         * SendMessageRequest
+         * @description 착지 뒤 旅鳥에게 보내는 답장.
+         */
+        SendMessageRequest: {
+            /**
+             * Text
+             * @description 사용자가 쓴 말
+             */
+            text: string;
         };
         /**
          * SpotCardComponent
@@ -3040,7 +3053,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3048,7 +3065,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description 일정이 없거나 아직 착지 전 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 타비도리가 답하는 중 · 확인 카드 대기 중 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3058,15 +3093,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

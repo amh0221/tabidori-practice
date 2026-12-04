@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 _chunk = TypeAdapter(GraphChunk)
 
 FAILED = "첫 화면을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요"
+REPLY_FAILED = "답장을 받지 못했어요. 잠시 뒤 다시 보내 주세요"
 # 이 부품들은 그 스팟이 있어야 그릴 수 있다. 휴무 안내는 휴무 스팟을 가리키는 게 정상이라 뺀다
 _NEEDS_SPOT = {"SpotCard", "MapFocus", "ClosureNotice"}
 _NOT_IF_CLOSED = {"SpotCard", "MapFocus"}
@@ -73,6 +74,7 @@ async def relay(
     data: SurfaceData,
     basis: dt.date,
     on_failure: Callable[[], Awaitable[None]] | None = None,
+    failed: str = FAILED,
 ) -> AsyncIterator[ChatEvent]:
     """조각을 받는 대로 거르고 넘긴다. 실패해도 끝 조각은 꼭 보낸다.
 
@@ -111,5 +113,5 @@ async def relay(
         log.exception("첫 화면 스트림 실패")
         if on_failure:
             await on_failure()
-        yield ErrorEvent(detail=FAILED)
+        yield ErrorEvent(detail=failed)
     yield EndEvent()

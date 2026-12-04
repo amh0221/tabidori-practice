@@ -1524,6 +1524,23 @@
         "title": "SayEvent",
         "type": "object"
       },
+      "SendMessageRequest": {
+        "description": "착지 뒤 旅鳥에게 보내는 답장.",
+        "properties": {
+          "text": {
+            "description": "사용자가 쓴 말",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SendMessageRequest",
+        "type": "object"
+      },
       "SpotCardComponent": {
         "additionalProperties": false,
         "description": "스팟 후보 카드. 이름 · 사진 · 휴무 · 날씨 표시는 서버 데이터로 그린다.",
@@ -3538,7 +3555,7 @@
     },
     "/api/plans/{plan_id}/chat": {
       "post": {
-        "description": "에이전트가 조립한 화면 부품(A2UI 메시지)과 답을 스트림(SSE)으로 돌려준다.",
+        "description": "타비도리에게 답장한다. 말과 다시 짠 화면 부품을 스트림으로 돌려준다(조각 모양은 착지와 같다).\n\n화면을 다시 짜면 새 화면이 오고, 말로만 답하면 화면 조각 없이 말만 온다.",
         "operationId": "send_message_api_plans__plan_id__chat_post",
         "parameters": [
           {
@@ -3552,14 +3569,91 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SendMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/event-stream": {
+                "itemSchema": {
+                  "properties": {
+                    "data": {
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "discriminator": {
+                          "mapping": {
+                            "a2ui": "#/components/schemas/A2uiEvent",
+                            "end": "#/components/schemas/EndEvent",
+                            "error": "#/components/schemas/ErrorEvent",
+                            "say": "#/components/schemas/SayEvent"
+                          },
+                          "propertyName": "type"
+                        },
+                        "oneOf": [
+                          {
+                            "$ref": "#/components/schemas/A2uiEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/SayEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ErrorEvent"
+                          },
+                          {
+                            "$ref": "#/components/schemas/EndEvent"
+                          }
+                        ],
+                        "title": "Streamitem Send Message Api Plans  Plan Id  Chat Post"
+                      },
+                      "type": "string"
+                    },
+                    "event": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "retry": {
+                      "minimum": 0,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "type": "object"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 아직 착지 전"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "타비도리가 답하는 중 · 확인 카드 대기 중"
           },
           "422": {
             "content": {
@@ -3570,19 +3664,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 메시지 보내기",
+        "summary": "답장 보내기",
         "tags": [
           "채팅 · 생성형 UI"
         ]

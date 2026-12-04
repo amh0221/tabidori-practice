@@ -21,6 +21,12 @@ class StartChatRequest(BaseModel):
     )
 
 
+class SendMessageRequest(BaseModel):
+    """착지 뒤 旅鳥에게 보내는 답장."""
+
+    text: str = Field(min_length=1, max_length=500, description="사용자가 쓴 말")
+
+
 class A2uiEvent(BaseModel):
     """화면 부품 메시지. 받은 순서대로 렌더러에 쌓는다."""
 
