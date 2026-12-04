@@ -9,6 +9,7 @@ export type ReadLineResponse = Schemas['ReadLineResponse']
 export type FieldNote = Schemas['FieldNote']
 export type TravelMode = ReadLineResponse['modes'][number]
 export type StartChatRequest = Schemas['StartChatRequest']
+export type SendMessageRequest = Schemas['SendMessageRequest']
 export type ChatEvent =
   Schemas['A2uiEvent'] | Schemas['SayEvent'] | Schemas['ErrorEvent'] | Schemas['EndEvent']
 
@@ -32,6 +33,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await res.json()) as T
 }
 
+/** 스트림(SSE)을 POST 로 연다. 본문 읽기는 stream/ 이 한다 */
+async function postStream(path: string, body: unknown, signal?: AbortSignal) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify(body),
+    signal,
+  })
+  if (!res.ok || !res.body) throw new ApiError(path, res.status)
+  return res.body
+}
+
 const postJson = <T>(path: string, body: unknown) =>
   request<T>(path, {
     method: 'POST',
@@ -46,15 +59,9 @@ export const api = {
   /** 한 줄 → 일정표 칸. Claude가 읽고 서버가 날짜·지역·이동수단을 검사한다 */
   readLine: (line: string) => postJson<ReadLineResponse>('/api/intake/read-line', { line }),
   /** 착지 때 한 번. 첫 화면 조각이 SSE 로 온다 — 읽기는 stream/ 이 한다 */
-  startChat: async (planId: string, body: StartChatRequest, signal?: AbortSignal) => {
-    const path = `/api/plans/${planId}/chat/start`
-    const res = await fetch(`${BASE}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify(body),
-      signal,
-    })
-    if (!res.ok || !res.body) throw new ApiError(path, res.status)
-    return res.body
-  },
+  startChat: (planId: string, body: StartChatRequest, signal?: AbortSignal) =>
+    postStream(`/api/plans/${planId}/chat/start`, body, signal),
+  /** 착지 뒤 답장. 말과 다시 짠 화면 조각이 착지와 같은 모양으로 온다 */
+  sendMessage: (planId: string, body: SendMessageRequest, signal?: AbortSignal) =>
+    postStream(`/api/plans/${planId}/chat`, body, signal),
 }

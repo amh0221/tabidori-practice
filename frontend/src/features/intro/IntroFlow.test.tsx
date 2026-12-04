@@ -57,10 +57,10 @@ describe('시작 연출 흐름', () => {
   const area = (name: string) => screen.getByRole('radio', { name })
   // 착지하면 대화 패널이 펼쳐지고, 조건 칩에 지역이 붙는다
   const landedAt = (name: string) => {
-    expect(screen.getByRole('complementary', { name: '旅鳥 어드바이저' })).toBeTruthy()
+    expect(screen.getByRole('complementary', { name: '타비도리 어드바이저' })).toBeTruthy()
     return within(screen.getByRole('list', { name: '여행 조건' })).getByText(name)
   }
-  const notLanded = () => screen.queryByRole('complementary', { name: '旅鳥 어드바이저' })
+  const notLanded = () => screen.queryByRole('complementary', { name: '타비도리 어드바이저' })
   const dateButton = () => screen.getByRole('button', { name: /언제 떠나요/ })
   const open = async () => {
     render(<IntroScreen />)

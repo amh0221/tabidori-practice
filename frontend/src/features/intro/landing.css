@@ -112,6 +112,14 @@
   font-size: 28px;
   letter-spacing: 0.04em;
 }
+/* 읽는 법(타비도리). 일본어 글꼴에는 한글이 없어 본문 글꼴로 */
+.advisor-title rt {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--color-text-sub);
+}
 .advisor-title-sub {
   font-size: 20px;
   color: var(--color-text-sub);
@@ -176,16 +184,17 @@
   background: #fffaf0;
 }
 /* 답장 API 가 붙기 전의 안내 — 누가 한 말이 아니라 화면의 알림 */
-.msg.is-note {
-  align-self: center;
-  font-size: 12px;
-  color: var(--color-text-sub);
-  text-align: center;
-}
-
 .advisor-compose {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
+}
+/* 잠근 이유 — 입력란 바로 아래 한 줄 */
+.advisor-busy {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
 }
 .advisor-input {
   flex: 1;
@@ -198,6 +207,10 @@
   color: var(--color-text);
   font: inherit;
   font-size: 16px; /* 16px 아래면 iOS 가 입력할 때 화면을 확대한다 */
+}
+.advisor-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 .advisor-input:focus-visible {
   outline: 2px solid var(--color-indigo-700);

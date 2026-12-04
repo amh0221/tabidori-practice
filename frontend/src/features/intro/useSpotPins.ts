@@ -28,6 +28,8 @@ export function useSpotPins(
   fitNow: boolean,
   /** 점을 눌렀을 때 — 그 카드를 펼친다 */
   onPick: (id: string) => void,
+  /** 화면 번호. 답장이 화면을 다시 짜면 바뀐다 — 이전 화면의 핀을 모두 뗀다 */
+  screen = 0,
 ) {
   const pick = useRef(onPick)
   useEffect(() => {
@@ -37,15 +39,30 @@ export function useSpotPins(
   const [pins, setPins] = useState<Record<string, MapPin | null>>({})
   const asked = useRef(new Map<string, LatLng>())
   const live = useRef<Record<string, MapPin | null>>({})
+  // 지금 핀들이 속한 화면. 새 화면의 카드는 그리는 차례상 부모의 효과보다 먼저 자리를 달라고 하므로,
+  // 떼기는 그 첫 요청에서 한다(효과에서 떼면 방금 꽂은 새 핀까지 지운다)
+  const shownFor = useRef(screen)
+  const drop = () => {
+    Object.values(live.current).forEach((p) => p?.remove())
+    live.current = {}
+    asked.current.clear()
+  }
 
   const request = useCallback(
     (id: string, spot: SpotView | undefined) => {
+      if (shownFor.current !== screen) {
+        drop()
+        shownFor.current = screen
+        setPins({})
+      }
       if (!map || !id || !hasPoint(spot) || asked.current.has(id)) return
       asked.current.set(id, { lat: spot.lat, lng: spot.lng })
       map
         .pin({ lat: spot.lat, lng: spot.lng })
         .catch(() => null)
         .then((pin) => {
+          // 꽂히는 사이 화면이 바뀌었으면 버린다
+          if (shownFor.current !== screen) return pin?.remove()
           if (pin) {
             pin.el.className = 'spot-pin'
             pin.el.prepend(dot(() => pick.current(id)))
@@ -54,7 +71,7 @@ export function useSpotPins(
           setPins((p) => ({ ...p, [id]: pin }))
         })
     },
-    [map],
+    [map, screen],
   )
 
   const slot = useCallback(
@@ -80,12 +97,16 @@ export function useSpotPins(
 
   /** 핀을 모두 뗀다 — 처음부터 다시 할 때 · 화면을 떠날 때 */
   const clear = useCallback(() => {
-    Object.values(live.current).forEach((p) => p?.remove())
-    live.current = {}
-    asked.current.clear()
+    drop()
     setPins({})
   }, [])
   useEffect(() => clear, [clear])
+  // 새 화면에 카드가 하나도 없으면 자리 요청이 오지 않는다 — 그래도 이전 핀은 뗀다
+  useEffect(() => {
+    if (shownFor.current === screen) return
+    shownFor.current = screen
+    clear()
+  }, [screen, clear])
 
   /**
    * 그 핀들이 모두 보이게 맞춘다 — 묶음을 누를 때. 핀이 풀릴 만큼 확대된다.

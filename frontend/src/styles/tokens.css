@@ -27,6 +27,8 @@
   --color-paper-shade: #eae2d0;
   --color-paper-line: #ddd3bf;
   --color-paper-sub: #7a7461;
+  /* 본문. 한글 글꼴이 없는 일본어 글꼴 안에서 한글을 쓸 때(후리가나 등)도 이걸로 되돌린다 */
+  --font-body: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   --font-hand: 'Nanum Pen Script', cursive;
   /* 일본어 지명 · 제목. 한글이 없는 글꼴이라 lang="ja" 인 글자에만 건다(아래 :lang(ja)) */
   --font-ja: 'Klee One', 'Hiragino Mincho ProN', serif;
@@ -50,12 +52,7 @@
   --duration-intro-quick: 180ms;
   --ease-dive: cubic-bezier(0.6, 0, 0.9, 0.6);
 
-  font-family:
-    system-ui,
-    -apple-system,
-    'Apple SD Gothic Neo',
-    'Malgun Gothic',
-    sans-serif;
+  font-family: var(--font-body);
   color: var(--color-text);
 }
 
