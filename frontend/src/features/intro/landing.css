@@ -106,25 +106,11 @@
   font-size: 30px;
   font-weight: 400;
 }
-/* 旅鳥(Klee One)는 편지 머리처럼 크게, 한국어는 작게 — 같은 크기로 나란히 두면 두 손글씨가 부딪친다 */
-.advisor-title :lang(ja) {
-  font-weight: 600;
-  font-size: 28px;
-  letter-spacing: 0.04em;
-}
-/* 읽는 법(타비도리). 일본어 글꼴에는 한글이 없어 본문 글꼴로 */
-.advisor-title rt {
-  font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.1em;
-  color: var(--color-text-sub);
-}
 .advisor-title-sub {
   font-size: 20px;
   color: var(--color-text-sub);
 }
-/* 대화. 내 말은 오른쪽 남색, 旅鳥 는 왼쪽 종이 말풍선에 이름과 새 */
+/* 대화. 내 말은 오른쪽 남색, 타비도리 는 왼쪽 종이 말풍선에 이름과 새 */
 .advisor-log {
   flex: 1;
   min-height: 0;
@@ -224,6 +210,45 @@
   line-height: 1.65;
 }
 .advisor-wait {
+  color: var(--color-text-sub);
+}
+/* 점 세 개가 차례로 떠오른다 — 글이 멈춰 있어도 아직 일하는 중임을 보여 준다 */
+.wait-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.wait-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: wait-dot 1.2s ease-in-out infinite;
+}
+.wait-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wait-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes wait-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+/* 말이 나온 뒤에는 말풍선 맨 아래에 점만 — 말풍선이 세로 flex 라 늘어나지 않게 */
+.wait-dots.is-trailing {
+  align-self: flex-start;
+  margin-left: 0;
+  padding: 4px 0;
   color: var(--color-text-sub);
 }
 .advisor-error {
@@ -450,5 +475,12 @@
 @media (prefers-reduced-motion: reduce) {
   .advisor > * {
     animation: none;
+  }
+  /* 움직임 없이도 "쓰는 중" 글과 멈춘 점으로 전해진다 */
+  .wait-dots i {
+    animation: none;
+  }
+  .wait-dots i {
+    opacity: 0.6;
   }
 }

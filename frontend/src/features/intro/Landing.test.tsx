@@ -118,7 +118,7 @@ describe('착지 직후 장면', () => {
     ])
   })
 
-  it('대화는 처음에 적은 한 줄(내 말)로 시작하고, 旅鳥 의 말이 이어진다', () => {
+  it('대화는 처음에 적은 한 줄(내 말)로 시작하고, 타비도리 의 말이 이어진다', () => {
     show({})
     const items = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')
     expect(items[0]?.textContent).toBe('나: 단풍')
@@ -146,6 +146,47 @@ describe('착지 직후 장면', () => {
     expect(first?.textContent).toBe('나: 교토, 도보 · 전철')
   })
 
+  it('칩을 누르면 그 글이 곧 답장이 된다 — 답하는 중에는 보내지 않는다', () => {
+    const chips: unknown[] = [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'main',
+          catalogId: CATALOG_ID,
+          components: [
+            { id: 'root', component: 'Column', children: ['ask'] },
+            {
+              id: 'ask',
+              component: 'ChoiceChips',
+              question: '어떤 하루가 끌려요?',
+              options: ['단풍 산책', '전망 · 사진'],
+              onChoose: { event: { name: 'choose_day' } },
+            },
+          ],
+        },
+      },
+    ]
+    const onSend = vi.fn()
+    const { unmount } = show({ v: { messages: chips }, onSend })
+    // 칩이 있으면 입력란이 「직접 적어도 된다」고 알린다
+    expect(screen.getByRole('textbox', { name: '타비도리에게 답장' })).toHaveProperty(
+      'placeholder',
+      '골라도 되고, 직접 적어도 돼요',
+    )
+    fireEvent.click(screen.getByRole('button', { name: '전망 · 사진' }))
+    expect(onSend).toHaveBeenCalledWith('전망 · 사진')
+    unmount()
+
+    const later = vi.fn()
+    show({
+      v: { messages: chips },
+      replies: [reply({ status: 'streaming', messages: [] })],
+      onSend: later,
+    })
+    fireEvent.click(screen.getByRole('button', { name: '단풍 산책' }))
+    expect(later).not.toHaveBeenCalled()
+  })
+
   it('답장을 보내면 onSend 로 넘기고 입력란을 비운다 — 빈 답장은 보내지 않는다', () => {
     const onSend = vi.fn()
     show({ onSend })
@@ -157,9 +198,11 @@ describe('착지 직후 장면', () => {
     fireEvent.click(go)
     expect(onSend).toHaveBeenCalledWith('말차 디저트도 넣어 줘')
     expect((box as HTMLInputElement).value).toBe('')
+    // 질문이 없는 화면은 그냥 「답장 적기」
+    expect(box).toHaveProperty('placeholder', '답장 적기')
   })
 
-  it('旅鳥가 답하는 동안은 입력을 잠그고 이유를 말한다', () => {
+  it('타비도리가 답하는 동안은 입력을 잠그고 이유를 말한다', () => {
     show({ replies: [reply({ status: 'streaming' })] })
     expect(screen.getByRole('textbox', { name: '타비도리에게 답장' })).toHaveProperty(
       'disabled',
@@ -167,7 +210,24 @@ describe('착지 직후 장면', () => {
     )
     expect(screen.getByRole('button', { name: '보내기' })).toHaveProperty('disabled', true)
     expect(screen.getByText('타비도리가 답을 쓰는 중이에요')).toBeTruthy()
-    expect(screen.getByText('답장을 쓰는 중이에요…')).toBeTruthy()
+    expect(screen.getByText('답장을 쓰는 중이에요')).toBeTruthy()
+  })
+
+  it('이름은 한글로 적고, 답이 끝날 때까지 말풍선 끝에 점을 둔다', () => {
+    show({
+      replies: [
+        reply({ status: 'streaming' }),
+        reply({ say: '실내도 볼까요?', status: 'streaming' }),
+      ],
+    })
+    const birds = document.querySelectorAll('.msg.is-bird')
+    expect(within(birds[1] as HTMLElement).getByText('타비도리')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '타비도리 어드바이저' })).toBeTruthy()
+    // 아직 말이 없으면 글 + 점. 점은 꾸밈 — 읽는 글은 "쓰는 중이에요" 그대로
+    expect(screen.getByRole('status').textContent).toBe('답장을 쓰는 중이에요')
+    // 말이 나온 뒤에는 점만 말풍선 끝에. 끝난 차례(첫 화면)에는 없다
+    expect(birds[0]?.querySelector('.wait-dots')).toBeNull()
+    expect(birds[2]?.querySelector('.wait-dots.is-trailing')).not.toBeNull()
   })
 
   it('답장이 화면을 다시 짜면 말풍선은 쌓이고 부품은 새 것으로 갈아 끼운다', () => {
@@ -378,7 +438,7 @@ describe('착지 직후 장면', () => {
 
   it('받는 중이고 아직 부품이 없으면 짜는 중이라고 알린다', () => {
     show({ v: { status: 'streaming', messages: [] } })
-    expect(screen.getByRole('status').textContent).toBe('교토에 맞춰 화면을 짜는 중이에요…')
+    expect(screen.getByRole('status').textContent).toBe('교토에 맞춰 화면을 짜는 중이에요')
   })
 
   it('실패하면 이유와 [다시 시도]', () => {

@@ -1,5 +1,5 @@
 // 설계: notes/generative-ui.md
-// 旅鳥와의 대화 받기 — 착지 첫 화면(view)과 그 뒤 답장들(replies).
+// 타비도리와의 대화 받기 — 착지 첫 화면(view)과 그 뒤 답장들(replies).
 // 조각이 올 때마다 A2UI 메시지를 쌓아 렌더러(Screen)에 넘긴다. 차례마다 메시지를 따로 모은다 —
 // 새 답이 화면을 다시 짜면 그 차례의 메시지만으로 새 화면을 그린다(이전 화면에 덧칠하지 않는다)
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -8,7 +8,7 @@ import { readSse } from './sse'
 
 export type FirstViewStatus = 'idle' | 'streaming' | 'done' | 'error'
 
-/** 旅鳥의 한 차례 */
+/** 타비도리의 한 차례 */
 export interface FirstView {
   status: FirstViewStatus
   /** 받은 A2UI 메시지. 새 조각이 오면 새 배열이 된다(렌더러가 다시 적용한다) */
@@ -18,7 +18,7 @@ export interface FirstView {
   error: string | null
 }
 
-/** 내 답장과 그에 대한 旅鳥의 답 */
+/** 내 답장과 그에 대한 타비도리의 답 */
 export interface Reply extends FirstView {
   me: string
 }

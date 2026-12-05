@@ -20,6 +20,7 @@ import Screen from '../../renderer/Screen'
 import { apply, empty } from '../../renderer/surfaceState'
 import type { FirstView, Reply } from '../../stream/useChat'
 import { formatKoreanDate } from '../../ui/date/dates'
+import { answerText, hasAsk } from './answer'
 import { MODE_LABEL, type Itinerary } from './oneLine'
 import { usePinLayout } from './usePinLayout'
 import Stamp from './Stamp'
@@ -172,7 +173,7 @@ function BirdToCard(p: {
 }
 
 /**
- * 지나간 화면의 한마디(Note) 글. 旅鳥는 말을 대부분 한마디 부품에 적는다 — 부품 자리가 새 화면으로 바뀌어도
+ * 지나간 화면의 한마디(Note) 글. 타비도리는 말을 대부분 한마디 부품에 적는다 — 부품 자리가 새 화면으로 바뀌어도
  * 말은 대화에 남아야 한다(섞기: 말은 쌓이고 부품만 갈아 끼운다)
  */
 function noteTexts(messages: unknown[]): string[] {
@@ -184,7 +185,21 @@ function noteTexts(messages: unknown[]): string[] {
   )
 }
 
-/** 대화 한 차례 — (답장이면) 내 말, 그리고 旅鳥의 말풍선. 부품 · 기다림 · 오류는 children 으로 */
+/**
+ * 기다리는 중 점 세 개. 꾸밈이라 화면 읽기에는 숨긴다 — 쓰는 중이라는 말은 입력란 아래 줄이 한다.
+ * trailing: 말이 나온 뒤 말풍선 맨 아래에 홀로 — 부품이 다 올 때까지 아직 쓰는 중임을 보인다
+ */
+function WaitDots({ trailing = false }: { trailing?: boolean }) {
+  return (
+    <span className={`wait-dots${trailing ? ' is-trailing' : ''}`} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  )
+}
+
+/** 대화 한 차례 — (답장이면) 내 말, 그리고 타비도리의 말풍선. 부품 · 기다림 · 오류는 children 으로 */
 function BirdTurn(p: {
   turn: FirstView
   me: string | null
@@ -207,9 +222,7 @@ function BirdTurn(p: {
           <PaperBird size={22} />
         </span>
         <div className="msg-main">
-          <span className="msg-who" lang="ja">
-            旅鳥
-          </span>
+          <span className="msg-who">타비도리</span>
           <div className="msg-bubble">
             {p.turn.say && <p className="advisor-say">{p.turn.say}</p>}
             {said.map((t, i) => (
@@ -226,10 +239,16 @@ function BirdTurn(p: {
 }
 
 /**
- * 답장 적기. 旅鳥가 답하는 동안은 잠근다 — 같은 일정에 실행은 하나뿐이라 겹쳐 보내면 서버가 거절한다.
+ * 답장 적기. 타비도리가 답하는 동안은 잠근다 — 같은 일정에 실행은 하나뿐이라 겹쳐 보내면 서버가 거절한다.
  * 잠글 때는 왜 잠겼는지 한 줄로 말한다: 이유 없이 막힌 단추는 고장처럼 보인다
  */
-function Compose({ onSend, busy }: { onSend: (text: string) => void; busy: string | null }) {
+function Compose(p: {
+  onSend: (text: string) => void
+  busy: string | null
+  /** 화면에 칩 · 날짜 질문이 있나. 있으면 「꼭 눌러야 하나?」 싶지 않게 적어도 된다고 알린다 */
+  asking: boolean
+}) {
+  const { onSend, busy } = p
   const [draft, setDraft] = useState('')
   return (
     <form
@@ -250,7 +269,7 @@ function Compose({ onSend, busy }: { onSend: (text: string) => void; busy: strin
         className="advisor-input"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="답장 적기"
+        placeholder={p.asking ? '골라도 되고, 직접 적어도 돼요' : '답장 적기'}
         autoComplete="off"
         disabled={!!busy}
         aria-describedby={busy ? 'advisor-busy' : undefined}
@@ -272,7 +291,7 @@ export default function Landing(p: {
   /** 처음 일정표에 붙인 우표 그림 — 같은 우표가 답장에도 붙어 있다 */
   stamp: number
   view: FirstView
-  /** 착지 뒤 내 답장과 旅鳥의 답 */
+  /** 착지 뒤 내 답장과 타비도리의 답 */
   replies: Reply[]
   onSend: (text: string) => void
   map: MapView | null
@@ -399,18 +418,13 @@ export default function Landing(p: {
         <aside ref={panel} className="advisor" aria-label="타비도리 어드바이저">
           <header className="advisor-head">
             <h2 className="advisor-title">
-              {/* 같은 줄의 두 손글씨가 부딪치지 않게 — 일본어는 크게 또박또박, 한국어는 작게 */}
-              {/* 한자는 이름표로만 — 읽는 법을 위에 작게 단다. 안내 문장에는 한글 "타비도리"를 쓴다 */}
-              <ruby lang="ja">
-                旅鳥
-                <rt lang="ko">타비도리</rt>
-              </ruby>{' '}
-              <span className="advisor-title-sub">어드바이저</span>
+              {/* 이름은 한글로 — 쓰는 사람이 한국인이라 한자 이름표는 읽는 법부터 찾게 만든다 */}
+              타비도리 <span className="advisor-title-sub">어드바이저</span>
             </h2>
             {/* 처음 일정표에 붙여 보낸 그 우표 · 소인 */}
             <Stamp area={p.trip.area} kind={p.stamp} affixed postmarked />
           </header>
-          {/* 누가 말하는지: 내 말은 오른쪽 남색, 旅鳥 는 왼쪽 종이 말풍선에 이름 */}
+          {/* 누가 말하는지: 내 말은 오른쪽 남색, 타비도리 는 왼쪽 종이 말풍선에 이름 */}
           <ol ref={log} className="advisor-log" aria-label="대화">
             {opening && (
               <li className="msg is-me">
@@ -434,8 +448,11 @@ export default function Landing(p: {
                         messages={t.messages}
                         registry={registry}
                         catalogId={CATALOG_ID}
-                        // 부품을 누른 뒤의 흐름(/chat/answer)은 다음 이슈
-                        onAction={() => {}}
+                        // 칩 · 날짜를 누르면 그 값이 곧 내 답장. 담기 같은 동작은 아직 없다
+                        onAction={(e) => {
+                          const text = answerText(e)
+                          if (text && !busy) p.onSend(text)
+                        }}
                       />
                     </PlacementContext.Provider>
                   </MapFocusContext.Provider>
@@ -443,9 +460,13 @@ export default function Landing(p: {
                 {t.status === 'streaming' && !t.say && t.messages.length === 0 && (
                   <p className="advisor-wait" role="status">
                     {i === 0
-                      ? `${p.trip.area}에 맞춰 화면을 짜는 중이에요…`
-                      : '답장을 쓰는 중이에요…'}
+                      ? `${p.trip.area}에 맞춰 화면을 짜는 중이에요`
+                      : '답장을 쓰는 중이에요'}
+                    <WaitDots />
                   </p>
+                )}
+                {t.status === 'streaming' && (t.say || t.messages.length > 0) && (
+                  <WaitDots trailing />
                 )}
                 {t.status === 'error' && (
                   <div className="advisor-error" role="alert">
@@ -463,7 +484,7 @@ export default function Landing(p: {
               </BirdTurn>
             ))}
           </ol>
-          <Compose onSend={p.onSend} busy={busy} />
+          <Compose onSend={p.onSend} busy={busy} asking={hasAsk(turns[shown]?.messages ?? [])} />
           <button type="button" className="btn ghost advisor-restart" onClick={restart}>
             처음부터
           </button>
