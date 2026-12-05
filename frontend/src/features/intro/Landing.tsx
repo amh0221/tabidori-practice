@@ -22,6 +22,7 @@ import type { FirstView, Reply } from '../../stream/useChat'
 import { formatKoreanDate } from '../../ui/date/dates'
 import { answerText, hasAsk } from './answer'
 import { MODE_LABEL, type Itinerary } from './oneLine'
+import OffscreenTags from './OffscreenTags'
 import { usePinLayout } from './usePinLayout'
 import Stamp from './Stamp'
 import { useSpotPins } from './useSpotPins'
@@ -329,6 +330,7 @@ export default function Landing(p: {
   const {
     placement: pinPlacement,
     pins,
+    spots,
     clear,
     focus,
   } = useSpotPins(p.map, INSET, opened, openCard, shown)
@@ -373,6 +375,23 @@ export default function Landing(p: {
     const t = window.setTimeout(deliver, FIT_MS + (HOP.fly + HOP.drop) * 1000 + 1500)
     return () => window.clearTimeout(t)
   }, [birdTo, delivered, deliver])
+
+  // 화면 밖 꼬리표를 누르면 — 한 곳이면 그리로 옮겨 카드를 펴고, 묶음이면 모두 보이게 맞춘다.
+  // 누른 꼬리표는 사라지므로 포커스를 그 스팟으로 옮긴다(안 옮기면 다음 Tab 이 문서 맨 앞으로 튄다).
+  // 카드는 다음 그리기에 생겨서 두 프레임 뒤에 찾는다
+  const goTo = useCallback(
+    (ids: string[]) => {
+      const [lead] = ids
+      if (!lead) return
+      focus(ids)
+      if (ids.length === 1) openCard(lead)
+      const target = ids.length === 1 ? '.spot-pin-close' : '.spot-pin-label'
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => pins[lead]?.el.querySelector<HTMLElement>(target)?.focus()),
+      )
+    },
+    [focus, openCard, pins],
+  )
 
   // 패널이 열린 뒤에는 지도를 손으로 움직인다(연출 중에는 막아 둔다)
   useEffect(() => {
@@ -490,6 +509,15 @@ export default function Landing(p: {
           </button>
         </aside>
       )}
+
+      <OffscreenTags
+        map={p.map}
+        spots={spots}
+        pins={pins}
+        open={openId}
+        active={opened && (delivered || !birdTo)}
+        onGo={goTo}
+      />
 
       <AnimatePresence>
         {opened && !p.reduced && birdTo && !flown && (

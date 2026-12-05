@@ -2,7 +2,7 @@
 // 설계: notes/map.md — 3D 건물 무늬가 종이새 · 핀과 겹쳐 2D 를 골랐다. 높이감은 새 그림자가 맡는다
 // 과금: Dynamic Maps SKU(Essentials) — 지도 로드 1회 단위
 import { importLibrary } from '@googlemaps/js-api-loader'
-import { type Camera, type MapView, MAP_ID, prepareLoad } from './loader'
+import { type Camera, type LatLng, type MapView, MAP_ID, prepareLoad } from './loader'
 
 // 핀은 지도를 띄운 뒤 처음 붙일 때 불러온다(시작 연출에는 필요 없다)
 const markerLib = () => importLibrary('marker')
@@ -19,6 +19,24 @@ export function rangeToZoom(range: number, lat: number, heightPx: number): numbe
   const metersPerPx = ground / Math.max(heightPx, 1)
   const zoom = Math.log2((METERS_PER_PX_Z0 * Math.cos((lat * Math.PI) / 180)) / metersPerPx)
   return Math.min(22, Math.max(0, zoom))
+}
+
+/**
+ * 점 → 지도 가운데에서 몇 px 떨어졌나(오른쪽 · 아래가 +). 위에서 똑바로 내려다볼 때(기울기 · 방향 0)의 웹 메르카토르.
+ * 구글의 투영(OverlayView)을 쓰지 않는 까닭: 지도에 오버레이를 하나 더 얹어야 하고, 우리 화면은 핀을 읽을 때 늘 똑바로 내려다본다
+ */
+export function project(at: LatLng, center: LatLng, zoom: number): { dx: number; dy: number } {
+  const scale = 256 * 2 ** zoom
+  const x = (p: LatLng) => ((p.lng + 180) / 360) * scale
+  const y = (p: LatLng) => {
+    const s = Math.sin((p.lat * Math.PI) / 180)
+    return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * scale
+  }
+  // 날짜변경선을 넘는 경우는 짧은 쪽으로(일본 안에서는 일어나지 않지만 값이 튀지 않게)
+  let dx = x(at) - x(center)
+  if (dx > scale / 2) dx -= scale
+  if (dx < -scale / 2) dx += scale
+  return { dx, dy: y(at) - y(center) }
 }
 
 /** 각도는 짧은 쪽으로 돈다(350° → 10° 는 +20°) */
@@ -126,6 +144,20 @@ export async function mountMap2D(host: HTMLElement, start: Camera): Promise<MapV
     onIdle(cb) {
       const l = map.addListener('idle', cb)
       return () => l.remove()
+    },
+    onMove(cb) {
+      const l = map.addListener('bounds_changed', cb)
+      return () => l.remove()
+    },
+    toScreen(at) {
+      // 기울어지거나 돌아간 지도는 이 계산이 맞지 않는다 — 착지 뒤 핀을 읽을 때는 맞추기가 똑바로 세운다(fit)
+      if (map.getTilt() || map.getHeading()) return null
+      const c = map.getCenter()
+      const zoom = map.getZoom()
+      if (!c || zoom === undefined) return null
+      const r = host.getBoundingClientRect()
+      const { dx, dy } = project(at, { lat: c.lat(), lng: c.lng() }, zoom)
+      return { x: r.left + r.width / 2 + dx, y: r.top + r.height / 2 + dy }
     },
     fit(points, inset, maxZoom) {
       if (points.length === 0) return

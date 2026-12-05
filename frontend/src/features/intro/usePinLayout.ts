@@ -17,8 +17,8 @@ const boxOf = (el: Element | null | undefined): Box | null => {
 }
 const sameGroups = (a: string[][], b: string[][]) => JSON.stringify(a) === JSON.stringify(b)
 
-/** 카드가 들어가도 되는 곳 — 대화 패널 · 위쪽 조건 칩을 뺀 지도 */
-function viewBox(): Box {
+/** 카드가 들어가도 되는 곳 — 대화 패널 · 위쪽 조건 칩을 뺀 지도. 화면 밖 꼬리표도 이 테두리에 붙는다 */
+export function viewBox(): Box {
   const panel = panelRect()
   const w = window.innerWidth
   const h = window.innerHeight

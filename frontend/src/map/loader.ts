@@ -52,6 +52,11 @@ export interface MapView {
   setInteractive(on: boolean): void
   /** 카메라가 멈출 때마다(끌기 · 확대가 끝났을 때). 돌려받은 함수로 그만 듣는다 */
   onIdle(cb: () => void): () => void
+  /** 카메라가 움직이는 동안 계속(끌기 · 확대 · 맞추기 애니메이션). 돌려받은 함수로 그만 듣는다 */
+  onMove(cb: () => void): () => void
+  /** 그 점이 지금 화면(브라우저 창 px)의 어디인가. 화면 밖이면 창 바깥 좌표.
+   * 계산할 수 없는 지도(3D · 기울어진 2D)면 null */
+  toScreen(at: LatLng): { x: number; y: number } | null
   /** 화면에서 떼어 낸다. 지도는 다음 mount 때 다시 쓴다 */
   detach(): void
 }
