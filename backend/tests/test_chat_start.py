@@ -119,6 +119,27 @@ def test_날짜가_없으면_오늘의_계절에_안_맞는_그림만_뗀다(use
     assert gw.started_with.today == dt.date(2026, 12, 3)
 
 
+def test_질문_부품은_처음_것만_보낸다_같은_부품이_다시_오는_것은_괜찮다(use):
+    act = {"event": {"name": "pick"}}
+    chips = {
+        "id": "ask",
+        "component": "ChoiceChips",
+        "question": "어떤 하루?",
+        "options": ["단풍", "전망"],
+        "onChoose": act,
+    }
+    date = {"id": "when", "component": "DateAsk", "question": "언제?", "onPick": act}
+    gw = FakeGateway([create(), update(chips), update(date, card("c", "eikando")), update(chips)])
+    ev = events(use(gw).post(URL, json={}))
+    sent = [
+        c["id"]
+        for e in ev
+        if e["type"] == "a2ui" and "updateComponents" in e["message"]
+        for c in e["message"]["updateComponents"]["components"]
+    ]
+    assert sent == ["ask", "c", "ask"]
+
+
 def test_계약에_안_맞는_메시지와_모르는_조각은_버린다(use):
     bad = update({"id": "x", "component": "Banner"})
     gw = FakeGateway([create(), bad, {"type": "nope"}, {"type": "problem", "detail": "깨짐"}])
