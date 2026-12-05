@@ -5,13 +5,13 @@ import { registry } from '../../catalog/registry'
 import { CATALOG_ID } from '../../catalog/types'
 import Screen from '../../renderer/Screen'
 import type { ActionEvent } from '../../renderer/surfaceState'
-import { useFirstView } from '../../stream/useFirstView'
+import { useChat } from '../../stream/useChat'
 
 export default function LiveFirstView(p: {
   onAction: (e: ActionEvent) => void
   onProblems: (problems: string[]) => void
 }) {
-  const { view, start } = useFirstView()
+  const { view, start } = useChat()
   const [wish, setWish] = useState('단풍이랑 말차')
   const [times, setTimes] = useState<{ first?: number; total?: number }>({})
   const t0 = useRef(0)

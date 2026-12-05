@@ -15,7 +15,7 @@ import Hand from './Hand'
 import PaperSheet from './PaperSheet'
 import { landingFor } from './areas'
 import { api, type Area } from '../../api/client'
-import { useFirstView } from '../../stream/useFirstView'
+import { useChat } from '../../stream/useChat'
 import Landing from './Landing'
 import { pickStamp } from './pickStamp'
 import { panelRect, TURN_S, UNFOLD_S } from './panel'
@@ -61,8 +61,8 @@ export default function IntroScreen() {
   const [notes, setNotes] = useState<FieldNotes>({})
   // 받아 적기 상태. error 면 "칸에서 직접 골라 주세요"
   const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
-  // 착지 뒤 첫 화면. [접어서 날리기] 때 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
-  const first = useFirstView()
+  // 착지 뒤 대화. [접어서 날리기] 때 첫 화면을 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
+  const chat = useChat()
   const planId = useRef('')
   // 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 진짜 패널(Landing)로 바꾼다
   const [arrived, setArrived] = useState(false)
@@ -192,7 +192,7 @@ export default function IntroScreen() {
   /** 첫 화면을 받기 시작한다. 일정 API(POST /api/plans)가 들어오기 전까지는 임시 일정 id — 서버는 어느 id 든 교토로 본다 */
   const begin = (t: Itinerary) => {
     planId.current = crypto.randomUUID()
-    void first.start(planId.current, t.wish.trim() || null)
+    void chat.start(planId.current, t.wish.trim() || null)
   }
 
   const startTimeline = (delay: number) => {
@@ -240,7 +240,7 @@ export default function IntroScreen() {
   const restart = () => {
     clearTimers()
     setStamp(pickStamp())
-    first.stop()
+    chat.stop()
     map.current?.jump(JAPAN)
     setReading('idle')
     setPhase('write')
@@ -315,7 +315,9 @@ export default function IntroScreen() {
         <Landing
           trip={trip}
           stamp={stamp}
-          view={first.view}
+          view={chat.view}
+          replies={chat.replies}
+          onSend={chat.send}
           map={mapState === 'ready' ? mapView : null}
           reduced={prefersReducedMotion()}
           arrived={arrived}

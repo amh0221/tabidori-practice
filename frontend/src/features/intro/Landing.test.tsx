@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CATALOG_ID } from '../../catalog/types'
 import type { MapView } from '../../map/loader'
-import type { FirstView } from '../../stream/useFirstView'
+import type { FirstView, Reply } from '../../stream/useChat'
 import Landing from './Landing'
 import type { Itinerary } from './oneLine'
 
@@ -70,8 +70,19 @@ function fakeMap() {
   return { map, slots }
 }
 
+const reply = (r: Partial<Reply>): Reply => ({
+  me: '비 오면 어떡해?',
+  status: 'done',
+  messages: [],
+  say: '',
+  error: null,
+  ...r,
+})
+
 const show = (p: {
   v?: Partial<FirstView>
+  replies?: Reply[]
+  onSend?: (text: string) => void
   map?: MapView | null
   onRetry?: () => void
   reduced?: boolean
@@ -81,6 +92,8 @@ const show = (p: {
       trip={TRIP}
       stamp={0}
       view={view(p.v ?? {})}
+      replies={p.replies ?? []}
+      onSend={p.onSend ?? (() => {})}
       map={p.map ?? null}
       reduced={p.reduced ?? true}
       arrived
@@ -105,7 +118,7 @@ describe('착지 직후 장면', () => {
     ])
   })
 
-  it('대화는 처음에 적은 한 줄(내 말)로 시작하고, 旅鳥 의 말이 이어진다', () => {
+  it('대화는 처음에 적은 한 줄(내 말)로 시작하고, 타비도리 의 말이 이어진다', () => {
     show({})
     const items = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')
     expect(items[0]?.textContent).toBe('나: 단풍')
@@ -120,6 +133,8 @@ describe('착지 직후 장면', () => {
         trip={{ ...TRIP, wish: ' ' }}
         stamp={0}
         view={view({})}
+        replies={[]}
+        onSend={() => {}}
         map={null}
         reduced
         arrived
@@ -131,22 +146,150 @@ describe('착지 직후 장면', () => {
     expect(first?.textContent).toBe('나: 교토, 도보 · 전철')
   })
 
-  it('답장을 보내면 내 말이 올라가고, 아직 답이 없다고 알린다 — 빈 답장은 보내지 않는다', () => {
-    show({})
-    const box = screen.getByRole('textbox', { name: '旅鳥에게 답장' })
+  it('칩을 누르면 그 글이 곧 답장이 된다 — 답하는 중에는 보내지 않는다', () => {
+    const chips: unknown[] = [
+      {
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'main',
+          catalogId: CATALOG_ID,
+          components: [
+            { id: 'root', component: 'Column', children: ['ask'] },
+            {
+              id: 'ask',
+              component: 'ChoiceChips',
+              question: '어떤 하루가 끌려요?',
+              options: ['단풍 산책', '전망 · 사진'],
+              onChoose: { event: { name: 'choose_day' } },
+            },
+          ],
+        },
+      },
+    ]
+    const onSend = vi.fn()
+    const { unmount } = show({ v: { messages: chips }, onSend })
+    // 칩이 있으면 입력란이 「직접 적어도 된다」고 알린다
+    expect(screen.getByRole('textbox', { name: '타비도리에게 답장' })).toHaveProperty(
+      'placeholder',
+      '골라도 되고, 직접 적어도 돼요',
+    )
+    fireEvent.click(screen.getByRole('button', { name: '전망 · 사진' }))
+    expect(onSend).toHaveBeenCalledWith('전망 · 사진')
+    unmount()
+
+    const later = vi.fn()
+    show({
+      v: { messages: chips },
+      replies: [reply({ status: 'streaming', messages: [] })],
+      onSend: later,
+    })
+    fireEvent.click(screen.getByRole('button', { name: '단풍 산책' }))
+    expect(later).not.toHaveBeenCalled()
+  })
+
+  it('답장을 보내면 onSend 로 넘기고 입력란을 비운다 — 빈 답장은 보내지 않는다', () => {
+    const onSend = vi.fn()
+    show({ onSend })
+    const box = screen.getByRole('textbox', { name: '타비도리에게 답장' })
     const go = screen.getByRole('button', { name: '보내기' })
     fireEvent.click(go)
-    expect(screen.queryByText(/답장 기능은 곧 연결돼요/)).toBeNull()
+    expect(onSend).not.toHaveBeenCalled()
     fireEvent.change(box, { target: { value: '말차 디저트도 넣어 줘' } })
     fireEvent.click(go)
-    expect(screen.getByText('말차 디저트도 넣어 줘')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain('답장 기능은 곧 연결돼요')
+    expect(onSend).toHaveBeenCalledWith('말차 디저트도 넣어 줘')
     expect((box as HTMLInputElement).value).toBe('')
+    // 질문이 없는 화면은 그냥 「답장 적기」
+    expect(box).toHaveProperty('placeholder', '답장 적기')
+  })
+
+  it('타비도리가 답하는 동안은 입력을 잠그고 이유를 말한다', () => {
+    show({ replies: [reply({ status: 'streaming' })] })
+    expect(screen.getByRole('textbox', { name: '타비도리에게 답장' })).toHaveProperty(
+      'disabled',
+      true,
+    )
+    expect(screen.getByRole('button', { name: '보내기' })).toHaveProperty('disabled', true)
+    expect(screen.getByText('타비도리가 답을 쓰는 중이에요')).toBeTruthy()
+    expect(screen.getByText('답장을 쓰는 중이에요')).toBeTruthy()
+  })
+
+  it('이름은 한글로 적고, 답이 끝날 때까지 말풍선 끝에 점을 둔다', () => {
+    show({
+      replies: [
+        reply({ status: 'streaming' }),
+        reply({ say: '실내도 볼까요?', status: 'streaming' }),
+      ],
+    })
+    const birds = document.querySelectorAll('.msg.is-bird')
+    expect(within(birds[1] as HTMLElement).getByText('타비도리')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '타비도리 어드바이저' })).toBeTruthy()
+    // 아직 말이 없으면 글 + 점. 점은 꾸밈 — 읽는 글은 "쓰는 중이에요" 그대로
+    expect(screen.getByRole('status').textContent).toBe('답장을 쓰는 중이에요')
+    // 말이 나온 뒤에는 점만 말풍선 끝에. 끝난 차례(첫 화면)에는 없다
+    expect(birds[0]?.querySelector('.wait-dots')).toBeNull()
+    expect(birds[2]?.querySelector('.wait-dots.is-trailing')).not.toBeNull()
+  })
+
+  it('답장이 화면을 다시 짜면 말풍선은 쌓이고 부품은 새 것으로 갈아 끼운다', () => {
+    const rain = screenOf({ nanzenji: NANZENJI })
+    show({ replies: [reply({ say: '실내도 볼까요?', messages: rain })] })
+    const items = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')
+    expect(items.map((li) => li.className.includes('is-me'))).toEqual([true, false, true, false])
+    expect(items[2]?.textContent).toBe('나: 비 오면 어떡해?')
+    expect(within(items[3]!).getByText('실내도 볼까요?')).toBeTruthy()
+    // 부품 자리는 하나 — 첫 화면의 에이칸도는 사라지고 난젠지가 마지막 말풍선에
+    expect(screen.queryByText('에이칸도')).toBeNull()
+    expect(within(items[3]!).getByText('난젠지')).toBeTruthy()
+    // 지나간 화면의 한마디는 글로 남는다
+    expect(within(items[1]!).getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
+  })
+
+  it('말로만 답하면 지금 화면이 그대로 남는다', () => {
+    show({ replies: [reply({ say: '좋아요, 그대로 가요' })] })
+    const items = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')
+    expect(within(items[1]!).getByText('에이칸도')).toBeTruthy()
+    expect(within(items[3]!).getByText('좋아요, 그대로 가요')).toBeTruthy()
+  })
+
+  it('답장이 실패하면 그 말풍선에 이유를 보이고 다시 보낼 수 있다', () => {
+    show({ replies: [reply({ status: 'error', error: '답장을 받지 못했어요' })] })
+    expect(screen.getByRole('alert').textContent).toContain('답장을 받지 못했어요')
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: '타비도리에게 답장' })).toHaveProperty(
+      'disabled',
+      false,
+    )
+  })
+
+  it('지도에서도 이전 카드를 떼고 새 화면의 카드를 꽂는다', async () => {
+    const { map, slots } = fakeMap()
+    const { rerender } = show({ map })
+    await act(async () => {})
+    expect(slots[0]?.textContent).toContain('에이칸도')
+    rerender(
+      <Landing
+        trip={TRIP}
+        stamp={0}
+        view={view({})}
+        replies={[reply({ messages: screenOf({ nanzenji: NANZENJI }) })]}
+        onSend={() => {}}
+        map={map}
+        reduced
+        arrived
+        onRetry={() => {}}
+        onRestart={() => {}}
+      />,
+    )
+    await act(async () => {})
+    await act(async () => {})
+    expect(slots[0]?.isConnected).toBe(false)
+    expect(map.pin).toHaveBeenLastCalledWith({ lat: 35.0113, lng: 135.7942 })
+    expect(slots.at(-1)?.textContent).toContain('난젠지')
   })
 
   it('지도가 없으면 스팟 카드도 대화 패널 안에 놓인다', () => {
     show({})
-    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    const panel = within(screen.getByRole('complementary', { name: '타비도리 어드바이저' }))
     expect(panel.getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
     expect(panel.getByText('에이칸도')).toBeTruthy()
   })
@@ -158,7 +301,7 @@ describe('착지 직후 장면', () => {
     expect(map.pin).toHaveBeenCalledWith({ lat: 35.0145, lng: 135.7943 })
     expect(slots[0]?.textContent).toContain('에이칸도')
     expect(slots[0]?.querySelector('.spot-pin-dot')).not.toBeNull()
-    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    const panel = within(screen.getByRole('complementary', { name: '타비도리 어드바이저' }))
     expect(panel.queryByText('에이칸도')).toBeNull()
     expect(panel.getByText('단풍 보기 좋은 곳이에요')).toBeTruthy()
     expect(map.fit).toHaveBeenCalledWith([{ lat: 35.0145, lng: 135.7943 }], expect.any(Object))
@@ -289,13 +432,13 @@ describe('착지 직후 장면', () => {
     map.pin = vi.fn(async () => null)
     show({ map })
     await act(async () => {})
-    const panel = within(screen.getByRole('complementary', { name: '旅鳥 어드바이저' }))
+    const panel = within(screen.getByRole('complementary', { name: '타비도리 어드바이저' }))
     expect(panel.getByText('에이칸도')).toBeTruthy()
   })
 
   it('받는 중이고 아직 부품이 없으면 짜는 중이라고 알린다', () => {
     show({ v: { status: 'streaming', messages: [] } })
-    expect(screen.getByRole('status').textContent).toBe('교토에 맞춰 화면을 짜는 중이에요…')
+    expect(screen.getByRole('status').textContent).toBe('교토에 맞춰 화면을 짜는 중이에요')
   })
 
   it('실패하면 이유와 [다시 시도]', () => {

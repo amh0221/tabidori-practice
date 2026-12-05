@@ -59,13 +59,13 @@ async def one(client: AsyncAnthropic, key: str, mode: str, n: int) -> dict:
     usage: dict = {}
     raw: list[str] = []
 
-    async def text(system: str, user: str):
+    async def text(system: str, turns: list[dict[str, str]]):
         extra = {} if mode == "adaptive" else {"thinking": {"type": mode}}
         async with client.messages.stream(
             model=os.environ.get("CHAT_MODEL") or "claude-sonnet-5-5",
             max_tokens=4000,
             system=system,
-            messages=[{"role": "user", "content": user}],
+            messages=turns,
             **extra,
         ) as s:
             async for chunk in s.text_stream:

@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 
-from agent import first_view
-from agent.main import graph
+from agent import first_view, main, reply, ui
 from tabidori_contracts.graph import FirstViewInput
 from tabidori_contracts.ui_parts import UiMessage
 
@@ -42,7 +42,7 @@ c1 = SpotCard("tofukuji", "단풍 터널로 유명해요.", Event("add_spot", {s
 
 
 def fake(text: str, size: int = 7):
-    async def stream(system: str, user: str):
+    async def stream(system: str, turns: list[dict[str, str]]):
         for i in range(0, len(text), size):
             yield text[i : i + size]
 
@@ -107,6 +107,13 @@ def test_프롬프트에_후보와_사실이_뜻으로_들어간다():
     assert "sakura 는 3~4월" in prompt
 
 
+def test_질문은_한_번에_하나_바라는_것이_없으면_스팟보다_질문이_먼저():
+    # 질문 부품이 둘이면 하나를 고르는 순간 나머지가 사라졌다(12/05)
+    for prompt in (first_view.system_prompt(), reply.system_prompt()):
+        assert "화면에 하나만" in prompt
+    assert "wish 가 비어 있으면 아직 스팟을 고르지 않는다" in first_view.system_prompt()
+
+
 def test_동작_칸은_지도_모양이_아니라_Event_로_안내된다():
     # 우리 모델로 감싸면 "Map keys: event" 로 적혀 Claude 가 {event: "..."} 를 썼다(12/01)
     prompt = first_view.system_prompt()
@@ -116,10 +123,12 @@ def test_동작_칸은_지도_모양이_아니라_Event_로_안내된다():
 
 @pytest.mark.anyio
 async def test_그래프는_조각을_custom_스트림으로_흘린다(monkeypatch):
-    monkeypatch.setattr(first_view, "claude_text", fake(ROOT_FIRST))
+    monkeypatch.setattr(ui, "claude_text", fake(ROOT_FIRST))
     chunks = [
         c
-        async for c in graph.astream({"start": INPUT.model_dump(mode="json")}, stream_mode="custom")
+        async for c in main.graph.astream(
+            {"start": INPUT.model_dump(mode="json")}, stream_mode="custom"
+        )
     ]
     assert chunks[0]["type"] == "say"
     assert any(c["type"] == "a2ui" for c in chunks)
@@ -128,11 +137,80 @@ async def test_그래프는_조각을_custom_스트림으로_흘린다(monkeypat
 @pytest.mark.anyio
 async def test_입력이_틀리면_그래프가_첫_노드에서_멈춘다():
     with pytest.raises(ValueError):
-        await graph.ainvoke({"start": {"area": "교토"}})
+        await main.graph.ainvoke({"start": {"area": "교토"}})
 
 
 def test_생각은_기본으로_끄고_환경변수로_켠다(monkeypatch):
     monkeypatch.delenv("GENUI_THINKING", raising=False)
-    assert first_view.thinking_setting() == {"type": "between_tools"}
+    assert ui.thinking_setting() == {"type": "between_tools"}
     monkeypatch.setenv("GENUI_THINKING", "adaptive")
-    assert first_view.thinking_setting() is None
+    assert ui.thinking_setting() is None
+
+
+REPLY = """비 오는 날엔 실내가 좋아요.
+<a2ui>
+root = Column([note])
+note = Note("박물관은 비가 와도 괜찮아요.", "info", "rain")
+</a2ui>"""
+
+
+def recording(text: str, seen: list):
+    async def stream(system: str, turns: list[dict[str, str]]):
+        seen.append((system, turns))
+        yield text
+
+    return stream
+
+
+@pytest.mark.anyio
+async def test_답장은_첫_화면과_대화를_보고_짠다(monkeypatch):
+    graph = main.builder.compile(checkpointer=InMemorySaver())
+    cfg = {"configurable": {"thread_id": "plan-1"}}
+    monkeypatch.setattr(ui, "claude_text", fake(ROOT_FIRST))
+    await graph.ainvoke({"start": INPUT.model_dump(mode="json")}, cfg)
+
+    seen: list = []
+    monkeypatch.setattr(ui, "claude_text", recording(REPLY, seen))
+    out = [
+        c
+        async for c in graph.astream(
+            {"messages": [{"role": "user", "content": "비 오면 어떡해?"}]},
+            cfg,
+            stream_mode="custom",
+        )
+    ]
+    system, turns = seen[0]
+    assert "다시 짠다" in system
+    assert [t["role"] for t in turns] == ["user", "assistant", "user"]
+    assert json.loads(turns[0]["content"])["wish"] == "단풍이랑 말차"
+    assert "tofukuji" in turns[1]["content"]  # 처음 보여 준 화면을 안다
+    assert turns[2]["content"] == "비 오면 어떡해?"
+    assert any(c["type"] == "a2ui" for c in out)
+    state = await graph.aget_state(cfg)
+    assert [m.type for m in state.values["messages"]] == ["human", "ai", "human", "ai"]
+
+
+def test_같은_쪽이_연달아_말하면_한_차례로_합친다():
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    turns = reply.to_turns(
+        [HumanMessage("상황"), AIMessage("첫 화면"), HumanMessage("하나"), HumanMessage("둘")]
+    )
+    assert [t["role"] for t in turns] == ["user", "assistant", "user"]
+    assert turns[2]["content"] == "하나\n\n둘"
+
+
+def test_대화가_길면_상황은_두고_오래된_말부터_뺀다():
+    from langchain_core.messages import AIMessage, HumanMessage
+
+    history = [HumanMessage("상황"), AIMessage("첫 화면" * 10)]
+    for i in range(5):
+        history += [HumanMessage(f"질문{i}"), AIMessage(f"답{i}" * 10)]
+    history.append(HumanMessage("지금 질문"))
+    turns = reply.to_turns(history, budget=60)
+    assert turns[0]["content"].startswith("상황")  # 상황은 언제나
+    assert turns[-1] == {"role": "user", "content": "지금 질문"}
+    sent = "".join(t["content"] for t in turns)
+    assert "첫 화면" not in sent and "질문0" not in sent  # 오래된 것부터 빠진다
+    assert "답4" in sent
+    assert all(a["role"] != b["role"] for a, b in zip(turns, turns[1:], strict=False))

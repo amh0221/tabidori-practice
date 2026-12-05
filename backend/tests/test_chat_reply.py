@@ -1,0 +1,112 @@
+"""답장 보내기 — 에이전트 서버 없이 중계 규칙을 본다. 가짜 창구가 그래프 조각을 흘린다."""
+
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from tests.test_chat_start import card, create, events, update
+
+from app.domains.chat.router import get_gateway
+from app.main import app
+
+PLAN = uuid4()
+URL = f"/api/plans/{PLAN}/chat"
+
+
+class ReplyGateway:
+    def __init__(self, chunks: list, *, status: str | None = "idle", fail: bool = False) -> None:
+        self.chunks, self.status, self.fail = chunks, status, fail
+        self.released = False
+        self.sent: list[str] = []
+
+    async def thread_status(self, plan_id):
+        return self.status
+
+    async def release_thread(self, plan_id):
+        self.released = True
+
+    async def reply(self, plan_id, text):
+        self.sent.append(text)
+        for c in self.chunks:
+            yield c
+        if self.fail:
+            raise RuntimeError("Claude 가 실패함")
+
+
+@pytest.fixture
+def use():
+    def _use(gw: ReplyGateway) -> TestClient:
+        app.dependency_overrides[get_gateway] = lambda: gw
+        return TestClient(app)
+
+    yield _use
+    app.dependency_overrides.clear()
+
+
+def test_답장은_말과_새_화면을_보내고_화면에_데이터를_붙인다(use):
+    gw = ReplyGateway([{"type": "say", "text": "실내로"}, create(), update(card("n", "museum"))])
+    res = use(gw).post(URL, json={"text": "비 오면 어떡해?"})
+    assert res.status_code == 200
+    ev = events(res)
+    assert [e["type"] for e in ev] == ["say", "a2ui", "a2ui", "a2ui", "end"]
+    assert ev[2]["message"]["updateDataModel"]["value"]["spots"]["museum"]["name"]
+    assert gw.sent == ["비 오면 어떡해?"]
+
+
+def test_말로만_답하면_화면_조각_없이_말만_온다(use):
+    gw = ReplyGateway([{"type": "say", "text": "좋아요"}])
+    ev = events(use(gw).post(URL, json={"text": "응"}))
+    assert [e["type"] for e in ev] == ["say", "end"]
+
+
+def test_답장도_없는_스팟_카드는_거른다(use):
+    gw = ReplyGateway([create(), update(card("a", "nowhere")), update(card("b", "eikando"))])
+    ev = events(use(gw).post(URL, json={"text": "다른 곳은?"}))
+    sent = [
+        c["spotId"]
+        for e in ev
+        if e["type"] == "a2ui" and "updateComponents" in e["message"]
+        for c in e["message"]["updateComponents"]["components"]
+    ]
+    assert sent == ["eikando"]
+
+
+def test_착지_전이면_404(use):
+    res = use(ReplyGateway([], status=None)).post(URL, json={"text": "안녕"})
+    assert res.status_code == 404
+
+
+@pytest.mark.parametrize("status", ["busy", "interrupted"])
+def test_답하는_중이거나_카드를_기다리면_409(use, status):
+    gw = ReplyGateway([], status=status)
+    res = use(gw).post(URL, json={"text": "또 보냄"})
+    assert res.status_code == 409
+    assert gw.sent == []
+
+
+def test_실패해도_스레드를_지우지_않는다(use):
+    gw = ReplyGateway([{"type": "say", "text": "음"}], fail=True)
+    ev = events(use(gw).post(URL, json={"text": "비 오면?"}))
+    assert [e["type"] for e in ev] == ["say", "error", "end"]
+    assert "답장" in ev[1]["detail"]
+    assert not gw.released
+
+
+def test_빈_답장은_상태를_보기_전에_422(use):
+    gw = ReplyGateway([])
+    asked = []
+
+    async def status(plan_id):
+        asked.append(plan_id)
+        return "idle"
+
+    gw.thread_status = status
+    assert use(gw).post(URL, json={"text": ""}).status_code == 422
+    assert asked == []
+
+
+def test_스웨거에_답장_API_가_보인다():
+    op = app.openapi()["paths"]["/api/plans/{plan_id}/chat"]["post"]
+    assert op["summary"] == "답장 보내기"
+    assert "text/event-stream" in op["responses"]["200"]["content"]
+    assert {"404", "409", "422"} <= op["responses"].keys()

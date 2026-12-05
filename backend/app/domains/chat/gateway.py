@@ -6,6 +6,7 @@ from uuid import UUID
 
 from langgraph_sdk import get_client
 from langgraph_sdk.errors import ConflictError, NotFoundError
+from langgraph_sdk.schema import ThreadStatus
 
 from tabidori_contracts.graph import FirstViewInput
 
@@ -33,13 +34,32 @@ class AgentGateway:
         except NotFoundError:
             pass
 
+    async def thread_status(self, plan_id: UUID) -> ThreadStatus | None:
+        """스레드 상태. 없으면 None — 아직 착지(chat/start)하지 않은 일정."""
+        try:
+            thread = await self._client.threads.get(str(plan_id))
+        except NotFoundError:
+            return None
+        return thread["status"]
+
     async def first_view(self, plan_id: UUID, start: FirstViewInput) -> AsyncIterator[Any]:
-        """메인 그래프를 실행하고 custom 조각을 받는 대로 넘긴다."""
+        """메인 그래프를 첫 화면으로 실행한다."""
+        async for data in self._run(plan_id, {"start": start.model_dump(mode="json")}):
+            yield data
+
+    async def reply(self, plan_id: UUID, text: str) -> AsyncIterator[Any]:
+        """사용자 말 하나를 대화에 더해 메인 그래프를 답장으로 실행한다."""
+        async for data in self._run(plan_id, {"messages": [{"role": "user", "content": text}]}):
+            yield data
+
+    async def _run(self, plan_id: UUID, graph_input: dict[str, Any]) -> AsyncIterator[Any]:
+        """custom 조각을 받는 대로 넘긴다. 실행 중에 또 오면 플랫폼이 거절한다(reject)."""
         async for part in self._client.runs.stream(
             str(plan_id),
             "main",
-            input={"start": start.model_dump(mode="json")},
+            input=graph_input,
             stream_mode="custom",
+            multitask_strategy="reject",
         ):
             if part.event == "error":
                 raise AgentRunError(str(part.data))
