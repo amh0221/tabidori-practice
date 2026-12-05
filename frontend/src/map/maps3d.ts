@@ -60,6 +60,8 @@ export async function mountMap3D(host: HTMLElement, start: Camera): Promise<MapV
     fit() {},
     setInteractive() {},
     onIdle: () => () => {},
+    onMove: () => () => {},
+    toScreen: () => null,
     detach() {
       // StrictMode 에서는 "먼저 만든 쪽"의 detach 가 "나중에 붙은 쪽" 뒤에 불린다
       if (owner === me) {

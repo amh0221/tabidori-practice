@@ -37,6 +37,8 @@ export function useSpotPins(
   }, [onPick])
   // 스팟 id → 자리. null 은 지도가 자리를 못 붙인 경우(카드는 패널에 남는다)
   const [pins, setPins] = useState<Record<string, MapPin | null>>({})
+  // 핀의 자리와 이름 — 화면 밖 꼬리표가 쓴다. 그리기 중에 ref 를 읽지 않으려고 상태로 둔다(같은 id 는 같은 스팟이라 지우지 않는다)
+  const [where, setWhere] = useState<Record<string, LatLng & { name: string }>>({})
   const asked = useRef(new Map<string, LatLng>())
   const live = useRef<Record<string, MapPin | null>>({})
   // 지금 핀들이 속한 화면. 새 화면의 카드는 그리는 차례상 부모의 효과보다 먼저 자리를 달라고 하므로,
@@ -69,6 +71,7 @@ export function useSpotPins(
           }
           live.current[id] = pin
           setPins((p) => ({ ...p, [id]: pin }))
+          setWhere((w) => ({ ...w, [id]: { lat: spot.lat, lng: spot.lng, name: spot.name } }))
         })
     },
     [map, screen],
@@ -120,10 +123,16 @@ export function useSpotPins(
     [map, top, right, bottom, left],
   )
 
+  /** 꽂힌 핀의 자리와 이름 — 화면 밖으로 나간 스팟의 꼬리표(OffscreenTags)가 쓴다. 꽂힌 순서대로 */
+  const spots = useMemo(
+    () => (key ? key.split(',').flatMap((id) => (where[id] ? [{ id, ...where[id] }] : [])) : []),
+    [key, where],
+  )
+
   // 펼침(isOpen · open)은 화면이 정한다 — Landing.tsx
   const placement: Pick<Placement, 'request' | 'slot'> = useMemo(
     () => ({ request, slot }),
     [request, slot],
   )
-  return { placement, pins, clear, focus }
+  return { placement, pins, spots, clear, focus }
 }

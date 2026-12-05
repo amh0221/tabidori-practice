@@ -66,6 +66,9 @@ function fakeMap() {
     fit: vi.fn(),
     setInteractive: vi.fn(),
     onIdle: vi.fn(() => () => {}),
+    onMove: vi.fn(() => () => {}),
+    // 시험 환경에는 화면 좌표가 없다 — 꼬리표를 보는 시험만 바꿔 끼운다
+    toScreen: vi.fn(() => null),
   }
   return { map, slots }
 }
@@ -419,6 +422,30 @@ describe('착지 직후 장면', () => {
     expect(slots[0]?.querySelector('.part-card')).toBeNull()
     fireEvent.click(within(slots[0]!).getByRole('button', { name: '에이칸도' }))
     expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
+  })
+
+  it('화면 밖으로 나간 스팟은 가장자리 꼬리표로 — 누르면 그리로 가서 카드를 편다', async () => {
+    const { map, slots } = fakeMap()
+    // 에이칸도는 보이는 지도(패널 왼쪽) 오른쪽 밖, 난젠지는 안
+    map.toScreen = vi.fn((at) =>
+      at.lat === EIKANDO.lat ? { x: 2000, y: 400 } : { x: 300, y: 400 },
+    )
+    show({ v: { messages: screenOf({ eikando: EIKANDO, nanzenji: NANZENJI }) }, map })
+    await act(async () => {})
+    const tag = await screen.findByRole('button', { name: '에이칸도, 오른쪽' })
+    expect(screen.queryByRole('button', { name: /난젠지, / })).toBeNull()
+    fireEvent.click(within(slots[1]!).getByRole('button', { name: '난젠지' }))
+    fireEvent.click(tag)
+    expect(map.fit).toHaveBeenLastCalledWith(
+      [{ lat: EIKANDO.lat, lng: EIKANDO.lng }],
+      expect.any(Object),
+      16,
+    )
+    expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
+    // 누른 꼬리표는 사라진다 — 포커스는 펼친 카드로(문서 맨 앞으로 튀지 않게)
+    await waitFor(() =>
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('에이칸도 접기'),
+    )
   })
 
   it('착지 뒤에는 지도를 손으로 움직일 수 있다', () => {
