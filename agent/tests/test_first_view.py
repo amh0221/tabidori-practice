@@ -107,6 +107,13 @@ def test_프롬프트에_후보와_사실이_뜻으로_들어간다():
     assert "sakura 는 3~4월" in prompt
 
 
+def test_질문은_한_번에_하나_바라는_것이_없으면_스팟보다_질문이_먼저():
+    # 질문 부품이 둘이면 하나를 고르는 순간 나머지가 사라졌다(12/05)
+    for prompt in (first_view.system_prompt(), reply.system_prompt()):
+        assert "화면에 하나만" in prompt
+    assert "wish 가 비어 있으면 아직 스팟을 고르지 않는다" in first_view.system_prompt()
+
+
 def test_동작_칸은_지도_모양이_아니라_Event_로_안내된다():
     # 우리 모델로 감싸면 "Map keys: event" 로 적혀 Claude 가 {event: "..."} 를 썼다(12/01)
     prompt = first_view.system_prompt()
