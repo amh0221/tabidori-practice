@@ -24,6 +24,12 @@ class Settings(BaseSettings):
     # https 로 배포할 때만 true. localhost(http)에서 true 면 브라우저가 쿠키를 버린다
     cookie_secure: bool = False
 
+    # 서버에서 부르는 Google Maps Platform 키(장소 검색). 비어 있으면 검색이 503
+    google_maps_server_key: str = ""
+    # 장소 검색은 부를 때마다 요금이 나간다 — 한 사람 1분 · 서버 전체 하루 상한
+    places_per_minute: int = 10
+    places_daily_limit: int = 300
+
     @model_validator(mode="after")
     def _secret_required_on_https(self) -> "Settings":
         # 개발용 키는 저장소에 공개돼 있다 — 배포(https)에서 비밀키를 깜빡하면 켜지지 않게 한다

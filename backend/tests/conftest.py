@@ -27,6 +27,17 @@ BACKEND = Path(__file__).resolve().parents[1]
 KEEP = {"categories", "alembic_version"}
 
 
+def _truncate() -> None:
+    with get_engine().begin() as conn:
+        names = [
+            r[0]
+            for r in conn.execute(text("select tablename from pg_tables where schemaname='public'"))
+            if r[0] not in KEEP
+        ]
+        if names:
+            conn.execute(text(f"TRUNCATE {', '.join(names)} RESTART IDENTITY CASCADE"))
+
+
 @pytest.fixture(scope="session")
 def _migrated() -> Iterator[None]:
     if not TEST_DB:
@@ -36,6 +47,8 @@ def _migrated() -> Iterator[None]:
     cfg = Config(str(BACKEND / "alembic.ini"))
     cfg.set_main_option("script_location", str(BACKEND / "migrations"))
     command.upgrade(cfg, "head")
+    # 마이그레이션이 넣은 지역 · 태그도 비우고 시작한다 — 테스트는 필요한 것만 직접 넣는다
+    _truncate()
     yield
     get_engine.cache_clear()
 
@@ -44,14 +57,7 @@ def _migrated() -> Iterator[None]:
 def db(_migrated: None) -> Iterator[Session]:
     with Session(get_engine(), expire_on_commit=False) as session:
         yield session
-    with get_engine().begin() as conn:
-        names = [
-            r[0]
-            for r in conn.execute(text("select tablename from pg_tables where schemaname='public'"))
-            if r[0] not in KEEP
-        ]
-        if names:
-            conn.execute(text(f"TRUNCATE {', '.join(names)} RESTART IDENTITY CASCADE"))
+    _truncate()
 
 
 @pytest.fixture
@@ -72,9 +78,15 @@ def area_id(db: Session) -> int:
     return _insert_area(db)
 
 
-def _insert_area(db: Session, name: str = "교토") -> int:
+def _insert_area(
+    db: Session, name: str = "교토", lat: float = 35.0035, lng: float = 135.768
+) -> int:
     area = db.execute(
-        text("insert into areas (name_ko) values (:n) returning area_id"), {"n": name}
+        text(
+            "insert into areas (name_ko, latitude, longitude) values (:n, :lat, :lng)"
+            " returning area_id"
+        ),
+        {"n": name, "lat": lat, "lng": lng},
     ).scalar_one()
     db.commit()
     return area
