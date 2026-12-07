@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     places_per_minute: int = 10
     places_daily_limit: int = 300
 
+    # demo = Claude 를 부르지 않고 시연용 결과 (임시휴무 확인)
+    loopa_mode: str = ""
+    # Agent Server 가 임시휴무 결과를 보낼 때 붙이는 비밀 토큰
+    webhook_token: str = ""
+    # 실시간 알림(SSE) 한 번 연결의 최대 길이 · 확인 간격(초). 브라우저는 끊기면 다시 연결한다
+    events_max_seconds: int = 300
+    events_poll_seconds: float = 2.0
+
     @model_validator(mode="after")
     def _secret_required_on_https(self) -> "Settings":
         # 개발용 키는 저장소에 공개돼 있다 — 배포(https)에서 비밀키를 깜빡하면 켜지지 않게 한다

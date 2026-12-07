@@ -45,8 +45,7 @@ def get_spot(
     db: DbSession,
     date: Annotated[dt.date | None, Query(description="주면 그날의 임시휴무 배지")] = None,
 ) -> SpotDetail:
-    """사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.
-    임시휴무 배지(closure)는 임시휴무 확인(#45) 전까지 항상 null."""
+    """사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지."""
     return service.get_spot_detail(db, place_id, date)
 
 

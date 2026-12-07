@@ -8,6 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequest, Conflict, NotFound
+from app.domains.closure import service as closure_service
 from app.domains.spots import service as spots_service
 from app.domains.tray.models import TrayItemRow
 from tabidori_contracts.tray import (
@@ -32,6 +33,7 @@ def get_tray(db: Session, plan: Any) -> TrayResponse:
     items = _rows(db, plan.plan_id)
     ids = [r.place_id for r in items]
     names = spots_service.names_of(db, ids)
+    closures = closure_service.get_closures(db, ids, plan.date)
     return TrayResponse(
         plan_id=plan.plan_id,
         tray_version=plan.tray_version,
@@ -43,6 +45,7 @@ def get_tray(db: Session, plan: Any) -> TrayResponse:
                 position=r.position,
                 dwell_min=r.dwell_min,
                 mode_to_next=r.mode_to_next,  # type: ignore[arg-type]
+                closure=closures.get(r.place_id),
             )
             for r in items
         ],
@@ -98,6 +101,10 @@ def add_spot(db: Session, plan: Any, body: AddSpotRequest) -> TrayResponse:
         )
     )
     _changed(plan, before)
+    # 날짜가 있으면 그날 임시휴무 확인을 시작한다(24시간 안의 결과는 다시 씀 · 일정당 30회)
+    if plan.date is not None and plan.loop_a_count < closure_service.MAX_CHECKS_PER_PLAN:
+        _, started = closure_service.start_checks(db, [body.place_id], plan.date, force=False)
+        plan.loop_a_count += started
     db.commit()
     return get_tray(db, plan)
 
@@ -167,3 +174,8 @@ def undo(db: Session, plan: Any) -> TrayResponse:
     _bump(plan)
     db.commit()
     return get_tray(db, plan)
+
+
+def rows(db: Session, plan_id: uuid.UUID) -> list[TrayItemRow]:
+    """순서대로. 임시휴무 확인 · 검증이 쓴다."""
+    return _rows(db, plan_id)

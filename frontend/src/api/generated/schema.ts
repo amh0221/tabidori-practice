@@ -579,8 +579,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 실시간 알림 (SSE)
-         * @description 이 일정의 배지 바뀜 · 확인 진행 상황을 서버가 계속 보내는 스트림(Server-Sent Events).
+         * 실시간 알림 (SSE)
+         * @description 이 일정의 배지 바뀜을 서버가 계속 보내는 스트림(Server-Sent Events).
+         *     처음 연결하면 지금 상태를 한 번 보내고, 바뀐 장소만 다시 보낸다.
+         *     이벤트: badge(장소 하나의 확인 상태) · end(연결을 닫음 — 화면이 다시 연결한다).
          */
         get: operations["events_api_plans__plan_id__events_get"];
         put?: never;
@@ -624,7 +626,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [견본] 임시휴무 다시 확인
+         * 임시휴무 다시 확인
          * @description [지금 확인]. 24시간 재사용을 건너뛰고 다시 확인한다. 같은 장소 · 날짜를 누가 이미 확인 중이면
          *     새로 시작하지 않고 그 확인에 합류한다.
          *     확인은 수십 초 걸려서 바로 202 로 답하고 결과는 실시간 알림으로 보낸다.
@@ -692,7 +694,7 @@ export interface paths {
         /**
          * 스팟 담기
          * @description 맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.
-         *     날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(임시휴무 확인 이슈 #45 에서 붙인다).
+         *     날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(결과는 실시간 알림으로).
          */
         post: operations["add_spot_api_plans__plan_id__tray_post"];
         delete?: never;
@@ -820,7 +822,6 @@ export interface paths {
         /**
          * 스팟 상세
          * @description 사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.
-         *     임시휴무 배지(closure)는 임시휴무 확인(#45) 전까지 항상 null.
          */
         get: operations["get_spot_api_spots__place_id__get"];
         put?: never;
@@ -861,9 +862,9 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 임시휴무 확인 결과 받기
+         * 임시휴무 확인 결과 받기
          * @description Agent Server 가 확인을 끝내고 결과를 보내는 곳. 브라우저는 부르지 않는다.
-         *     토큰을 확인하고, 같은 실행 결과는 장부에 한 번만 적는다(창을 닫은 경우의 보조 경로).
+         *     토큰을 확인하고, 같은 실행 결과는 장부에 한 번만 적는다(덮어쓰기).
          */
         post: operations["loop_a_done_api_webhooks_loop_a_post"];
         delete?: never;
@@ -1012,6 +1013,40 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /**
+         * LoopAWebhook
+         * @description Agent Server 가 임시휴무 확인을 끝내고 보내는 결과.
+         */
+        LoopAWebhook: {
+            /** Badge */
+            badge?: ("red" | "orange" | "blue" | "green" | "yellow" | "white") | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Kind */
+            kind?: ("full_closure" | "partial_closure" | "special_opening" | "no_exception" | "unknown") | null;
+            /** Path */
+            path?: ("official" | "search" | "official_recheck") | null;
+            /** Place Id */
+            place_id: string;
+            /** Quote */
+            quote?: string | null;
+            /** Rejected Quote */
+            rejected_quote?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "failed";
+            /** Thread Id */
+            thread_id?: string | null;
         };
         /**
          * MeResponse
@@ -2799,13 +2834,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description badge · end 이벤트 스트림 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2815,15 +2860,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2943,15 +2979,6 @@ export interface operations {
             };
             /** @description 이 일정의 확인 횟수(30회)를 다 씀 */
             429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3458,28 +3485,42 @@ export interface operations {
     loop_a_done_api_webhooks_loop_a_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Agent Server 와 나눈 비밀 토큰 */
+                "x-webhook-token": string;
+            };
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoopAWebhook"];
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 토큰이 틀림 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
