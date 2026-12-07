@@ -86,11 +86,8 @@ def test_장소_검색은_큐레이션_여부를_알려준다(
 
 
 def test_지역을_주면_그_근처를_먼저_찾는다(client: TestClient, db: Session, area_id: int, places):
-    curated_spot(db, area_id, "p1", "기요미즈데라", lat=35.0, lng=135.0)
-    curated_spot(db, area_id, "p2", "니시키 시장", lat=35.2, lng=135.4)
     client.get("/api/places/search", params={"q": "카페", "area_id": area_id})
-    lat, lng = FakePlaces.near
-    assert lat == pytest.approx(35.1) and lng == pytest.approx(135.2)
+    assert FakePlaces.near == (35.0035, 135.768)  # 지역 착지 좌표
 
 
 def test_너무_잦으면_429(client: TestClient, db: Session, places):
@@ -121,6 +118,26 @@ def test_하루_상한을_넘으면_429():
 def test_Google_이_실패하면_503(client: TestClient, db: Session, fail):
     google = PlacesClient("key", transport=httpx.MockTransport(fail))
     app.dependency_overrides[get_places_client] = lambda: google
+    app.dependency_overrides[get_places_limit] = lambda: RateLimit(100, 100)
+    try:
+        res = client.get("/api/places/search", params={"q": "카페"})
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 503
+
+
+def test_공식_URL_없는_스팟도_상세를_준다(client: TestClient, db: Session, area_id: int):
+    spot = curated_spot(db, area_id, "p1", "기요미즈데라")
+    spot.official_url = None
+    db.commit()
+    res = client.get("/api/spots/p1")
+    assert res.status_code == 200
+    assert res.json()["official_url"] is None
+
+
+def test_Google_이_JSON_이_아닌_200_을_주면_503(client: TestClient, db: Session):
+    html = httpx.MockTransport(lambda req: httpx.Response(200, text="<html>"))
+    app.dependency_overrides[get_places_client] = lambda: PlacesClient("key", transport=html)
     app.dependency_overrides[get_places_limit] = lambda: RateLimit(100, 100)
     try:
         res = client.get("/api/places/search", params={"q": "카페"})

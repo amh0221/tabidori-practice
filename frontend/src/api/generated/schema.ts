@@ -1236,8 +1236,11 @@ export interface components {
             name_ko: string;
             /** Notice Url */
             notice_url?: string | null;
-            /** Official Url */
-            official_url: string;
+            /**
+             * Official Url
+             * @description 공식 사이트. 없으면 null
+             */
+            official_url?: string | null;
             /**
              * Parking
              * @enum {string}

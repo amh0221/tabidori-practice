@@ -7,6 +7,14 @@ from collections import defaultdict, deque
 
 from app.core.errors import TooManyRequests
 
+# 하루 상한은 한국 날짜로 센다(서버가 UTC 여도 한국 자정에 초기화).
+# tzdata 가 없는 Windows 에서도 되게 고정 오프셋을 쓴다
+KST = dt.timezone(dt.timedelta(hours=9))
+
+
+def _today() -> dt.date:
+    return dt.datetime.now(KST).date()
+
 
 class RateLimit:
     def __init__(self, per_minute: int, per_day: int) -> None:
@@ -14,14 +22,14 @@ class RateLimit:
         self.per_day = per_day  # 서버 전체 하루에
         self._lock = threading.Lock()
         self._recent: dict[str, deque[float]] = defaultdict(deque)
-        self._day = dt.date.today()
+        self._day = _today()
         self._today = 0
 
     def hit(self, key: str) -> None:
         now = time.monotonic()
         with self._lock:
-            if dt.date.today() != self._day:
-                self._day, self._today = dt.date.today(), 0
+            if _today() != self._day:
+                self._day, self._today = _today(), 0
             recent = self._recent[key]
             while recent and now - recent[0] > 60:
                 recent.popleft()

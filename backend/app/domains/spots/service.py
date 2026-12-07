@@ -3,7 +3,7 @@
 import datetime as dt
 import uuid
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound, Unavailable
@@ -178,13 +178,8 @@ def area_exists(db: Session, area_id: int) -> bool:
 
 
 def _area_center(db: Session, area_id: int) -> tuple[float, float] | None:
-    # 지역 표에는 좌표가 없어서, 그 지역 큐레이션 스팟 좌표의 평균을 중심으로 쓴다
-    lat, lng = db.execute(
-        select(func.avg(CuratedSpot.latitude), func.avg(CuratedSpot.longitude)).where(
-            CuratedSpot.area_id == area_id, CuratedSpot.latitude.is_not(None)
-        )
-    ).one()
-    return None if lat is None else (float(lat), float(lng))
+    area = db.get(Area, area_id)
+    return None if area is None else (area.latitude, area.longitude)
 
 
 def search_places(
