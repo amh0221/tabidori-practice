@@ -4,7 +4,7 @@ import datetime as dt
 import uuid
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequest, Conflict, NotFound
@@ -167,3 +167,24 @@ def undo(db: Session, plan: Any) -> TrayResponse:
     _bump(plan)
     db.commit()
     return get_tray(db, plan)
+
+
+# ── 다른 도메인(내 일정 목록)이 쓰는 조회 ──
+def counts(db: Session, plan_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    if not plan_ids:
+        return {}
+    q = (
+        select(TrayItemRow.plan_id, func.count())
+        .where(TrayItemRow.plan_id.in_(plan_ids))
+        .group_by(TrayItemRow.plan_id)
+    )
+    return {pid: n for pid, n in db.execute(q)}
+
+
+def first_places(db: Session, plan_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]:
+    if not plan_ids:
+        return {}
+    q = select(TrayItemRow.plan_id, TrayItemRow.place_id).where(
+        TrayItemRow.plan_id.in_(plan_ids), TrayItemRow.position == 1
+    )
+    return {pid: place for pid, place in db.execute(q)}

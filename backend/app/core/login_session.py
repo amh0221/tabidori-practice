@@ -1,16 +1,15 @@
-"""로그인 쿠키(tabidori_session). 쿠키를 심는 쪽은 Google 로그인(#46)에서 만든다.
-
-여기서는 읽기만 한다 — 로그인한 뒤에도 내 일정을 찾을 수 있게 주인 확인에서 쓴다.
-"""
+"""로그인 쿠키(tabidori_session). Google 로그인이 끝나면 사용자 ID 에 도장을 찍어 내려준다."""
 
 import uuid
 
-from fastapi import Request
+from fastapi import Request, Response
 
-from app.core.signing import unsign
+from app.core.config import settings
+from app.core.signing import sign, unsign
 
 COOKIE = "tabidori_session"
 _PURPOSE = "login"
+_MAX_AGE = 60 * 60 * 24 * 14
 
 
 def read_user_id(request: Request) -> uuid.UUID | None:
@@ -21,3 +20,19 @@ def read_user_id(request: Request) -> uuid.UUID | None:
         return uuid.UUID(value)
     except ValueError:
         return None
+
+
+def set_login_cookie(response: Response, user_id: uuid.UUID) -> None:
+    response.set_cookie(
+        COOKIE,
+        sign(str(user_id), _PURPOSE),
+        max_age=_MAX_AGE,
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
+        path="/",
+    )
+
+
+def clear_login_cookie(response: Response) -> None:
+    response.delete_cookie(COOKIE, path="/")

@@ -1,0 +1,68 @@
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+from tests.factories import login
+
+from app.domains.auth.clients import GoogleAccount, get_google_client
+from app.main import app
+
+
+class FakeGoogle:
+    enabled = True
+
+    def login_url(self, redirect_uri: str, state: str) -> str:
+        return f"https://accounts.google.com/?state={state}"
+
+    def account(self, code: str, redirect_uri: str) -> GoogleAccount:
+        return GoogleAccount(sub="g-42", email="me@example.com")
+
+
+def test_로그인_전에는_200에_logged_in_false(client: TestClient, db: Session):
+    assert client.get("/api/me").json() == {"logged_in": False, "user": None}
+
+
+def test_Google_로그인을_마치면_세션_쿠키가_생긴다(client: TestClient, db: Session):
+    app.dependency_overrides[get_google_client] = FakeGoogle
+    try:
+        start = client.get("/api/auth/google/login", follow_redirects=False)
+        assert start.status_code == 302
+        state = start.headers["location"].split("state=")[1]
+        done = client.get(
+            "/api/auth/google/callback",
+            params={"code": "c", "state": state},
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert done.status_code == 302
+    me = client.get("/api/me").json()
+    assert me["logged_in"] is True and me["user"]["email"] == "me@example.com"
+    assert client.post("/api/auth/logout").status_code == 204
+    assert client.get("/api/me").json()["logged_in"] is False
+
+
+def test_state_가_다르면_400(client: TestClient, db: Session):
+    app.dependency_overrides[get_google_client] = FakeGoogle
+    try:
+        client.get("/api/auth/google/login", follow_redirects=False)
+        res = client.get("/api/auth/google/callback", params={"code": "c", "state": "가짜"})
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 400
+
+
+def test_키가_없으면_로그인_시작은_503(client: TestClient, db: Session):
+    assert client.get("/api/auth/google/login", follow_redirects=False).status_code == 503
+
+
+def test_내_일정_목록은_로그인_전_초안도_함께(client: TestClient, db: Session, area_id: int):
+    assert client.get("/api/me/plans").status_code == 401
+    client.post("/api/plans", json={"area_id": area_id})
+    login(db, client)
+    body = client.get("/api/me/plans").json()
+    assert len(body["drafts"]) == 1 and body["confirmed"] == []
+
+
+def test_탈퇴하면_로그인이_풀린다(client: TestClient, db: Session):
+    login(db, client)
+    assert client.delete("/api/me").status_code == 204
+    assert client.get("/api/me").json()["logged_in"] is False

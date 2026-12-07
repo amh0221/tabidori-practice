@@ -282,7 +282,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] Google 로그인 결과 받기
+         * Google 로그인 결과 받기
          * @description 계정을 만들거나 찾고 서명된 세션 쿠키를 준다.
          *     이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다.
          */
@@ -303,7 +303,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] Google 로그인 시작
+         * Google 로그인 시작
          * @description Google 로그인 화면으로 보낸다(openid · email 만).
          */
         get: operations["google_login_api_auth_google_login_get"];
@@ -324,7 +324,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** [구현 전] 로그아웃 */
+        /** 로그아웃 */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
         options?: never;
@@ -377,7 +377,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [견본] 로그인한 사람 정보
+         * 로그인한 사람 정보
          * @description 로그인하지 않아도 200 으로 답한다(익명이면 user 가 비어 있음).
          *     「모름」은 오류가 아니라 정상 상태라서다.
          */
@@ -385,8 +385,9 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * [구현 전] 탈퇴
-         * @description 계정과 그 계정의 일정 · 채팅 스레드를 함께 지운다.
+         * 탈퇴
+         * @description 계정과 그 계정의 일정을 함께 지운다.
+         *     Agent Server 의 채팅 스레드 삭제는 채팅 중계를 붙일 때 함께 한다.
          */
         delete: operations["delete_me_api_me_delete"];
         options?: never;
@@ -402,8 +403,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 내 일정 목록
-         * @description 확정 일정과 미확정 초안(최근 수정 순).
+         * 내 일정 목록
+         * @description 확정 일정과 미확정 초안(최근 수정 순). 이 브라우저에서 로그인 전에 만든 초안도 함께.
          */
         get: operations["my_plans_api_me_plans_get"];
         put?: never;
@@ -1022,6 +1023,48 @@ export interface components {
             /** Logged In */
             logged_in: boolean;
             user?: components["schemas"]["User"] | null;
+        };
+        /** MyPlanItem */
+        MyPlanItem: {
+            /** Area Id */
+            area_id?: number | null;
+            /** Date */
+            date?: string | null;
+            /**
+             * First Spot
+             * @description 첫 스팟 이름(목록 제목용)
+             */
+            first_spot?: string | null;
+            /**
+             * Last Active At
+             * Format: date-time
+             */
+            last_active_at: string;
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /** Spot Count */
+            spot_count: number;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "editing" | "verifying" | "result" | "confirmed";
+        };
+        /** MyPlansResponse */
+        MyPlansResponse: {
+            /**
+             * Confirmed
+             * @description 확정 일정. 여행 날짜 순
+             */
+            confirmed: components["schemas"]["MyPlanItem"][];
+            /**
+             * Drafts
+             * @description 미확정 초안. 최근 수정 순
+             */
+            drafts: components["schemas"]["MyPlanItem"][];
         };
         /**
          * OpeningHours
@@ -2246,15 +2289,18 @@ export interface operations {
     };
     google_callback_api_auth_google_callback_get: {
         parameters: {
-            query?: never;
+            query: {
+                code: string;
+                state: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
+            /** @description 화면으로 돌아감 */
+            302: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2262,13 +2308,22 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description state 가 맞지 않음 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2282,8 +2337,8 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            200: {
+            /** @description Google 로그인 화면으로 */
+            302: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2291,8 +2346,8 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 키가 없음 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2317,15 +2372,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
             };
         };
     };
@@ -2387,15 +2433,6 @@ export interface operations {
                     "application/json": components["schemas"]["MeResponse"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     delete_me_api_me_delete: {
@@ -2414,8 +2451,8 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2440,11 +2477,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MyPlansResponse"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

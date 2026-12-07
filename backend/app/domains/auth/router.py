@@ -1,23 +1,77 @@
-from fastapi import APIRouter
+import secrets
+from typing import Annotated
 
-from app.core.stub import NOT_YET, not_implemented
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import RedirectResponse
+
+from app.core.config import settings
+from app.core.db import DbSession
+from app.core.errors import BadRequest, Unavailable
+from app.core.login_session import clear_login_cookie, set_login_cookie
+from app.core.signing import sign, unsign
+from app.core.stub import err
+from app.domains.auth.clients import GoogleOAuthClient, get_google_client
+from app.domains.me import service as me_service
 
 router = APIRouter(prefix="/api/auth", tags=["로그인"])
 
+Google = Annotated[GoogleOAuthClient, Depends(get_google_client)]
+STATE_COOKIE = "tabidori_oauth_state"
 
-@router.get("/google/login", summary="[구현 전] Google 로그인 시작", responses=NOT_YET)
-async def google_login() -> None:
+
+def _redirect_uri(request: Request) -> str:
+    return str(request.url_for("google_callback"))
+
+
+@router.get(
+    "/google/login",
+    summary="Google 로그인 시작",
+    status_code=302,
+    responses={302: {"description": "Google 로그인 화면으로"}, 503: err("로그인 키가 없음")},
+)
+def google_login(request: Request, google: Google) -> RedirectResponse:
     """Google 로그인 화면으로 보낸다(openid · email 만)."""
-    not_implemented()
+    if not google.enabled:
+        raise Unavailable("Google 로그인 키(GOOGLE_OAUTH_CLIENT_ID · SECRET)가 없어요")
+    state = secrets.token_urlsafe(24)
+    res = RedirectResponse(google.login_url(_redirect_uri(request), state), status_code=302)
+    # 위조 방지: 돌아온 state 가 이 브라우저가 시작한 것인지 확인한다
+    res.set_cookie(
+        STATE_COOKIE,
+        sign(state, "oauth"),
+        max_age=600,
+        httponly=True,
+        samesite="lax",
+        secure=settings.cookie_secure,
+    )
+    return res
 
 
-@router.get("/google/callback", summary="[구현 전] Google 로그인 결과 받기", responses=NOT_YET)
-async def google_callback() -> None:
+@router.get(
+    "/google/callback",
+    summary="Google 로그인 결과 받기",
+    status_code=302,
+    responses={302: {"description": "화면으로 돌아감"}, 400: err("state 가 맞지 않음")},
+)
+def google_callback(
+    request: Request,
+    db: DbSession,
+    google: Google,
+    code: Annotated[str, Query()],
+    state: Annotated[str, Query()],
+) -> RedirectResponse:
     """계정을 만들거나 찾고 서명된 세션 쿠키를 준다.
     이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다."""
-    not_implemented()
+    if unsign(request.cookies.get(STATE_COOKIE), "oauth") != state:
+        raise BadRequest("로그인 요청이 맞지 않아요 — 다시 시도해 주세요")
+    account = google.account(code, _redirect_uri(request))
+    user = me_service.upsert_google_user(db, account.sub, account.email)
+    res = RedirectResponse(settings.frontend_home, status_code=302)
+    set_login_cookie(res, user.user_id)
+    res.delete_cookie(STATE_COOKIE)
+    return res
 
 
-@router.post("/logout", summary="[구현 전] 로그아웃", status_code=204, responses=NOT_YET)
-async def logout() -> None:
-    not_implemented()
+@router.post("/logout", summary="로그아웃", status_code=204)
+def logout(response: Response) -> None:
+    clear_login_cookie(response)
