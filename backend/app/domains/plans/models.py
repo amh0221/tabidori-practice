@@ -10,6 +10,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Text,
     Time,
@@ -36,6 +37,29 @@ class Plan(Base):
             name="ck_plans_allowed_modes",
         ),
         CheckConstraint("loop_a_count BETWEEN 0 AND 30", name="ck_plans_loop_a_count"),
+        CheckConstraint(
+            "(status = 'confirmed') = (confirmed_at IS NOT NULL)", name="ck_plans_confirmed_pair"
+        ),
+        CheckConstraint("replaces_plan_id <> plan_id", name="ck_plans_replaces_not_self"),
+        # 검증 결과는 통째로 저장한다 — 4칸이 같이 비거나 같이 찬다
+        CheckConstraint(
+            "(verified_at IS NULL) = (verified_tray_version IS NULL)"
+            " AND (verified_at IS NULL) = (has_bottleneck IS NULL)"
+            " AND (verified_at IS NULL) = (violations IS NULL)",
+            name="ck_plans_verify_together",
+        ),
+        CheckConstraint(
+            "status NOT IN ('result', 'confirmed') OR verified_at IS NOT NULL",
+            name="ck_plans_result_needs_verify",
+        ),
+        CheckConstraint(
+            "violations IS NULL OR jsonb_typeof(violations) = 'array'",
+            name="ck_plans_violations_array",
+        ),
+        # 30일 안 쓴 비로그인 일정 정리용
+        Index(
+            "plans_anon_cleanup_idx", "last_active_at", postgresql_where=text("owner_id IS NULL")
+        ),
     )
 
     plan_id: Mapped[uuid.UUID] = mapped_column(
@@ -69,7 +93,8 @@ class Plan(Base):
     verified_tray_version: Mapped[int | None] = mapped_column(Integer)
     verified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     has_bottleneck: Mapped[bool | None] = mapped_column(Boolean)
-    violations: Mapped[Any | None] = mapped_column(JSONB)
+    # none_as_null: 파이썬 None 을 JSON null 이 아니라 SQL NULL 로 저장 (검증 칸 짝 제약 때문)
+    violations: Mapped[Any | None] = mapped_column(JSONB(none_as_null=True))
     last_active_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=text("now()")
     )
