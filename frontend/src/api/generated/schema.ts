@@ -285,6 +285,7 @@ export interface paths {
          * Google 로그인 결과 받기
          * @description 계정을 만들거나 찾고 서명된 세션 쿠키를 준다.
          *     이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다.
+         *     Google 화면에서 [취소]를 누르면 code 없이 error 만 오므로 화면으로 돌려보낸다.
          */
         get: operations["google_callback_api_auth_google_callback_get"];
         put?: never;
@@ -2290,8 +2291,10 @@ export interface operations {
     google_callback_api_auth_google_callback_get: {
         parameters: {
             query: {
-                code: string;
                 state: string;
+                code?: string | null;
+                /** @description Google 이 실패를 알릴 때(예: access_denied) */
+                error?: string | null;
             };
             header?: never;
             path?: never;
@@ -2299,7 +2302,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 화면으로 돌아감 */
+            /** @description 화면으로 돌아감 (취소 · 실패면 ?login=cancelled · failed) */
             302: {
                 headers: {
                     [name: string]: unknown;

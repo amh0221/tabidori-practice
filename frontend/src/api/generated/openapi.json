@@ -2313,18 +2313,9 @@
     },
     "/api/auth/google/callback": {
       "get": {
-        "description": "계정을 만들거나 찾고 서명된 세션 쿠키를 준다.\n이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다.",
+        "description": "계정을 만들거나 찾고 서명된 세션 쿠키를 준다.\n이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다.\nGoogle 화면에서 [취소]를 누르면 code 없이 error 만 오므로 화면으로 돌려보낸다.",
         "operationId": "google_callback_api_auth_google_callback_get",
         "parameters": [
-          {
-            "in": "query",
-            "name": "code",
-            "required": true,
-            "schema": {
-              "title": "Code",
-              "type": "string"
-            }
-          },
           {
             "in": "query",
             "name": "state",
@@ -2332,6 +2323,40 @@
             "schema": {
               "title": "State",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "description": "Google 이 실패를 알릴 때(예: access_denied)",
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Google 이 실패를 알릴 때(예: access_denied)",
+              "title": "Error"
             }
           }
         ],
@@ -2342,7 +2367,7 @@
                 "schema": {}
               }
             },
-            "description": "화면으로 돌아감"
+            "description": "화면으로 돌아감 (취소 · 실패면 ?login=cancelled · failed)"
           },
           "400": {
             "content": {

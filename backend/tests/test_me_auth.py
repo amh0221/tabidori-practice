@@ -1,8 +1,11 @@
+from urllib.parse import parse_qs, urlparse
+
+import httpx
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from tests.factories import login
 
-from app.domains.auth.clients import GoogleAccount, get_google_client
+from app.domains.auth.clients import GoogleAccount, GoogleOAuthClient, get_google_client
 from app.main import app
 
 
@@ -65,4 +68,43 @@ def test_내_일정_목록은_로그인_전_초안도_함께(client: TestClient,
 def test_탈퇴하면_로그인이_풀린다(client: TestClient, db: Session):
     login(db, client)
     assert client.delete("/api/me").status_code == 204
+    assert client.get("/api/me").json()["logged_in"] is False
+
+
+def _start(client: TestClient) -> str:
+    start = client.get("/api/auth/google/login", follow_redirects=False)
+    return parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+
+
+def test_Google_화면에서_취소하면_화면으로_돌아간다(client: TestClient, db: Session):
+    app.dependency_overrides[get_google_client] = FakeGoogle
+    try:
+        state = _start(client)
+        res = client.get(
+            "/api/auth/google/callback",
+            params={"error": "access_denied", "state": state},
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 302
+    assert res.headers["location"].endswith("login=cancelled")
+    assert client.get("/api/me").json()["logged_in"] is False
+
+
+def test_코드가_만료되면_화면으로_돌아간다(client: TestClient, db: Session):
+    expired = httpx.MockTransport(lambda req: httpx.Response(400, json={"error": "invalid_grant"}))
+    google = GoogleOAuthClient("id", "secret", transport=expired)
+    app.dependency_overrides[get_google_client] = lambda: google
+    try:
+        state = _start(client)
+        res = client.get(
+            "/api/auth/google/callback",
+            params={"code": "old", "state": state},
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 302
+    assert res.headers["location"].endswith("login=failed")
     assert client.get("/api/me").json()["logged_in"] is False

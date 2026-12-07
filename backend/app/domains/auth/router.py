@@ -10,7 +10,7 @@ from app.core.errors import BadRequest, Unavailable
 from app.core.login_session import clear_login_cookie, set_login_cookie
 from app.core.signing import sign, unsign
 from app.core.stub import err
-from app.domains.auth.clients import GoogleOAuthClient, get_google_client
+from app.domains.auth.clients import GoogleLoginError, GoogleOAuthClient, get_google_client
 from app.domains.me import service as me_service
 
 router = APIRouter(prefix="/api/auth", tags=["로그인"])
@@ -21,6 +21,16 @@ STATE_COOKIE = "tabidori_oauth_state"
 
 def _redirect_uri(request: Request) -> str:
     return str(request.url_for("google_callback"))
+
+
+def _back_to_app(result: str | None = None) -> RedirectResponse:
+    """화면으로 돌려보낸다. 실패했으면 ?login=cancelled · failed 를 붙여 화면이 안내하게."""
+    url = settings.frontend_home
+    if result is not None:
+        url += ("&" if "?" in url else "?") + f"login={result}"
+    res = RedirectResponse(url, status_code=302)
+    res.delete_cookie(STATE_COOKIE)
+    return res
 
 
 @router.get(
@@ -51,24 +61,35 @@ def google_login(request: Request, google: Google) -> RedirectResponse:
     "/google/callback",
     summary="Google 로그인 결과 받기",
     status_code=302,
-    responses={302: {"description": "화면으로 돌아감"}, 400: err("state 가 맞지 않음")},
+    responses={
+        302: {"description": "화면으로 돌아감 (취소 · 실패면 ?login=cancelled · failed)"},
+        400: err("state 가 맞지 않음"),
+    },
 )
 def google_callback(
     request: Request,
     db: DbSession,
     google: Google,
-    code: Annotated[str, Query()],
     state: Annotated[str, Query()],
+    code: Annotated[str | None, Query()] = None,
+    error: Annotated[
+        str | None, Query(description="Google 이 실패를 알릴 때(예: access_denied)")
+    ] = None,
 ) -> RedirectResponse:
     """계정을 만들거나 찾고 서명된 세션 쿠키를 준다.
-    이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다."""
+    이메일은 바뀔 수 있어 Google 계정 식별자로 찾는다.
+    Google 화면에서 [취소]를 누르면 code 없이 error 만 오므로 화면으로 돌려보낸다."""
+    if error is not None or code is None:
+        return _back_to_app("cancelled")
     if unsign(request.cookies.get(STATE_COOKIE), "oauth") != state:
         raise BadRequest("로그인 요청이 맞지 않아요 — 다시 시도해 주세요")
-    account = google.account(code, _redirect_uri(request))
+    try:
+        account = google.account(code, _redirect_uri(request))
+    except GoogleLoginError:
+        return _back_to_app("failed")
     user = me_service.upsert_google_user(db, account.sub, account.email)
-    res = RedirectResponse(settings.frontend_home, status_code=302)
+    res = _back_to_app()
     set_login_cookie(res, user.user_id)
-    res.delete_cookie(STATE_COOKIE)
     return res
 
 
