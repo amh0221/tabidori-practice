@@ -52,10 +52,12 @@ class PlacesClient:
                 json=body,
             )
             res.raise_for_status()
-        except httpx.HTTPError as e:
-            # 키 오류 · 한도 초과 · 타임아웃 — 처리 안 된 500 대신 「지금은 못 씀」
+            places = res.json().get("places", [])
+        except (httpx.HTTPError, ValueError) as e:
+            # 키 오류 · 한도 초과 · 타임아웃 · JSON 이 아닌 응답
+            # — 처리 안 된 500 대신 「지금은 못 씀」
             raise Unavailable("장소 검색을 지금 쓸 수 없어요 — 잠시 뒤 다시 해 주세요") from e
-        return [_parse(p) for p in res.json().get("places", [])]
+        return [_parse(p) for p in places]
 
 
 def _parse(p: dict) -> FoundPlace:

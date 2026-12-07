@@ -828,8 +828,16 @@
             "title": "Notice Url"
           },
           "official_url": {
-            "title": "Official Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "공식 사이트. 없으면 null",
+            "title": "Official Url"
           },
           "parking": {
             "enum": [
@@ -886,7 +894,6 @@
           "name_ja",
           "category",
           "area_id",
-          "official_url",
           "parking",
           "reservation_required",
           "fee_status"

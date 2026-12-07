@@ -78,7 +78,7 @@ class AdmissionTicket(BaseModel):
 
 
 class SpotDetail(SpotSummary):
-    official_url: str
+    official_url: str | None = Field(default=None, description="공식 사이트. 없으면 null")
     notice_url: str | None = None
     parking: Literal["yes", "no", "unknown"]
     reservation_required: bool
