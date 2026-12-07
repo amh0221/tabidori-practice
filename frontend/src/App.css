@@ -1,0 +1,11 @@
+/* App 전용 — 구석의 백엔드 연결 표시.
+   왼쪽 아래는 구글 지도 로고·출처 자리라 가리면 안 된다(지도 약관의 출처 표기) → 왼쪽 위 */
+.health-pill {
+  position: fixed;
+  left: 12px;
+  top: 8px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--color-indigo-100);
+  opacity: 0.7;
+}

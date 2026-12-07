@@ -1,0 +1,364 @@
+{
+  "scenario": "area-only",
+  "title": "교토 · 지역만",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "ask",
+              "cards"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬어 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬어 갈 곳 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬어 갈 곳 위주로 골랐어"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬어 갈 곳 위주로 골랐어요.",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "ask",
+            "component": "DateAsk",
+            "question": "언제 가세요? 날짜를 알면 문 닫는 곳과 날씨를 미리 볼 수 있어요.",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "c1",
+              "c2",
+              "c3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "c1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "걸어 다니며 단풍 보기 좋은 산책 코스예요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "c2",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍과 야경을 함께 즐길 수 있어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "c3",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "걷다가 말차 한 잔 하며 쉬어 가기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, ask, cards])\nnote = Note(\"교토에 내려앉았어요. 걷거나 대중교통으로 다니실 거라 가까운 절과 쉬어 갈 곳 위주로 골랐어요.\", sticker=\"maple\")\nask = DateAsk(\"언제 가세요? 날짜를 알면 문 닫는 곳과 날씨를 미리 볼 수 있어요.\", Event(\"pick_date\"))\ncards = Row([c1, c2, c3])\nc1 = SpotCard(\"nanzenji\", \"걸어 다니며 단풍 보기 좋은 산책 코스예요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\nc2 = SpotCard(\"eikando\", \"단풍과 야경을 함께 즐길 수 있어요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\nc3 = SpotCard(\"ippodo\", \"걷다가 말차 한 잔 하며 쉬어 가기 좋아요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.82,
+    "total_s": 3.16,
+    "usage": {
+      "inp": 3649,
+      "out": 377
+    },
+    "problems": []
+  }
+}

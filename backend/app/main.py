@@ -5,10 +5,12 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.core.errors import AppError
 from app.domains.admin.router import router as admin_router
+from app.domains.areas.router import router as areas_router
 from app.domains.auth.router import router as auth_router
 from app.domains.chat.router import router as chat_router
 from app.domains.closure.router import router as closure_router
 from app.domains.health.router import router as health_router
+from app.domains.intake.router import router as intake_router
 from app.domains.me.router import router as me_router
 from app.domains.plans.router import router as plans_router
 from app.domains.spots.router import router as spots_router
@@ -18,6 +20,8 @@ from app.domains.webhooks.router import router as webhooks_router
 
 # /docs 에 나오는 묶음의 순서와 설명. 사용자가 거치는 순서대로 둔다
 OPENAPI_TAGS = [
+    {"name": "areas", "description": "시작 화면 — 고를 수 있는 여행 지역"},
+    {"name": "intake", "description": "시작 화면 — 한 줄을 일정표 칸으로 받아 적기"},
     {"name": "일정", "description": "일정 하나 = 채팅 스레드 하나"},
     {"name": "트레이", "description": "담은 스팟. 바꾸는 API 는 모두 같은 편집 함수를 거친다"},
     {"name": "스팟 찾기"},
@@ -59,6 +63,8 @@ app.add_middleware(
 
 # 한 줄에 하나 — 다른 브랜치에서 라우터를 더해도 줄 단위로 합쳐지게
 app.include_router(health_router)
+app.include_router(areas_router)
+app.include_router(intake_router)
 app.include_router(plans_router)
 app.include_router(tray_router)
 app.include_router(spots_router)

@@ -12,7 +12,9 @@ config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url)
 
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    # 기본값(True)은 이미 만들어진 로거를 모두 끈다.
+    # 테스트가 같은 프로세스에서 마이그레이션을 돌리면 앱 로그가 사라진다
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 target_metadata = Base.metadata
 

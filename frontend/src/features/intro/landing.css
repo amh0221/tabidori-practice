@@ -1,0 +1,544 @@
+/* 착지 직후 장면 — 대화 패널 · 조건 칩 · 지도 위 메모 카드 · 종이새 (Landing.tsx) */
+.landing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none; /* 지도 위에 떠 있는 것만 누른다 */
+}
+
+/* 조건 칩: 일정표에서 떼어 온 종이 라벨 */
+.trip-tags {
+  position: absolute;
+  top: var(--space-6);
+  left: var(--space-6);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trip-tag {
+  position: relative;
+  padding: 2px 14px 2px 22px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-paper-line);
+  border-radius: 3px;
+  box-shadow: 0 3px 6px rgb(5 12 28 / 0.15);
+  font-family: var(--font-hand);
+  font-size: 22px;
+  color: var(--color-text);
+}
+/* 펀치 구멍 */
+.trip-tag::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 50%;
+  margin-top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-indigo-50);
+  border: 1px solid var(--color-paper-line);
+}
+
+/* 대화 패널 — 종이새가 펼쳐진 종이. 자리는 panel.ts 의 panelRect · Landing.tsx 의 INSET.right 와 맞춘다 */
+.advisor {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  bottom: var(--space-6);
+  width: min(360px, calc(100% - 48px));
+  box-sizing: border-box;
+}
+/*
+ * 종이새가 물어 온 항공우편 편지. 꾸밈은 가장자리(위쪽 줄무늬)와 머리(우표 · 소인)에만 —
+ * 본문은 오래 읽는 곳이라 비워 둔다. 접힌 자국은 선으로만 보여 걷어냈다(12/03 현우)
+ */
+.advisor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: calc(var(--space-4) + 6px) var(--space-4) var(--space-4);
+  background: var(--color-paper);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-paper);
+  pointer-events: auto;
+  overflow: hidden;
+}
+/* 항공우편 테두리 — 朱 · 藍 사선. 가늘고 옅게 */
+.advisor::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  opacity: 0.75;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-commit) 0 9px,
+    transparent 9px 14px,
+    var(--color-indigo-700) 14px 23px,
+    transparent 23px 28px
+  );
+}
+/* 펼쳐진 종이와 바뀐 뒤 글자가 떠오른다(종이 자체는 바로 — 펼친 종이와 같은 자리 · 같은 색) */
+.advisor > * {
+  animation: advisor-in 220ms var(--ease-out) both;
+}
+@keyframes advisor-in {
+  from {
+    opacity: 0;
+  }
+}
+.advisor-head {
+  position: relative;
+  padding-right: 72px; /* 우표 자리 */
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-paper-line);
+}
+.advisor-head .stamp {
+  top: -4px;
+  right: 0;
+}
+.advisor-title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 30px;
+  font-weight: 400;
+}
+.advisor-title-sub {
+  font-size: 20px;
+  color: var(--color-text-sub);
+}
+/* 대화. 내 말은 오른쪽 남색, 타비도리 는 왼쪽 종이 말풍선에 이름과 새 */
+.advisor-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.msg {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.msg.is-me {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 12px 12px 2px 12px;
+  background: var(--color-night);
+  color: var(--color-paper);
+  overflow-wrap: anywhere;
+}
+.msg.is-bird {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+.msg-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-paper-shade);
+}
+.msg-main {
+  flex: 1;
+  min-width: 0;
+}
+.msg-who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+.msg-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: 2px 12px 12px 12px;
+  background: #fffaf0;
+}
+/* 답장 API 가 붙기 전의 안내 — 누가 한 말이 아니라 화면의 알림 */
+.advisor-compose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* 잠근 이유 — 입력란 바로 아래 한 줄 */
+.advisor-busy {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+.advisor-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radius-control);
+  background: #fffaf0;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px; /* 16px 아래면 iOS 가 입력할 때 화면을 확대한다 */
+}
+.advisor-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.advisor-input:focus-visible {
+  outline: 2px solid var(--color-indigo-700);
+  outline-offset: 1px;
+}
+/* 말 · 기다림은 따로 상자를 두지 않고 말풍선 안 종이 위에 바로 적는다 */
+.advisor-say,
+.advisor-wait {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.advisor-wait {
+  color: var(--color-text-sub);
+}
+/* 점 세 개가 차례로 떠오른다 — 글이 멈춰 있어도 아직 일하는 중임을 보여 준다 */
+.wait-dots {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.wait-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: wait-dot 1.2s ease-in-out infinite;
+}
+.wait-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.wait-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes wait-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.3;
+    translate: 0 0;
+  }
+  30% {
+    opacity: 1;
+    translate: 0 -3px;
+  }
+}
+/* 말이 나온 뒤에는 말풍선 맨 아래에 점만 — 말풍선이 세로 flex 라 늘어나지 않게 */
+.wait-dots.is-trailing {
+  align-self: flex-start;
+  margin-left: 0;
+  padding: 4px 0;
+  color: var(--color-text-sub);
+}
+.advisor-error {
+  padding: var(--space-3);
+  border: 1px solid var(--color-violation);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-violation);
+  font-size: 14px;
+}
+.advisor-error p {
+  margin: 0 0 var(--space-2);
+}
+.advisor-restart {
+  align-self: flex-start;
+}
+
+/*
+ * 지도 핀 자리(map/maps2d.ts 가 만든 요소). 구글이 이 요소의 아래 가운데를 좌표에 맞춘다 —
+ * 그래서 요소 자체는 점 크기로 두고, 카드 · 꼬리표는 점 바깥에 띄운다(카드를 어느 쪽에 펴도 점이 움직이지 않게)
+ */
+.spot-pin {
+  position: relative;
+  width: 18px;
+  height: 18px;
+}
+/* 가까워서 묶인 핀 — 대표 꼬리표("이름 외 n곳")만 남긴다 */
+.spot-pin.is-merged {
+  visibility: hidden;
+}
+/* 점은 작아도 누르기 쉽게 — 보이지 않는 44px 누름 영역 */
+.spot-pin-dot::after {
+  content: '';
+  position: absolute;
+  inset: -15px;
+}
+.spot-pin-dot {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  border-radius: 50%;
+  background: var(--color-indigo-700);
+  border: 2px solid var(--color-surface);
+  box-shadow: 0 1px 3px rgb(5 12 28 / 0.35);
+}
+/* 펼친 카드 덩어리(카드 + 접기 단추). 기본은 점 위, 다른 핀을 가리면 옆 · 아래(usePinLayout) */
+.spot-pin-card {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  rotate: -2deg;
+}
+/* 핀 옆 메모지 카드: 종이 + 마스킹테이프 + 손글씨 이름 */
+.spot-pin .part-card {
+  position: relative;
+  width: 200px;
+  padding: var(--space-6) var(--space-4) var(--space-3);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 10px 22px rgb(5 12 28 / 0.22);
+}
+/* 카드 접기 — 오른쪽 위 모서리. 작아도 누르기 쉽게 보이지 않는 44px 누름 영역 */
+.spot-pin-close {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--color-paper-line);
+  border-radius: 50%;
+  background: var(--color-paper);
+  box-shadow: 0 2px 4px rgb(5 12 28 / 0.2);
+  color: var(--color-text-sub);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.spot-pin-close::after {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.spot-pin-close:hover,
+.spot-pin-close:focus-visible {
+  border-color: var(--color-indigo-700);
+  color: var(--color-text);
+}
+.spot-pin .part-card::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 66px;
+  height: 20px;
+  translate: -50% 0;
+  rotate: 3deg;
+  background: color-mix(in srgb, var(--color-paper-line) 70%, transparent);
+}
+.spot-pin.is-side-down .spot-pin-card {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+.spot-pin.is-side-left .spot-pin-card,
+.spot-pin.is-side-right .spot-pin-card {
+  bottom: auto;
+  top: 50%;
+  translate: 0 -50%;
+}
+.spot-pin.is-side-left .spot-pin-card {
+  left: auto;
+  right: calc(100% + 8px);
+}
+.spot-pin.is-side-right .spot-pin-card {
+  left: calc(100% + 8px);
+}
+.spot-pin .part-card-name {
+  font-family: var(--font-hand);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* 접힌 카드 — 이름 꼬리표만, 점 위. 누르면 그 카드가 펼쳐진다(펼친 카드는 한 번에 하나) */
+.spot-pin-label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  padding: 2px 10px;
+  border: 1px solid var(--color-paper-line);
+  border-radius: 3px;
+  background: var(--color-paper);
+  box-shadow: 0 3px 6px rgb(5 12 28 / 0.18);
+  font-family: var(--font-hand);
+  font-size: 20px;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.spot-pin-label:hover,
+.spot-pin-label:focus-visible {
+  border-color: var(--color-indigo-700);
+}
+
+/* 화면 밖으로 나간 스팟 — 보이는 지도 가장자리에 붙는 종이 꼬리표. 자리는 OffscreenTags 가 창 px 로 준다 */
+.edge-tags {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.edge-tag {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  padding: 2px 10px 2px 6px;
+  border: 1px solid var(--color-paper-line);
+  border-radius: 3px;
+  background: var(--color-paper);
+  box-shadow: 0 3px 6px rgb(5 12 28 / 0.18);
+  font-family: var(--font-hand);
+  font-size: 18px;
+  color: var(--color-text);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.edge-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edge-tag:hover,
+.edge-tag:focus-visible {
+  border-color: var(--color-indigo-700);
+}
+/* 붙는 가장자리 쪽으로 꼬리표를 민다 — 오른쪽이면 꼬리표의 오른쪽 끝이 가장자리에. 화살표는 바깥을 향한다 */
+.edge-tag.is-right {
+  translate: -100% -50%;
+  flex-direction: row-reverse;
+  padding: 2px 6px 2px 10px;
+}
+.edge-tag.is-left {
+  translate: 0 -50%;
+}
+.edge-tag.is-top {
+  translate: -50% 0;
+}
+.edge-tag.is-bottom {
+  translate: -50% -100%;
+}
+.edge-tag-arrow {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--color-indigo-700);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 패널에서 첫 카드로 메모를 물고 날아가는 종이새 (2D). 자리 · 방향은 Landing.tsx 가 준다 */
+.paper-bird,
+.paper-bird-memo.is-falling {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.paper-bird svg {
+  display: block;
+  animation: bird-flap 180ms ease-in-out infinite alternate;
+}
+/* 날갯짓 — 2D 라 위아래로 눌렀다 편다 */
+@keyframes bird-flap {
+  to {
+    scale: 1 0.7;
+  }
+}
+/* 부리에 문 접힌 메모 */
+.paper-bird-memo {
+  position: absolute;
+  width: 10px;
+  height: 8px;
+  background: #fffaf0;
+  border: 1px solid var(--color-indigo-700);
+  border-radius: 1px;
+  rotate: 18deg;
+}
+/* 새가 메모를 놓기 전까지 그 카드는 숨긴다. visibility 라 보이지 않는 동안 누르거나 포커스할 수도 없다 */
+.spot-pin.is-pending .spot-pin-card {
+  visibility: hidden;
+}
+/* 메모가 꽂힌 점에서 카드가 자라난다. 기준점 = 점 가운데(카드에서 간격 8px + 점 반지름 9px 떨어진 곳) */
+.spot-pin.is-delivered .spot-pin-card {
+  transform-origin: 50% calc(100% + 17px);
+  animation: memo-open 420ms var(--ease-out);
+}
+.spot-pin.is-delivered.is-side-down .spot-pin-card {
+  transform-origin: 50% -17px;
+}
+.spot-pin.is-delivered.is-side-left .spot-pin-card {
+  transform-origin: calc(100% + 17px) 50%;
+}
+.spot-pin.is-delivered.is-side-right .spot-pin-card {
+  transform-origin: -17px 50%;
+}
+@keyframes memo-open {
+  from {
+    opacity: 0.4;
+    transform: scale(0.06) rotate(-25deg);
+  }
+}
+.paper-bird-body {
+  fill: var(--color-paper);
+  stroke: var(--color-indigo-700);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.paper-bird-crease {
+  stroke: var(--color-indigo-700);
+  stroke-width: 1.8;
+}
+
+@media (max-width: 600px) {
+  /* 좁은 화면: 패널은 아래 절반. 칩과 겹치지 않게 */
+  .advisor {
+    top: auto;
+    left: var(--space-3);
+    right: var(--space-3);
+    bottom: var(--space-3);
+    width: auto;
+    height: 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advisor > * {
+    animation: none;
+  }
+  /* 움직임 없이도 "쓰는 중" 글과 멈춘 점으로 전해진다 */
+  .wait-dots i {
+    animation: none;
+  }
+  .wait-dots i {
+    opacity: 0.6;
+  }
+}

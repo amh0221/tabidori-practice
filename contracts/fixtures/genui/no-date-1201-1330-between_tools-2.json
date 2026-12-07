@@ -1,0 +1,352 @@
+{
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "focus",
+              "cards",
+              "ask"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차,"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요."
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로 쉬어"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로 쉬어 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로 쉬어 가는 흐름이 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로 쉬어 가는 흐름이 어울려요.",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "eikando"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "card1",
+              "card2",
+              "card3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍으로 이름난 절이라 '단풍'을 바란 마음에 가장 가까워요.",
+            "onAdd": {
+              "event": {
+                "name": "add",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍 사이를 천천히 걷는 산책 코스예요.",
+            "onAdd": {
+              "event": {
+                "name": "add",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card3",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "단풍 구경 뒤에 말차로 한숨 돌리기 좋은 곳이에요.",
+            "onAdd": {
+              "event": {
+                "name": "add",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "ask",
+            "component": "DateAsk",
+            "question": "단풍 상태와 영업을 확인하려면 가시는 날짜가 필요해요.",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, focus, cards, ask])\nnote = Note(\"단풍과 말차, 교토에서 둘 다 챙길 수 있어요. 단풍 절을 먼저 걷고 말차로 쉬어 가는 흐름이 어울려요.\", sticker=\"maple\")\nfocus = MapFocus(\"eikando\")\ncards = Row([card1, card2, card3])\ncard1 = SpotCard(\"eikando\", \"단풍으로 이름난 절이라 '단풍'을 바란 마음에 가장 가까워요.\", Event(\"add\", {spotId: \"eikando\"}))\ncard2 = SpotCard(\"nanzenji\", \"단풍 사이를 천천히 걷는 산책 코스예요.\", Event(\"add\", {spotId: \"nanzenji\"}))\ncard3 = SpotCard(\"ippodo\", \"단풍 구경 뒤에 말차로 한숨 돌리기 좋은 곳이에요.\", Event(\"add\", {spotId: \"ippodo\"}))\nask = DateAsk(\"단풍 상태와 영업을 확인하려면 가시는 날짜가 필요해요.\", Event(\"pick_date\"))\n</a2ui>",
+  "measure": {
+    "first_part_s": 1.01,
+    "total_s": 3.43,
+    "usage": {
+      "inp": 3658,
+      "out": 398
+    },
+    "problems": []
+  }
+}

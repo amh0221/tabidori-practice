@@ -1,0 +1,198 @@
+{
+  "scenario": "area-only",
+  "title": "교토 · 지역만",
+  "model": "claude-sonnet-5-5 · adaptive",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "mapFocus",
+              "dateAsk",
+              "wishAsk",
+              "rowCards"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 곳부"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 곳부터 골"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 곳부터 골라 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 곳부터 골라 봤어요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "mapFocus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, mapFocus, dateAsk, wishAsk, rowCards])\nnote = Note(\"교토에 내려앉았어요. 걷고 대중교통으로 다니기 좋은 곳부터 골라 봤어요.\", \"info\", \"maple\")\nmapFocus = MapFocus(\"nanzenji\")\ndateAsk = DateAsk(\"가는 날을 알면 그날 문 여는 곳과 날씨를 맞춰 볼 수 있어요.\", {event: \"pick_date\"})\nwishAsk = ChoiceChips(\"이번 교토에서 가장 끌리는 건 뭐예요?\", [\"단풍 보며 산책\", \"말차 한 잔\", \"전망 좋은 절\", \"비 와도 좋은 실내\"], {event: \"choose_wish\"})\nrowCards = Row([cardNanzenji, cardIppodo])\ncardNanzenji = SpotCard(\"nanzenji\", \"걸으면서 단풍을 보기 좋은 절이에요.\", {event: \"add_spot\"})\ncardIppodo = SpotCard(\"ippodo\", \"걷다 쉬어 가며 말차 한 잔 하기 좋아요.\", {event: \"add_spot\"})\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.84,
+    "total_s": 3.53,
+    "usage": {
+      "inp": 3603,
+      "out": 423
+    },
+    "problems": [
+      "Validation failed for component 'DateAsk': components.dateAsk.onPick.event: Expected dictionary or instance of EventBody, received string (input should be a valid dictionary or instance of EventBody)"
+    ]
+  }
+}

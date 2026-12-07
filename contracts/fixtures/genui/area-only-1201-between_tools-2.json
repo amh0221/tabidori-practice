@@ -1,0 +1,327 @@
+{
+  "scenario": "area-only",
+  "title": "교토 · 지역만",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "dateAsk",
+              "cards",
+              "modeChips"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요."
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기 좋은 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기 좋은 곳부"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기 좋은 곳부터 골라 봤어"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "교토에 내려앉았어요. 걷거나 대중교통으로 다니기 좋은 곳부터 골라 봤어요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "dateAsk",
+            "component": "DateAsk",
+            "question": "언제 가시나요? 날짜를 알면 휴무와 날씨를 같이 볼 수 있어요.",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "card1",
+              "card2",
+              "card3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "걸어서 단풍 산책하기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍과 야경을 함께 즐길 수 있어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card3",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "걷다가 말차 한 잔 쉬어 가기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "modeChips",
+            "component": "ChoiceChips",
+            "question": "어떤 여행을 바라세요?",
+            "options": [
+              "단풍 위주",
+              "말차와 카페",
+              "조용한 산책",
+              "야경"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "choose_wish"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, dateAsk, cards, modeChips])\nnote = Note(\"교토에 내려앉았어요. 걷거나 대중교통으로 다니기 좋은 곳부터 골라 봤어요.\", \"info\", \"maple\")\ndateAsk = DateAsk(\"언제 가시나요? 날짜를 알면 휴무와 날씨를 같이 볼 수 있어요.\", Event(\"pick_date\"))\ncards = Row([card1, card2, card3])\ncard1 = SpotCard(\"nanzenji\", \"걸어서 단풍 산책하기 좋아요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncard2 = SpotCard(\"eikando\", \"단풍과 야경을 함께 즐길 수 있어요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\ncard3 = SpotCard(\"ippodo\", \"걷다가 말차 한 잔 쉬어 가기 좋아요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\nmodeChips = ChoiceChips(\"어떤 여행을 바라세요?\", [\"단풍 위주\", \"말차와 카페\", \"조용한 산책\", \"야경\"], Event(\"choose_wish\"))\nMapFocus(\"nanzenji\")\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.89,
+    "total_s": 3.46,
+    "usage": {
+      "inp": 3602,
+      "out": 440
+    },
+    "problems": [
+      "Standalone statement did not compile to a valid function call: _inline_1 - Help: Please correct the syntax error in your Express DSL."
+    ]
+  }
+}
