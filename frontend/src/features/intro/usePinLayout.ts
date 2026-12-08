@@ -87,6 +87,11 @@ export function usePinLayout(
     return () => cancelAnimationFrame(raf)
   }, [measure, shown])
 
+  // 펼친 카드는 다른 핀(점 · 이름표) 위에 — 옆 핀의 꼬리표가 카드를 뚫고 나오지 않게(12/08 QA)
+  useEffect(() => {
+    for (const [id, pin] of Object.entries(pins)) pin?.front?.(id === shown)
+  }, [pins, shown])
+
   const isOpen = useCallback((id: string) => id === shown, [shown])
   const tag = useCallback(
     (id: string) => {
