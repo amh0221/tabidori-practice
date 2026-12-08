@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+import app.models  # noqa: F401 — 표 모델을 전부 등록한다. 빠지면 외래키가 가리키는 표(users)를 못 찾는다
 from app.core.config import settings
 from app.core.errors import AppError
 from app.domains.admin.router import router as admin_router
