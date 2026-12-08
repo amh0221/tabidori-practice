@@ -231,3 +231,9 @@ async def test_찾은_곳은_화면보다_먼저_나가고_다음_답장에도_�
     assert again[0]["type"] == "found" and "ChIJ-sannen" in again[0]["spots"]
     assert "산넨자카 (id: ChIJ-sannen)" in seen[0][-1]["content"]
     assert len(search.calls) == 1  # 다시 검색하지 않는다
+
+
+def test_블록_밖의_말에_진행_보고와_안쪽_말을_쓰지_말라고_이른다():
+    # 실측(12/08): 「spots가 비어 있으니 … 확인하겠습니다」 「wish에 맞는 곳이 확인됐습니다」가
+    # 말풍선에 그대로 나왔다
+    assert "일하는 과정을 보고하지 않는다" in ui.RULES and "안쪽 말도 쓰지 않는다" in ui.RULES
