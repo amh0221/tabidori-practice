@@ -619,10 +619,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 확정하기
+         * 확정하기
          * @description 로그인이 필요하다. 익명 일정을 계정으로 옮기고 확정한다.
          *     위반이 남아 있으면 감수한 채로 확정한다.
-         *     [수정하기]로 만든 초안이면 옛 확정본을 지운다.
+         *     [수정하기]로 만든 초안이면 옛 확정본을 지운다. Google 캘린더에 넣는 링크를 함께 준다.
          */
         post: operations["confirm_api_plans__plan_id__confirm_post"];
         delete?: never;
@@ -706,11 +706,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 검증 결과
-         * @description 패턴 ①②③, 구간별 이동시간 · 도착 시각, 위반 목록, 병목.
-         *     이동시간은 30분만 보관(약관)하므로 지나면 다시 계산한다.
-         *
-         *     **미정:** 결과 화면을 새로 설계하면서 모양이 바뀔 수 있다.
+         * 검증 결과
+         * @description 패턴(mine · A · B), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.
+         *     이동시간은 30분만 보관(약관)하므로 지나면 같은 트레이로 다시 계산한다.
          */
         get: operations["get_result_api_plans__plan_id__result_get"];
         put?: never;
@@ -840,10 +838,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 검증하기
-         * @description 이동시간 · 영업시간 · 날씨 · 임시휴무를 모아 방문 순서를 계산한다.
-         *     진행 체크리스트를 스트림(SSE)으로 보낸다.
-         *     두 탭이 동시에 눌러도 한쪽만 시작한다. 첫 검증이면 여행 팁도 만든다.
+         * 검증하기
+         * @description 이동시간 · 영업시간 · 날씨를 모아 방문 순서를 계산한다.
+         *     진행 체크리스트를 스트림(SSE)으로 보내고, 끝나면 결과는 GET /result 로 받는다.
+         *     두 탭이 동시에 눌러도 한쪽만 시작한다.
          */
         post: operations["verify_api_plans__plan_id__verify_post"];
         delete?: never;
@@ -1197,6 +1195,15 @@ export interface components {
             extensions?: components["schemas"]["Extensions"] | null;
         };
         ComponentId: string;
+        /** ConfirmResponse */
+        ConfirmResponse: {
+            /**
+             * Calendar Url
+             * @description Google 캘린더에 일정을 넣는 링크
+             */
+            calendar_url: string;
+            plan: components["schemas"]["PlanResponse"];
+        };
         /**
          * CreatePlanRequest
          * @description 착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다.
@@ -1380,6 +1387,25 @@ export interface components {
              */
             status: "ok";
         };
+        /** Leg */
+        Leg: {
+            /**
+             * Estimated
+             * @description true 면 경로 API 없이 직선거리로 어림한 값
+             */
+            estimated: boolean;
+            /** From Place Id */
+            from_place_id: string;
+            /** Minutes */
+            minutes: number;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "walk" | "car" | "transit";
+            /** To Place Id */
+            to_place_id: string;
+        };
         /**
          * LoopAWebhook
          * @description Agent Server 가 임시휴무 확인을 끝내고 보내는 결과.
@@ -1553,6 +1579,29 @@ export interface components {
              * @description 기간 시작 MM-DD
              */
             start_md: string;
+        };
+        /** Pattern */
+        Pattern: {
+            /**
+             * End At
+             * Format: time
+             * @description 마지막 스팟을 떠나는 시각
+             */
+            end_at: string;
+            /**
+             * Kind
+             * @description mine = 내 순서 · A = 가까운 곳부터 · B = 일찍 닫는 곳부터
+             * @enum {string}
+             */
+            kind: "mine" | "A" | "B";
+            /** Legs */
+            legs: components["schemas"]["Leg"][];
+            /** Stops */
+            stops: components["schemas"]["Stop"][];
+            /** Total Move Min */
+            total_move_min: number;
+            /** Violations */
+            violations: components["schemas"]["Violation"][];
         };
         /**
          * Photo
@@ -1948,6 +1997,31 @@ export interface components {
              */
             wish?: string | null;
         };
+        /** Stop */
+        Stop: {
+            /**
+             * Arrive At
+             * Format: time
+             */
+            arrive_at: string;
+            /** Dwell Min */
+            dwell_min: number;
+            /**
+             * Leave At
+             * Format: time
+             */
+            leave_at: string;
+            /** Name */
+            name: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Wait Min
+             * @description 문 열 때까지 기다린 시간(분)
+             * @default 0
+             */
+            wait_min: number;
+        };
         /**
          * SurfaceData
          * @description 한 화면의 데이터 모델 루트.
@@ -2140,6 +2214,34 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VerifyResult */
+        VerifyResult: {
+            /**
+             * Bottleneck
+             * @description 가장 문제인 곳 한 줄
+             */
+            bottleneck?: string | null;
+            /**
+             * Patterns
+             * @description mine 은 항상 있고 A · B 는 순서가 다를 때만
+             */
+            patterns: components["schemas"]["Pattern"][];
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Tray Version
+             * @description 이 결과를 낸 트레이 버전
+             */
+            tray_version: number;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+        };
         /** VerifySummary */
         VerifySummary: {
             /**
@@ -2158,6 +2260,24 @@ export interface components {
              * @description 내 순서의 위반 수
              */
             violation_count: number;
+        };
+        /** Violation */
+        Violation: {
+            /**
+             * Message
+             * @description 화면에 보이는 한국어 설명
+             */
+            message: string;
+            /**
+             * Place Id
+             * @description 일정 전체 위반(마감 시각 초과)이면 비어 있다
+             */
+            place_id?: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "closed_day" | "after_closing" | "over_end_time" | "rain_outdoor";
         };
         /**
          * WeatherNoticeComponent
@@ -3590,7 +3710,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConfirmResponse"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 검증 전 · 검증 뒤 트레이가 바뀜 · 이미 확정됨 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3600,15 +3747,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3795,7 +3933,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["VerifyResult"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 아직 검증하지 않음 · 검증 뒤 트레이가 바뀜 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3805,15 +3961,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4146,13 +4293,41 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description progress · end 이벤트 스트림 */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": unknown;
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description 트레이가 비었거나 날짜가 없음 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이미 검증 중 · 확인 카드 대기 중 · 확정된 일정 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4162,15 +4337,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

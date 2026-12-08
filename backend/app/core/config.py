@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     places_per_minute: int = 10
     places_daily_limit: int = 300
 
+    # 검증할 때 이동시간 · 날씨. 끄거나 키가 없으면 직선거리 어림값으로 계산한다
+    use_routes_api: bool = True
+    rapidapi_key: str = ""
+    use_navitime: bool = True
+    navitime_max_calls: int = 60
+    open_meteo_url: str = "https://api.open-meteo.com/v1/forecast"
+
     # demo = Claude 를 부르지 않고 시연용 결과 (임시휴무 확인)
     loopa_mode: str = ""
     # Agent Server 가 임시휴무 결과를 보낼 때 붙이는 비밀 토큰

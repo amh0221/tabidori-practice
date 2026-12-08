@@ -695,6 +695,24 @@
       "ComponentId": {
         "type": "string"
       },
+      "ConfirmResponse": {
+        "properties": {
+          "calendar_url": {
+            "description": "Google 캘린더에 일정을 넣는 링크",
+            "title": "Calendar Url",
+            "type": "string"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanResponse"
+          }
+        },
+        "required": [
+          "plan",
+          "calendar_url"
+        ],
+        "title": "ConfirmResponse",
+        "type": "object"
+      },
       "CreatePlanRequest": {
         "description": "착지할 때 시작 화면(종이 일정표)에 적은 값으로 일정을 만든다.\n\n지역만 필수다. 첫 스팟 도착 시각은 받지 않고 09:00 으로 시작한다(필터에서 바꾼다).",
         "properties": {
@@ -1043,6 +1061,45 @@
           "service"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "Leg": {
+        "properties": {
+          "estimated": {
+            "description": "true 면 경로 API 없이 직선거리로 어림한 값",
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "from_place_id": {
+            "title": "From Place Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "walk",
+              "car",
+              "transit"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "to_place_id": {
+            "title": "To Place Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_place_id",
+          "to_place_id",
+          "mode",
+          "minutes",
+          "estimated"
+        ],
+        "title": "Leg",
         "type": "object"
       },
       "LoopAWebhook": {
@@ -1512,6 +1569,61 @@
           "close_time"
         ],
         "title": "OpeningHours",
+        "type": "object"
+      },
+      "Pattern": {
+        "properties": {
+          "end_at": {
+            "description": "마지막 스팟을 떠나는 시각",
+            "format": "time",
+            "title": "End At",
+            "type": "string"
+          },
+          "kind": {
+            "description": "mine = 내 순서 · A = 가까운 곳부터 · B = 일찍 닫는 곳부터",
+            "enum": [
+              "mine",
+              "A",
+              "B"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/Leg"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "stops": {
+            "items": {
+              "$ref": "#/components/schemas/Stop"
+            },
+            "title": "Stops",
+            "type": "array"
+          },
+          "total_move_min": {
+            "title": "Total Move Min",
+            "type": "integer"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "title": "Violations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "stops",
+          "legs",
+          "violations",
+          "total_move_min",
+          "end_at"
+        ],
+        "title": "Pattern",
         "type": "object"
       },
       "Photo": {
@@ -2501,6 +2613,47 @@
         "title": "StartChatRequest",
         "type": "object"
       },
+      "Stop": {
+        "properties": {
+          "arrive_at": {
+            "format": "time",
+            "title": "Arrive At",
+            "type": "string"
+          },
+          "dwell_min": {
+            "title": "Dwell Min",
+            "type": "integer"
+          },
+          "leave_at": {
+            "format": "time",
+            "title": "Leave At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "wait_min": {
+            "default": 0,
+            "description": "문 열 때까지 기다린 시간(분)",
+            "title": "Wait Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place_id",
+          "name",
+          "arrive_at",
+          "leave_at",
+          "dwell_min"
+        ],
+        "title": "Stop",
+        "type": "object"
+      },
       "SurfaceData": {
         "additionalProperties": false,
         "description": "한 화면의 데이터 모델 루트.",
@@ -2978,6 +3131,53 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "VerifyResult": {
+        "properties": {
+          "bottleneck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "가장 문제인 곳 한 줄",
+            "title": "Bottleneck"
+          },
+          "patterns": {
+            "description": "mine 은 항상 있고 A · B 는 순서가 다를 때만",
+            "items": {
+              "$ref": "#/components/schemas/Pattern"
+            },
+            "title": "Patterns",
+            "type": "array"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "tray_version": {
+            "description": "이 결과를 낸 트레이 버전",
+            "title": "Tray Version",
+            "type": "integer"
+          },
+          "verified_at": {
+            "format": "date-time",
+            "title": "Verified At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "verified_at",
+          "tray_version",
+          "patterns"
+        ],
+        "title": "VerifyResult",
+        "type": "object"
+      },
       "VerifySummary": {
         "properties": {
           "tray_version": {
@@ -3004,6 +3204,43 @@
           "tray_version"
         ],
         "title": "VerifySummary",
+        "type": "object"
+      },
+      "Violation": {
+        "properties": {
+          "message": {
+            "description": "화면에 보이는 한국어 설명",
+            "title": "Message",
+            "type": "string"
+          },
+          "place_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "일정 전체 위반(마감 시각 초과)이면 비어 있다",
+            "title": "Place Id"
+          },
+          "type": {
+            "enum": [
+              "closed_day",
+              "after_closing",
+              "over_end_time",
+              "rain_outdoor"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "message"
+        ],
+        "title": "Violation",
         "type": "object"
       },
       "WeatherNoticeComponent": {
@@ -4817,7 +5054,7 @@
     },
     "/api/plans/{plan_id}/confirm": {
       "post": {
-        "description": "로그인이 필요하다. 익명 일정을 계정으로 옮기고 확정한다.\n위반이 남아 있으면 감수한 채로 확정한다.\n[수정하기]로 만든 초안이면 옛 확정본을 지운다.",
+        "description": "로그인이 필요하다. 익명 일정을 계정으로 옮기고 확정한다.\n위반이 남아 있으면 감수한 채로 확정한다.\n[수정하기]로 만든 초안이면 옛 확정본을 지운다. Google 캘린더에 넣는 링크를 함께 준다.",
         "operationId": "confirm_api_plans__plan_id__confirm_post",
         "parameters": [
           {
@@ -4835,10 +5072,42 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmResponse"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 내 일정이 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "검증 전 · 검증 뒤 트레이가 바뀜 · 이미 확정됨"
           },
           "422": {
             "content": {
@@ -4849,19 +5118,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 확정하기",
+        "summary": "확정하기",
         "tags": [
           "검증 · 확정"
         ]
@@ -5090,7 +5349,7 @@
     },
     "/api/plans/{plan_id}/result": {
       "get": {
-        "description": "패턴 ①②③, 구간별 이동시간 · 도착 시각, 위반 목록, 병목.\n이동시간은 30분만 보관(약관)하므로 지나면 다시 계산한다.\n\n**미정:** 결과 화면을 새로 설계하면서 모양이 바뀔 수 있다.",
+        "description": "패턴(mine · A · B), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.\n이동시간은 30분만 보관(약관)하므로 지나면 같은 트레이로 다시 계산한다.",
         "operationId": "get_result_api_plans__plan_id__result_get",
         "parameters": [
           {
@@ -5108,10 +5367,32 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResult"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 내 일정이 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "아직 검증하지 않음 · 검증 뒤 트레이가 바뀜"
           },
           "422": {
             "content": {
@@ -5122,19 +5403,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 검증 결과",
+        "summary": "검증 결과",
         "tags": [
           "검증 · 확정"
         ]
@@ -5580,7 +5851,7 @@
     },
     "/api/plans/{plan_id}/verify": {
       "post": {
-        "description": "이동시간 · 영업시간 · 날씨 · 임시휴무를 모아 방문 순서를 계산한다.\n진행 체크리스트를 스트림(SSE)으로 보낸다.\n두 탭이 동시에 눌러도 한쪽만 시작한다. 첫 검증이면 여행 팁도 만든다.",
+        "description": "이동시간 · 영업시간 · 날씨를 모아 방문 순서를 계산한다.\n진행 체크리스트를 스트림(SSE)으로 보내고, 끝나면 결과는 GET /result 로 받는다.\n두 탭이 동시에 눌러도 한쪽만 시작한다.",
         "operationId": "verify_api_plans__plan_id__verify_post",
         "parameters": [
           {
@@ -5599,9 +5870,40 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "progress · end 이벤트 스트림"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "트레이가 비었거나 날짜가 없음"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "일정이 없거나 내 일정이 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "이미 검증 중 · 확인 카드 대기 중 · 확정된 일정"
           },
           "422": {
             "content": {
@@ -5612,19 +5914,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 검증하기",
+        "summary": "검증하기",
         "tags": [
           "검증 · 확정"
         ]

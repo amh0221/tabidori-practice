@@ -59,6 +59,23 @@ class PlacesClient:
             raise Unavailable("장소 검색을 지금 쓸 수 없어요 — 잠시 뒤 다시 해 주세요") from e
         return [_parse(p) for p in places]
 
+    def location(self, place_id: str) -> tuple[float, float] | None:
+        """큐레이션 밖 장소 좌표(검증용). 저장하지 않고 그때그때 묻는다."""
+        try:
+            res = self._http.get(
+                f"/places/{place_id}",
+                headers={"X-Goog-Api-Key": self.api_key, "X-Goog-FieldMask": "id,location"},
+            )
+            if res.status_code == 404:
+                return None
+            res.raise_for_status()
+            loc = res.json().get("location") or {}
+        except (httpx.HTTPError, ValueError):
+            return None
+        if "latitude" not in loc:
+            return None
+        return loc["latitude"], loc["longitude"]
+
 
 def _parse(p: dict) -> FoundPlace:
     loc = p.get("location") or {}

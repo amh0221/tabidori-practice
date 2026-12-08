@@ -2,6 +2,7 @@
 
 import datetime as dt
 import uuid
+from dataclasses import dataclass, field
 
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
@@ -38,6 +39,11 @@ CATEGORIES = [
     CategoryOut(code="cafe", name_ko="카페"),
     CategoryOut(code="etc", name_ko="기타"),
 ]
+
+
+# 비 올 때 판정: 큐레이션 스팟은 「실내」 태그가 있으면 실내, 없으면 실외로 본다
+# (스팟 등록 때 박물관 · 실내 시설에는 「실내」를 꼭 붙인다)
+INDOOR_TAG = "실내"
 
 
 def list_categories() -> list[CategoryOut]:
@@ -233,4 +239,31 @@ def names_of(db: Session, place_ids: list[str]) -> dict[str, tuple[str, bool]]:
             out[pid] = (name, False)
     for p in place_ids:
         out.setdefault(p, (p, False))
+    return out
+
+
+@dataclass
+class SpotInfo:
+    """검증 엔진에 넘기는 장소 정보."""
+
+    place_id: str
+    name: str
+    is_curated: bool
+    latitude: float | None = None
+    longitude: float | None = None
+    dwell_min: int | None = None
+    outdoor: bool = False  # 큐레이션 밖 장소는 태그가 없어 비 판정에서 뺀다
+    hours: list[OpeningHours] = field(default_factory=list)
+
+
+def spot_infos(db: Session, place_ids: list[str]) -> dict[str, SpotInfo]:
+    names = names_of(db, place_ids)
+    out = {p: SpotInfo(place_id=p, name=names[p][0], is_curated=names[p][1]) for p in place_ids}
+    spots = db.scalars(select(CuratedSpot).where(CuratedSpot.place_id.in_(place_ids))).all()
+    tags = _tags_of(db, [s.spot_id for s in spots])
+    for s in spots:
+        info = out[s.place_id]
+        info.latitude, info.longitude, info.dwell_min = s.latitude, s.longitude, s.dwell_min
+        info.outdoor = all(t.name_ko != INDOOR_TAG for t in tags[s.spot_id])
+        info.hours = _hours(db, s.spot_id)
     return out
