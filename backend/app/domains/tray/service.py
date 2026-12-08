@@ -201,3 +201,18 @@ def first_places(db: Session, plan_ids: list[uuid.UUID]) -> dict[uuid.UUID, str]
         TrayItemRow.plan_id.in_(plan_ids), TrayItemRow.position == 1
     )
     return {pid: place for pid, place in db.execute(q)}
+
+
+# ── 확정 일정 수정하기가 쓰는 함수 ──
+def copy_tray(db: Session, src: uuid.UUID, dst: uuid.UUID) -> None:
+    """확정본의 트레이를 수정용 초안으로 그대로 옮겨 담는다(순서 · 체류시간 · 이동수단)."""
+    db.add_all(
+        TrayItemRow(
+            plan_id=dst,
+            place_id=r.place_id,
+            position=r.position,
+            dwell_min=r.dwell_min,
+            mode_to_next=r.mode_to_next,
+        )
+        for r in _rows(db, src)
+    )

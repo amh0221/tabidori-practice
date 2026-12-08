@@ -16,6 +16,7 @@ from tabidori_contracts.plans import (
     MyPlansResponse,
     PlanFilters,
     PlanResponse,
+    UpdateFiltersRequest,
     VerifySummary,
 )
 
@@ -81,6 +82,82 @@ def to_response(db: Session, plan: Plan) -> PlanResponse:
         tray=tray_service.get_tray(db, plan),
         last_verify=last,
     )
+
+
+def update_filters(db: Session, plan: Plan, body: UpdateFiltersRequest) -> PlanFilters:
+    """보낸 칸만 바꾼다(null 이면 비우기 — 비울 수 없는 칸은 그대로)."""
+    if plan.status == "confirmed":
+        raise Conflict("확정된 일정은 [수정하기]로 고쳐 주세요")
+    if plan.status == "verifying" or plan.pending_confirm_at is not None:
+        raise Conflict("검증 중이거나 확인 카드를 기다리는 중이에요")
+    sent = body.model_dump(exclude_unset=True)
+    if "date" in sent and sent["date"] != plan.date and plan.status == "result":
+        raise Conflict("검증한 뒤에는 날짜를 바꿀 수 없어요")
+    if sent.get("area_id") is not None and not spots_service.area_exists(db, sent["area_id"]):
+        raise BadRequest("없는 여행 지역이에요")
+    changed_rules = False
+    for key, value in sent.items():
+        if key in ("start_time", "allowed_modes") and value is None:
+            continue  # 비울 수 없는 칸은 null 이면 그대로 둔다
+        column = "filter_area_id" if key == "area_id" else key
+        if getattr(plan, column) != value and key in ("start_time", "end_time", "allowed_modes"):
+            changed_rules = True
+        setattr(plan, column, value)
+    if changed_rules and plan.status == "result":
+        # 시각 · 이동수단이 바뀌면 지난 검증 결과로는 확정할 수 없다 — 다시 검증하게
+        plan.status = "editing"
+    plan.last_active_at = _now()
+    db.commit()
+    return filters_of(plan)
+
+
+def delete_draft(db: Session, plan: Plan) -> None:
+    """초안을 지운다. 트레이는 외래키(CASCADE)로 함께 지워진다.
+    TODO(배포): 에이전트 대화 스레드(스레드 ID = 일정 ID)도 같이 지워야 한다
+    (Postgres 체크포인터로 바꿀 때)."""
+    if plan.status == "confirmed":
+        raise Conflict("확정된 일정은 지울 수 없어요")
+    if plan.status == "verifying":
+        raise Conflict("검증 중에는 지울 수 없어요")
+    db.delete(plan)
+    db.commit()
+
+
+def revise(db: Session, plan: Plan, mode: str | None) -> Plan:
+    """확정본을 복사해 수정용 초안(결과 단계)을 만든다. 확정본 하나당 수정 중인 초안은 하나.
+    수정 초안을 확정하면 confirm 이 원래 확정본을 지우고 그 자리를 대신한다."""
+    if plan.status != "confirmed":
+        raise Conflict("확정된 일정만 수정할 수 있어요")
+    draft = db.scalar(select(Plan).where(Plan.replaces_plan_id == plan.plan_id))
+    if draft is not None:
+        if mode is None:
+            raise Conflict("수정 중인 초안이 이미 있어요 — 이어서 할지 처음부터 할지 골라 주세요")
+        if mode == "continue":
+            return draft
+        db.delete(draft)
+        db.flush()
+    copy = Plan(
+        owner_id=plan.owner_id,
+        date=plan.date,
+        start_time=plan.start_time,
+        end_time=plan.end_time,
+        allowed_modes=list(plan.allowed_modes),
+        filter_area_id=plan.filter_area_id,
+        # 확정본의 검증 결과를 그대로 들고 결과 단계에서 시작한다(트레이를 고치면 다시 검증)
+        status="result",
+        tray_version=0,
+        verified_tray_version=0,
+        verified_at=plan.verified_at,
+        has_bottleneck=plan.has_bottleneck,
+        violations=plan.violations,
+        replaces_plan_id=plan.plan_id,
+    )
+    db.add(copy)
+    db.flush()
+    tray_service.copy_tray(db, plan.plan_id, copy.plan_id)
+    db.commit()
+    db.refresh(copy)
+    return copy
 
 
 def list_my_plans(db: Session, user_id: uuid.UUID, anon_id: uuid.UUID | None) -> MyPlansResponse:

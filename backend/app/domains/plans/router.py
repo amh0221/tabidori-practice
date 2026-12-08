@@ -1,16 +1,15 @@
-from uuid import UUID
-
 from fastapi import APIRouter, Request, Response
 
 from app.core.anon_session import issue_anon_cookie
 from app.core.db import DbSession
-from app.core.stub import NOT_YET, err, not_implemented
+from app.core.stub import err
 from app.domains.plans import service
 from app.domains.plans.deps import OwnedPlan
 from tabidori_contracts.plans import (
     CreatePlanRequest,
     PlanFilters,
     PlanResponse,
+    ReviseRequest,
     UpdateFiltersRequest,
 )
 
@@ -56,31 +55,47 @@ def get_plan(plan: OwnedPlan, db: DbSession) -> PlanResponse:
 
 @router.patch(
     "/{plan_id}/filters",
-    summary="[견본] 필터 바꾸기",
+    summary="필터 바꾸기",
     response_model=PlanFilters,
     responses={
-        **NOT_YET,
-        404: err("일정이 없거나 내 일정이 아님"),
-        409: err("검증한 뒤(결과 · 확정)에 날짜를 바꾸려 함"),
+        400: err("없는 여행 지역"),
+        404: NOT_MINE,
+        409: err("확정된 일정 · 검증 중 · 검증한 뒤에 날짜를 바꾸려 함"),
     },
 )
-async def update_filters(plan_id: UUID, body: UpdateFiltersRequest) -> PlanFilters:
+def update_filters(plan: OwnedPlan, body: UpdateFiltersRequest, db: DbSession) -> PlanFilters:
     """날짜 · 첫 스팟 도착 시각 · 마감 시각 · 이동수단 · 도시 필터. **보낸 칸만** 바꾼다.
 
-    날짜가 바뀌면 트레이 스팟의 정기휴무를 다시 판정한다. 임시휴무 확인은 자동으로 시작하지 않고
-    화면이 [지금 확인]을 띄운다(비용).
+    트레이의 그날 휴무 배지는 트레이를 불러올 때 날짜로 다시 판정한다. 임시휴무 확인은 자동으로
+    시작하지 않고 화면이 [지금 확인]을 띄운다(비용). 결과 단계에서 시각 · 이동수단을 바꾸면
+    지난 검증으로는 확정할 수 없어 편집 단계로 돌아간다.
     """
-    not_implemented()
+    return service.update_filters(db, plan, body)
 
 
-@router.delete("/{plan_id}", summary="[구현 전] 초안 삭제", status_code=204, responses=NOT_YET)
-async def delete_plan(plan_id: UUID) -> None:
-    """마이페이지에서 초안을 지운다. 채팅 스레드도 함께 지운다(스레드 먼저, 성공하면 DB)."""
-    not_implemented()
+@router.delete(
+    "/{plan_id}",
+    summary="초안 삭제",
+    status_code=204,
+    responses={404: NOT_MINE, 409: err("확정된 일정 · 검증 중")},
+)
+def delete_plan(plan: OwnedPlan, db: DbSession) -> None:
+    """마이페이지에서 초안을 지운다. 트레이도 함께 지워진다."""
+    service.delete_draft(db, plan)
 
 
-@router.post("/{plan_id}/revise", summary="[구현 전] 확정 일정 수정하기", responses=NOT_YET)
-async def revise_plan(plan_id: UUID) -> None:
+@router.post(
+    "/{plan_id}/revise",
+    summary="확정 일정 수정하기",
+    response_model=PlanResponse,
+    status_code=201,
+    responses={
+        404: NOT_MINE,
+        409: err("확정되지 않은 일정 · 수정 중인 초안이 이미 있는데 mode 를 고르지 않음"),
+    },
+)
+def revise_plan(plan: OwnedPlan, db: DbSession, body: ReviseRequest | None = None) -> PlanResponse:
     """확정본을 복사해 새 초안(결과 단계)을 만든다. 확정본 하나당 수정 중인 초안은 하나 —
-    이미 있으면 「이어서 수정 / 처음부터 다시」를 고르게 한다."""
-    not_implemented()
+    이미 있으면 「이어서 수정(continue) / 처음부터 다시(restart)」를 고르게 한다.
+    새 초안을 확정하면 원래 확정본을 대신한다."""
+    return service.to_response(db, service.revise(db, plan, body.mode if body else None))
