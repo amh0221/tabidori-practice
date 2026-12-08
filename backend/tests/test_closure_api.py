@@ -1,7 +1,10 @@
+import datetime as dt
+
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.domains.closure.models import LoopAResult
 
 
 def _plan(client: TestClient, area_id: int, date: str | None = "2026-12-24") -> str:
@@ -62,3 +65,33 @@ def test_실시간_알림은_지금_배지를_보내고_끝난다(client: TestCl
     assert res.status_code == 200
     assert "event: badge" in res.text and '"badge":"green"' in res.text.replace(" ", "")
     assert res.text.rstrip().endswith("data: {}")
+
+
+def _age(db: Session, seconds: int, **fields) -> None:
+    """확인 시작 시각을 과거로 돌려, 워커가 죽은 상황을 흉내 낸다."""
+    row = db.get(LoopAResult, ("A", dt.date(2026, 12, 24)))
+    row.started_at = dt.datetime.now(dt.UTC) - dt.timedelta(seconds=seconds)
+    for k, v in fields.items():
+        setattr(row, k, v)
+    db.commit()
+
+
+def test_확인_중이_90초를_넘으면_실패로_보인다(client: TestClient, db: Session, area_id: int):
+    plan = _plan(client, area_id)
+    client.post(f"/api/plans/{plan}/tray", json={"place_id": "A"})
+    _age(db, 91)
+    closure = client.get(f"/api/plans/{plan}").json()["tray"]["items"][0]["closure"]
+    assert closure["status"] == "failed" and closure["badge"] == "white"
+
+
+def test_멈춘_확인은_다시_확인하면_새로_시작하고_지난_결과를_비운다(
+    client: TestClient, db: Session, area_id: int
+):
+    plan = _plan(client, area_id)
+    client.post(f"/api/plans/{plan}/tray", json={"place_id": "A"})
+    _age(db, 91, source_url="https://old.example", checked_at=dt.datetime.now(dt.UTC))
+    res = client.post(f"/api/plans/{plan}/recheck", json={}).json()
+    assert res["remaining"] == 28  # 담을 때 1번 + 다시 시작 1번
+    db.expire_all()
+    row = db.get(LoopAResult, ("A", dt.date(2026, 12, 24)))
+    assert row.status == "checking" and row.source_url is None and row.checked_at is None

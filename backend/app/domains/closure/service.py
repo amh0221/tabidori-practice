@@ -13,13 +13,37 @@ from tabidori_contracts.loop_a import LoopAWebhook
 
 MAX_CHECKS_PER_PLAN = 30
 REUSE_HOURS = 24
+# 확인 중이 이보다 오래되면 워커가 죽었거나 웹훅이 안 온 것으로 보고 실패 처리한다(설계: 90초)
+CHECK_TIMEOUT = dt.timedelta(seconds=90)
+# 다시 시작할 때 지난 결과가 남지 않게 비우는 칸
+_CLEARED: dict[str, object] = {
+    "badge": None,
+    "kind": None,
+    "path": None,
+    "quote": None,
+    "rejected_quote": None,
+    "source_url": None,
+    "checked_at": None,
+    "run_id": None,
+    "thread_id": None,
+}
 
 
 def _now() -> dt.datetime:
     return dt.datetime.now(dt.UTC)
 
 
+def _stale(row: LoopAResult) -> bool:
+    return (
+        row.status == "checking"
+        and row.started_at is not None
+        and _now() - row.started_at > CHECK_TIMEOUT
+    )
+
+
 def to_check(row: LoopAResult) -> ClosureCheck:
+    if _stale(row):
+        return ClosureCheck(status="failed", badge="white")
     return ClosureCheck(
         status=row.status,  # type: ignore[arg-type]
         badge=row.badge,  # type: ignore[arg-type]
@@ -55,18 +79,18 @@ def start_checks(
             and row.checked_at is not None
             and _now() - row.checked_at < dt.timedelta(hours=REUSE_HOURS)
         )
-        if row is not None and (row.status == "checking" or (fresh and not force)):
+        joinable = row is not None and row.status == "checking" and not _stale(row)
+        if row is not None and (joinable or (fresh and not force)):
             out[place_id] = to_check(row)
             continue
         started += 1
-        values = _demo_result() if settings.loopa_mode == "demo" else {"status": "checking"}
-        stmt = insert(LoopAResult).values(place_id=place_id, date=date, started_at=_now(), **values)
-        db.execute(
-            stmt.on_conflict_do_update(
-                index_elements=["place_id", "date"],
-                set_={"started_at": _now(), "badge": None, "quote": None, **values},
-            )
-        )
+        values = {
+            **_CLEARED,
+            **(_demo_result() if settings.loopa_mode == "demo" else {"status": "checking"}),
+            "started_at": _now(),
+        }
+        stmt = insert(LoopAResult).values(place_id=place_id, date=date, **values)
+        db.execute(stmt.on_conflict_do_update(index_elements=["place_id", "date"], set_=values))
         db.flush()
         out[place_id] = to_check(db.get(LoopAResult, (place_id, date)))  # type: ignore[arg-type]
         # 실제 확인은 Agent Server 의 Loop A 그래프가 하고,

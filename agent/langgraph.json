@@ -1,7 +1,7 @@
 {
   "dependencies": ["."],
   "graphs": {
-    "ping": "./src/agent/ping.py:graph"
+    "main": "./src/agent/main.py:graph"
   },
   "env": "../.env"
 }

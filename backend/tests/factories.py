@@ -51,3 +51,15 @@ def curated_spot(
 def place_label(db: Session, place_id: str, name_ko: str) -> None:
     db.add(PlaceLabel(place_id=place_id, name_ko=name_ko, name_ja=name_ko))
     db.commit()
+
+
+def login(db: Session, client, *, role: str = "user", sub: str = "g-1") -> None:
+    """그 사용자로 로그인한 쿠키를 client 에 심는다(Google 을 거치지 않음)."""
+    from app.core.login_session import COOKIE
+    from app.core.signing import sign
+    from app.domains.me.models import User
+
+    user = User(google_sub=sub, email=f"{sub}@example.com", role=role)
+    db.add(user)
+    db.commit()
+    client.cookies.set(COOKIE, sign(str(user.user_id), "login"))

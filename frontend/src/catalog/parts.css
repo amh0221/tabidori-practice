@@ -1,0 +1,140 @@
+/* 생성형 UI 부품. 색 · 간격은 tokens.css 변수만 쓴다 */
+.part-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.part-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/*
+ * 旅鳥의 말. 정보를 전하는 문장이라 본문 글꼴로 읽기 편하게(12/03 현우 — 대답이 길어지면 손글씨가 불편).
+ * 손글씨는 짧은 곳(이름 · 선택 단추 · 카드 이름 · 조건 칩)에만 남겨 편지 느낌을 낸다
+ */
+.part-note {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+.part-sticker {
+  width: 40px;
+  height: 40px;
+  margin-left: var(--space-2);
+  vertical-align: middle;
+  rotate: -6deg;
+}
+
+.part-card {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1.5px solid var(--color-paper-line);
+  border-radius: var(--radius-card);
+  background: var(--color-paper);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.part-card.is-missing {
+  color: var(--color-text-sub);
+  font-size: 13px;
+}
+.part-card-name {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.part-photo {
+  height: 72px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-shade);
+  display: grid;
+  place-items: center;
+  color: var(--color-paper-sub);
+  font-size: 13px;
+}
+.part-badge {
+  align-self: flex-start;
+  padding: 1px var(--space-2);
+  border-radius: 999px;
+  border: 1px solid var(--color-paper-sub);
+  color: var(--color-text-sub);
+  font-size: 12px;
+}
+.part-badge.is-violation,
+.part-notice.is-violation {
+  border-color: var(--color-violation);
+  color: var(--color-violation);
+}
+.part-reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}
+
+.part-button {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  border: 1.5px solid var(--color-indigo-700);
+  background: transparent;
+  color: var(--color-indigo-700);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out);
+}
+.part-button[aria-pressed='true'] {
+  background: var(--color-indigo-700);
+  color: var(--color-paper);
+}
+
+.part-chips {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.part-chips legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+  color: var(--color-text-sub);
+}
+
+.part-date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px dashed var(--color-paper-sub);
+  border-radius: var(--radius-card);
+}
+.part-date > span {
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.part-notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-paper-line);
+  border-radius: var(--radius-control);
+  font-size: 14px;
+  color: var(--color-text-sub);
+}
+
+.part-fallback {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-text-sub);
+}

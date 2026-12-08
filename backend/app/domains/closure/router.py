@@ -1,6 +1,9 @@
+import asyncio
+import datetime as dt
 import json
 import time
-from collections.abc import Iterator
+import uuid
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
@@ -13,6 +16,7 @@ from app.core.stub import err
 from app.domains.closure import service
 from app.domains.plans.deps import OwnedPlan
 from app.domains.tray import service as tray_service
+from tabidori_contracts.closure import ClosureCheck
 from tabidori_contracts.loop_a import RecheckItem, RecheckRequest, RecheckResponse
 
 router = APIRouter(prefix="/api/plans/{plan_id}", tags=["임시휴무 확인"])
@@ -63,14 +67,12 @@ def events(plan: OwnedPlan) -> StreamingResponse:
     이벤트: badge(장소 하나의 확인 상태) · end(연결을 닫음 — 화면이 다시 연결한다)."""
     plan_id, date = plan.plan_id, plan.date
 
-    def stream() -> Iterator[str]:
+    async def stream() -> AsyncIterator[str]:
         sent: dict[str, str] = {}
         deadline = time.monotonic() + settings.events_max_seconds
         while True:
-            # 요청의 세션은 응답이 시작되면 닫히므로 여기서 따로 연다
-            with Session(get_engine()) as db:
-                ids = [r.place_id for r in tray_service.rows(db, plan_id)]
-                closures = service.get_closures(db, ids, date)
+            # DB 조회만 잠깐 스레드에서 — 기다리는 동안은 스레드를 붙잡지 않는다
+            closures = await asyncio.to_thread(_load, plan_id, date)
             for place_id, check in closures.items():
                 data = check.model_dump_json()
                 if sent.get(place_id) != data:
@@ -80,6 +82,13 @@ def events(plan: OwnedPlan) -> StreamingResponse:
             if time.monotonic() >= deadline:
                 yield "event: end\ndata: {}\n\n"
                 return
-            time.sleep(settings.events_poll_seconds)
+            await asyncio.sleep(settings.events_poll_seconds)
 
     return StreamingResponse(stream(), media_type="text/event-stream")
+
+
+def _load(plan_id: uuid.UUID, date: dt.date | None) -> dict[str, ClosureCheck]:
+    # 요청의 세션은 응답이 시작되면 닫히므로 여기서 따로 연다
+    with Session(get_engine()) as db:
+        ids = [r.place_id for r in tray_service.rows(db, plan_id)]
+        return service.get_closures(db, ids, date)

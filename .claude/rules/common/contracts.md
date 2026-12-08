@@ -38,4 +38,4 @@ LangGraph 상태를 Pydantic으로 쓰지 않는다 — 첫 노드 입력만 검
 
 ## 화면 부품(ui_parts) 스키마
 
-부품마다 props를 Pydantic 모델 하나로 정의한다. 이 정의가 세 곳에 쓰인다: Claude에게 주는 도구 스키마 · 에이전트 출력 검사 · 프론트 TS 타입. 부품을 추가할 때는 `ui-part` 스킬을 쓴다.
+부품마다 props를 Pydantic 모델 하나로 정의한다(A2UI 1.0 카탈로그). 이 정의가 세 곳에 쓰인다: Claude에게 주는 카탈로그(`CATALOG`) · 에이전트 출력 검사 · 프론트 TS 타입. 부품을 추가할 때는 `ui-part` 스킬을 쓴다.

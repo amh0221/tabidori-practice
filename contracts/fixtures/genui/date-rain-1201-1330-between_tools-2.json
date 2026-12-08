@@ -1,0 +1,349 @@
+{
+  "scenario": "date-rain",
+  "title": "교토 · 그날 비 · 단풍",
+  "model": "claude-sonnet-5-5 · between_tools",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "note",
+              "closure",
+              "weather",
+              "row",
+              "ask",
+              "focus"
+            ]
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단풍은 색"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단풍은 색이 더 진"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단풍은 색이 더 진해"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단풍은 색이 더 진해져요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "closure",
+            "component": "ClosureNotice",
+            "spotId": "ippodo"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "weather",
+            "component": "WeatherNotice"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "row",
+            "component": "Row",
+            "children": [
+              "card1",
+              "card2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "tofukuji",
+            "reason": "단풍 하나만 보고 싶을 때 가장 먼저 떠오르는 곳이에요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "tofukuji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍 사이를 천천히 걸으며 산책하기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "ask",
+            "component": "ChoiceChips",
+            "question": "말차는 어떻게 할까요?",
+            "options": [
+              "다른 말차 카페 찾기",
+              "단풍만 보기",
+              "박물관으로 비 피하기"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "choose_matcha"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "tofukuji"
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([note, closure, weather, row, ask, focus])\nnote = Note(\"단풍은 절 마당에서, 말차는 다른 곳에서 찾아봐요. 비 오는 날의 단풍은 색이 더 진해져요.\", \"info\", \"maple\")\nclosure = ClosureNotice(\"ippodo\")\nweather = WeatherNotice()\nrow = Row([card1, card2])\ncard1 = SpotCard(\"tofukuji\", \"단풍 하나만 보고 싶을 때 가장 먼저 떠오르는 곳이에요.\", Event(\"add_spot\", {spotId: \"tofukuji\"}))\ncard2 = SpotCard(\"nanzenji\", \"단풍 사이를 천천히 걸으며 산책하기 좋아요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\nask = ChoiceChips(\"말차는 어떻게 할까요?\", [\"다른 말차 카페 찾기\", \"단풍만 보기\", \"박물관으로 비 피하기\"], Event(\"choose_matcha\"))\nfocus = MapFocus(\"tofukuji\")\n</a2ui>",
+  "measure": {
+    "first_part_s": 0.85,
+    "total_s": 3.21,
+    "usage": {
+      "inp": 3673,
+      "out": 384
+    },
+    "problems": []
+  }
+}

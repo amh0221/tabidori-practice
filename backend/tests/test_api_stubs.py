@@ -14,7 +14,7 @@ PLAN = uuid4()
 # 구현하면 이 목록에서 뺀다 — 남아 있으면 「구현 전」이라는 뜻
 NOT_YET = [
     ("patch", f"/api/plans/{PLAN}/filters", {}),
-    ("get", "/api/me", None),
+    ("delete", f"/api/plans/{PLAN}", None),
     ("get", f"/api/plans/{PLAN}/result", None),
     ("post", f"/api/plans/{PLAN}/verify", None),
     ("get", "/api/admin/spots", None),

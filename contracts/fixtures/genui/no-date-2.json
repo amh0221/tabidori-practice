@@ -1,0 +1,77 @@
+{
+  "scenario": "no-date",
+  "title": "교토 · 단풍 · 날짜 없음",
+  "model": "claude-sonnet-5-5",
+  "say": "",
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "first-screen",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍이랑 말차, 교토에서 둘 다 걷기 좋게 이어 볼 수 있어요. 날짜를 알면 휴무와 날씨까지 맞춰 볼게요."
+          },
+          {
+            "id": "card1",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍을 보면서 걸어 다니기 좋아서, 걷고 대중교통 타는 여행에 잘 맞아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          },
+          {
+            "id": "card2",
+            "component": "SpotCard",
+            "spotId": "ippodo",
+            "reason": "말차를 마시고 싶다고 하셨죠. 단풍 보고 나서 쉬어 가기 좋아요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "ippodo"
+                }
+              }
+            }
+          },
+          {
+            "id": "ask",
+            "component": "DateAsk",
+            "question": "휴무와 날씨를 확인하려면 날짜가 필요해요. 언제 가세요?",
+            "onPick": {
+              "event": {
+                "name": "pick_date"
+              }
+            }
+          },
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "focus",
+              "note",
+              "card1",
+              "card2",
+              "ask"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nsurface(\"first-screen\")\nfocus = MapFocus(\"nanzenji\")\nnote = Note(\"단풍이랑 말차, 교토에서 둘 다 걷기 좋게 이어 볼 수 있어요. 날짜를 알면 휴무와 날씨까지 맞춰 볼게요.\")\ncard1 = SpotCard(\"nanzenji\", \"단풍을 보면서 걸어 다니기 좋아서, 걷고 대중교통 타는 여행에 잘 맞아요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncard2 = SpotCard(\"ippodo\", \"말차를 마시고 싶다고 하셨죠. 단풍 보고 나서 쉬어 가기 좋아요.\", Event(\"add_spot\", {spotId: \"ippodo\"}))\nask = DateAsk(\"휴무와 날씨를 확인하려면 날짜가 필요해요. 언제 가세요?\", Event(\"pick_date\"))\nroot = Column([focus, note, card1, card2, ask])\n</a2ui>"
+}

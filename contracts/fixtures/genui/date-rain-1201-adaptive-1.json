@@ -1,0 +1,244 @@
+{
+  "scenario": "date-rain",
+  "title": "교토 · 그날 비 · 단풍",
+  "model": "claude-sonnet-5-5 · adaptive",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "focus",
+              "note",
+              "closed",
+              "weather",
+              "cards",
+              "ask"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          },
+          {
+            "id": "note",
+            "component": "Note",
+            "text": ""
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 걷다가"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 걷다가 말차 한 잔"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 걷다가 말차 한 잔으로 마무리하는"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 걷다가 말차 한 잔으로 마무리하는 하루로 짜 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "note",
+            "component": "Note",
+            "text": "단풍 길을 걷다가 말차 한 잔으로 마무리하는 하루로 짜 볼게요.",
+            "tone": "info",
+            "sticker": "maple"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "closed",
+            "component": "ClosureNotice",
+            "spotId": "ippodo"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "weather",
+            "component": "WeatherNotice"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "cardNanzenji",
+              "cardEikando"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cardNanzenji",
+            "component": "SpotCard",
+            "spotId": "nanzenji",
+            "reason": "단풍 보며 천천히 걷기 좋은 산책길이에요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "nanzenji"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cardEikando",
+            "component": "SpotCard",
+            "spotId": "eikando",
+            "reason": "단풍이 가장 먼저 떠오르는 절이라 골랐어요.",
+            "onAdd": {
+              "event": {
+                "name": "add_spot",
+                "context": {
+                  "spotId": "eikando"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "ask",
+            "component": "ChoiceChips",
+            "question": "말차는 어떻게 할까요?",
+            "options": [
+              "다른 말차 카페 찾아보기",
+              "단풍 코스부터 정하기"
+            ],
+            "onChoose": {
+              "event": {
+                "name": "choose_matcha"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([focus, note, closed, weather, cards, ask])\nfocus = MapFocus(\"nanzenji\")\nnote = Note(\"단풍 길을 걷다가 말차 한 잔으로 마무리하는 하루로 짜 볼게요.\", \"info\", \"maple\")\nclosed = ClosureNotice(\"ippodo\")\nweather = WeatherNotice()\ncards = Row([cardNanzenji, cardEikando])\ncardNanzenji = SpotCard(\"nanzenji\", \"단풍 보며 천천히 걷기 좋은 산책길이에요.\", Event(\"add_spot\", {spotId: \"nanzenji\"}))\ncardEikando = SpotCard(\"eikando\", \"단풍이 가장 먼저 떠오르는 절이라 골랐어요.\", Event(\"add_spot\", {spotId: \"eikando\"}))\nask = ChoiceChips(\"말차는 어떻게 할까요?\", [\"다른 말차 카페 찾아보기\", \"단풍 코스부터 정하기\"], Event(\"choose_matcha\"))\n</a2ui>",
+  "measure": {
+    "first_part_s": 7.43,
+    "total_s": 9.24,
+    "usage": {
+      "inp": 3627,
+      "out": 1121
+    },
+    "problems": []
+  }
+}
