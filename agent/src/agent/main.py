@@ -45,7 +45,9 @@ async def first(state: MainState, config: RunnableConfig) -> dict:
     inp = FirstViewInput.model_validate(state["start"])
     emit = get_stream_writer()
     # 지역은 코드가 묶는다 — Claude 는 무엇을 찾을지만 정한다
-    finder = places.Finder(plan_id=_plan_id(config), area_id=inp.area_id, emit=emit)
+    finder = places.Finder(
+        plan_id=_plan_id(config), area_id=inp.area_id, emit=emit, center=inp.area_center
+    )
     raw = await first_view.compose(inp, emit, tools=_tools(finder))
     # 첫 화면도 대화로 남긴다 — 다음 답장이 상황과 처음 보여 준 화면을 알아야 해서
     return {
@@ -62,6 +64,7 @@ async def answer(state: MainState, config: RunnableConfig) -> dict:
         plan_id=_plan_id(config),
         area_id=inp.area_id,
         emit=emit,
+        center=inp.area_center,
         found=places.load(state.get("found")),
     )
     note = ""

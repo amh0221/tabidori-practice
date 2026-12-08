@@ -22,7 +22,8 @@ from tabidori_contracts.ui_parts import A2UI_VERSION, CATALOG, CATALOG_ID
 RULES = """- 스팟은 spots(팀이 조사한 큐레이션)의 id 나 find_places 로 확인한 id 만 쓴다.
   id 를 지어내지 않는다.
 - 사용자에게 맞는 곳이 spots 에 있으면 먼저 쓴다. 없거나 모자라면 네가 아는 실제 장소를
-  find_places 로 확인해서 쓴다. 지도에 없다고 나온 곳은 추천하지 않는다.
+  find_places 로 확인해서 쓴다.
+  지도에 없거나 근처에 없다고 나온 곳은 말없이 뺀다(뺐다고 말하지 않는다).
 - find_places 가 실패하면 "지금은 장소를 찾을 수 없어요"라고 한마디 하고 spots 로만 짠다.
 - find_places 는 화면 블록을 쓰기 전에 부른다. 블록을 쓰기 시작한 뒤에는 부르지 않는다.
 - 블록 밖의 말은 전부 사용자에게 건네는 말이다(해요체). 일하는 과정을 보고하지 않는다.

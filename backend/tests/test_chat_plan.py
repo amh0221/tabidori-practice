@@ -83,6 +83,8 @@ def test_큐레이션_스팟을_후보로_넘긴다_다른_지역은_빼고(clie
     plan_id = make_plan(client, area_id)
     assert start(client, plan_id).status_code == 200
     assert gw.started_with.area_id == area_id
+    # 착지 좌표도 같이 — 그래프가 먼 검색 결과를 버리는 기준
+    assert gw.started_with.area_center == (35.0035, 135.768)
     assert [s.id for s in gw.started_with.spots] == ["P-tofu"]
 
 

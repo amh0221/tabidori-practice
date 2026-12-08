@@ -6,6 +6,7 @@ Claude 가 지어낸 곳 · 잘못 기억한 곳이 카드가 되지 않게, 찾
 """
 
 import logging
+import math
 import os
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -22,6 +23,22 @@ log = logging.getLogger(__name__)
 # 웹서버도 일정(대화)마다 1분에 PLACES_PER_MINUTE 번으로 막는다(기본 10)
 MAX_NAMES = 6
 NOT_FOUND_NOW = "지금은 장소를 찾을 수 없어요"
+# 장소 검색은 지역 근처를 「먼저」 볼 뿐 막지는 않는다
+# — 교토 일정에 도쿄 가게가 걸린 적이 있다(12/08).
+# 지역 착지 좌표에서 이보다 먼 결과는 버린다
+# (교토 시내 끝에서 끝이 약 20km, 아라시야마 · 오하라까지 넉넉히)
+MAX_KM = 40.0
+
+
+def distance_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """두 좌표 사이 거리(km, 구면 근사)."""
+    la1, lo1, la2, lo2 = map(math.radians, (*a, *b))
+    h = (
+        math.sin((la2 - la1) / 2) ** 2
+        + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    )
+    return 2 * 6371 * math.asin(math.sqrt(h))
+
 
 TOOL = {
     "name": "find_places",
@@ -97,6 +114,8 @@ class Finder:
     plan_id: str | None
     area_id: int
     emit: Callable[[dict[str, Any]], None]
+    # 지역 착지 좌표. 없으면 거리로 거르지 않는다
+    center: tuple[float, float] | None = None
     found: dict[str, SpotView] = field(default_factory=dict)
     # 테스트가 바꿔 끼운다. 비우면 웹서버 /mcp 를 부른다
     call: McpCall | None = None
@@ -105,6 +124,11 @@ class Finder:
     def known(self, name_ja: str) -> str | None:
         """앞 답장에서 이미 찾은 곳이면 다시 검색하지 않는다(요금 · 상한)."""
         return next((i for i, v in self.found.items() if v.name_ja == name_ja), None)
+
+    def near(self, hit: dict[str, Any]) -> bool:
+        if self.center is None:
+            return True
+        return distance_km(self.center, (hit["latitude"], hit["longitude"])) <= MAX_KM
 
     async def run(self, name: str, args: dict[str, Any]) -> tuple[str, bool]:
         """Claude 의 도구 호출 하나 → (Claude 에게 돌려줄 결과 글, 실패인가)."""
@@ -133,9 +157,11 @@ class Finder:
                 failed = True
                 lines.append(f"{ko}: 찾지 못함 — {NOT_FOUND_NOW}")
                 continue
-            hit = next((h for h in hits if h.get("latitude") is not None), None)
+            placed = [h for h in hits if h.get("latitude") is not None and h.get("longitude")]
+            hit = next((h for h in placed if self.near(h)), None)
             if hit is None:
-                lines.append(f"{ko}: 지도에 없음. 추천하지 않는다")
+                why = "이 지역 근처에 없음" if placed else "지도에 없음"
+                lines.append(f"{ko}: {why}. 말없이 빼고 추천하지 않는다")
                 continue
             pid = hit["place_id"]
             # 이름은 Claude 가 붙인 것 — Google 이름은 약관상 남기지 않는다

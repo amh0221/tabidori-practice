@@ -95,6 +95,7 @@ async def start(
     start_input = FirstViewInput(
         area=plan.area,
         area_id=plan.area_id,
+        area_center=plan.area_center,
         date=plan.date,
         today=today,
         modes=plan.modes,

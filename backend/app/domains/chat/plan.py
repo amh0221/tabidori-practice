@@ -29,6 +29,8 @@ class PlanForChat:
     area_id: int
     date: dt.date | None
     modes: list[TravelMode]
+    # 지역 착지 좌표(위도, 경도). 그래프가 먼 검색 결과를 버리는 기준
+    area_center: tuple[float, float] | None = None
     # 지금 담긴 순서. 답장마다 Claude 에게 그대로 준다 — 대화 기록에서 거슬러 추론하게 두지 않는다
     tray: list[TraySpot] = field(default_factory=list)
 
@@ -50,6 +52,7 @@ def get_chat_plan(
         plan_id=plan.plan_id,
         area=area.name_ko,
         area_id=area.area_id,
+        area_center=(area.latitude, area.longitude),
         date=plan.date,
         modes=list(plan.allowed_modes),  # type: ignore[arg-type]
         tray=[TraySpot(id=i.place_id, name=i.name) for i in tray.items],

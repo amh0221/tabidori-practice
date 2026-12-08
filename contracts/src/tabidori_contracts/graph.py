@@ -31,6 +31,10 @@ class FirstViewInput(BaseModel):
 
     area: str = Field(description="지역 이름")
     area_id: int = Field(description="지역 번호. 그래프가 장소를 찾을 때 이 지역 근처부터 본다")
+    area_center: tuple[float, float] | None = Field(
+        default=None,
+        description="지역 착지 좌표(위도, 경도). 장소 검색 결과가 여기서 너무 멀면 버린다",
+    )
     date: dt.date | None = None
     today: dt.date = Field(description="오늘(UTC+9). 날짜가 없을 때 계절을 이걸로 가늠한다")
     modes: list[TravelMode]

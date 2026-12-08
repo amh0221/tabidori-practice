@@ -8,8 +8,15 @@ from langgraph.checkpoint.memory import InMemorySaver
 from agent import main, places, ui
 from tabidori_contracts.graph import FirstViewInput
 
+KYOTO = (35.0035, 135.768)
 INPUT = FirstViewInput(
-    area="교토", area_id=7, today="2026-12-08", modes=["walk"], wish="골목 산책", spots=[]
+    area="교토",
+    area_id=7,
+    area_center=KYOTO,
+    today="2026-12-08",
+    modes=["walk"],
+    wish="골목 산책",
+    spots=[],
 )
 SANNEN = {"name": "산넨자카", "name_ja": "三年坂", "indoor": False}
 SCREEN = """<a2ui>
@@ -65,6 +72,24 @@ async def test_큐레이션이면_AI_추천이_아니고_좌표_없는_결과는
     )
     assert list(out[0]["spots"]) == ["ChIJ-tofu"]
     assert out[0]["spots"]["ChIJ-tofu"]["aiPick"] is False
+
+
+@pytest.mark.anyio
+async def test_지역에서_먼_결과는_버리고_가까운_다음_결과를_쓴다():
+    # 실측(12/08): 교토 일정에서 「츠키지 …」를 찾자 도쿄 가게가 걸렸다
+    tokyo = {**hit("ChIJ-tokyo"), "latitude": 35.665, "longitude": 139.770}
+    out: list[dict] = []
+    search = FakeSearch({"築地": [tokyo, hit("ChIJ-kyoto")], "築地2": [tokyo]})
+    finder = places.Finder(plan_id="plan-1", area_id=7, emit=out.append, call=search, center=KYOTO)
+    want = {"name": "츠키지", "name_ja": "築地", "indoor": True}
+    said, _ = await finder.run("find_places", {"places": [want, {**want, "name_ja": "築地2"}]})
+    assert list(out[0]["spots"]) == ["ChIJ-kyoto"]
+    assert said.splitlines()[1] == "츠키지: 이 지역 근처에 없음. 말없이 빼고 추천하지 않는다"
+
+
+def test_거리_계산은_교토_도쿄가_약_370km():
+    assert 360 < places.distance_km(KYOTO, (35.681, 139.767)) < 380
+    assert places.distance_km(KYOTO, KYOTO) == 0
 
 
 @pytest.mark.anyio
