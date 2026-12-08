@@ -27,9 +27,16 @@ from app.core.db import Base
 
 class Area(Base):
     __tablename__ = "areas"
+    __table_args__ = (
+        CheckConstraint("latitude BETWEEN -90 AND 90", name="ck_areas_latitude"),
+        CheckConstraint("longitude BETWEEN -180 AND 180", name="ck_areas_longitude"),
+    )
 
     area_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name_ko: Mapped[str] = mapped_column(Text, unique=True)
+    # 착지 화면 지도의 중심 · 장소 검색 위치 편향의 중심
+    latitude: Mapped[float] = mapped_column(Double)
+    longitude: Mapped[float] = mapped_column(Double)
 
 
 class Category(Base):
@@ -74,7 +81,8 @@ class CuratedSpot(Base):
     name_ko: Mapped[str] = mapped_column(Text)
     category_code: Mapped[str] = mapped_column(ForeignKey("categories.code"))
     area_id: Mapped[int] = mapped_column(ForeignKey("areas.area_id"))
-    official_url: Mapped[str] = mapped_column(Text)
+    # 공식 사이트가 없거나 닫힌 스팟도 있어서 선택. 임시휴무 확인은 다음 출처로 넘어간다
+    official_url: Mapped[str | None] = mapped_column(Text)
     notice_url: Mapped[str | None] = mapped_column(Text)
     latitude: Mapped[float | None] = mapped_column(Double)
     longitude: Mapped[float | None] = mapped_column(Double)

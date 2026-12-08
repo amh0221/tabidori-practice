@@ -1,0 +1,226 @@
+{
+  "scenario": "area-only",
+  "title": "교토 · 지역만",
+  "model": "claude-sonnet-5-5 · adaptive",
+  "say": null,
+  "messages": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "main",
+        "catalogId": "https://tabidori.dev/catalogs/paper/v1.json",
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "intro",
+              "focus",
+              "cards",
+              "ask"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니기 좋은 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니기 좋은 곳부"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니기 좋은 곳부터 골라 "
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "intro",
+            "component": "Note",
+            "text": "교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니기 좋은 곳부터 골라 봤어요.",
+            "tone": "info"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "focus",
+            "component": "MapFocus",
+            "spotId": "nanzenji"
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "main",
+        "components": [
+          {
+            "id": "cards",
+            "component": "Row",
+            "children": [
+              "c1",
+              "c2",
+              "c3"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "raw": "<a2ui>\nroot = Column([intro, focus, cards, ask])\nintro = Note(\"교토에 사뿐히 내려앉았어요. 걸으며 전철로 옮겨 다니기 좋은 곳부터 골라 봤어요.\", \"info\")\nfocus = MapFocus(\"nanzenji\")\ncards = Row([c1, c2, c3])\nc1 = SpotCard(\"nanzenji\", \"걸으며 단풍길을 천천히 산책하기 좋아요.\", {event: Event(\"add_spot\", {spotId: \"nanzenji\"})})\nc2 = SpotCard(\"kiyomizu\", \"전철과 걷기로 닿아 교토 전망을 한눈에 볼 수 있어요.\", {event: Event(\"add_spot\", {spotId: \"kiyomizu\"})})\nc3 = SpotCard(\"ippodo\", \"걷다 쉬어 가기 좋은 말차 한 잔 자리예요.\", {event: Event(\"add_spot\", {spotId: \"ippodo\"})})\nask = DateAsk(\"휴무와 날씨를 확인해 드리려면 언제 가시는지 알려 주세요.\", {event: Event(\"pick_date\")})\n</a2ui>",
+  "measure": {
+    "first_part_s": 6.36,
+    "total_s": 8.85,
+    "usage": {
+      "inp": 3603,
+      "out": 1133
+    },
+    "problems": [
+      "Validation failed for component 'SpotCard': components.c1: 'onAdd.event.name' is a required property\ncomponents.c1.onAdd.event.event: Additional properties are not allowed: unrecognized key(s) in object: 'event' (extra inputs are not permitted)"
+    ]
+  }
+}

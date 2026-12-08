@@ -1,8 +1,27 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api } from './api/client'
+import IntroScreen from './features/intro/IntroScreen'
+import './App.css'
 
-// 2차 세팅용 연결 확인 화면. 실제 화면(입력→검증→결과)이 들어오면 교체한다
+// 생성형 UI 부품 갤러리(개발 서버에서만, ?parts).
+// DEV 로 import 자체를 감싸야 배포 빌드에서 갤러리 파일과 견본 출력이 빠진다
+const PartsGallery = import.meta.env.DEV
+  ? lazy(() => import('./features/parts-gallery/PartsGallery'))
+  : null
+const gallery = new URLSearchParams(location.search).has('parts')
+
+// 시작 연출 스파이크 화면 + 구석의 백엔드 연결 표시 (2차 세팅 때의 연결 확인을 유지)
 export default function App() {
+  return gallery && PartsGallery ? (
+    <Suspense fallback={null}>
+      <PartsGallery />
+    </Suspense>
+  ) : (
+    <Main />
+  )
+}
+
+function Main() {
   const [status, setStatus] = useState<'checking' | 'ok' | 'error'>('checking')
 
   useEffect(() => {
@@ -13,16 +32,11 @@ export default function App() {
   }, [])
 
   return (
-    <main style={{ padding: 'var(--space-6)' }}>
-      <h1>타비도리</h1>
-      <p>
-        백엔드 연결:{' '}
-        {status === 'checking'
-          ? '확인 중…'
-          : status === 'ok'
-            ? '정상'
-            : '실패 — docker compose 상태를 확인하세요'}
+    <>
+      <IntroScreen />
+      <p className="health-pill" role="status">
+        백엔드 {status === 'checking' ? '확인 중…' : status === 'ok' ? '정상' : '연결 실패'}
       </p>
-    </main>
+    </>
   )
 }
