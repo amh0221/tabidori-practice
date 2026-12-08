@@ -108,13 +108,15 @@ async def get_spot(place_id: PlaceId, date: dt.date | None = None) -> SpotDetail
 
 @server.tool(description=TOOLS["search_places"], annotations=READ)
 async def search_places(
+    plan_id: PlanId,
     query: Annotated[str, Field(min_length=1, description="찾을 말")],
     area_id: Annotated[int | None, Field(description="주면 그 지역 근처를 먼저")] = None,
 ) -> list[PlaceSearchResult]:
-    # 화면 검색과 같은 상한을 쓴다 — 그래프 전체를 한 사람("mcp")으로 센다
+    # 호출 상한은 화면 검색과 같은 것을 쓰되, 일정(= 대화) 하나를 한 사람으로 센다
+    # — 그래프 전체를 한 사람으로 세면 여러 사람이 동시에 대화할 때 서로 막는다
     return await _run(
         lambda db: spots_service.search_places(
-            db, get_places_client(), get_places_limit(), "mcp", query, area_id
+            db, get_places_client(), get_places_limit(), f"plan:{plan_id}", query, area_id
         )
     )
 

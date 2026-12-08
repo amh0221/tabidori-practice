@@ -119,5 +119,30 @@ def test_장소_검색은_키가_없으면_실패를_알린다(
     from app.mcp import server
 
     monkeypatch.setattr(server, "get_places_client", lambda: PlacesClient(""))
-    out = _call(client, "search_places", query="교토 타워")
+    plan = "00000000-0000-0000-0000-000000000001"
+    out = _call(client, "search_places", plan_id=plan, query="교토 타워")
     assert "키" in out["error"]
+
+
+def test_장소_검색_상한은_일정마다_따로_센다(
+    client: TestClient, token: str, monkeypatch: pytest.MonkeyPatch
+):
+    from app.core.rate_limit import RateLimit
+    from app.domains.spots.clients import FoundPlace
+    from app.mcp import server
+
+    class Places:
+        enabled = True
+
+        def search(self, query, near=None):
+            return [FoundPlace("g1", "교토 타워", None, 35.0, 135.7)]
+
+    limit = RateLimit(per_minute=1, per_day=100)
+    monkeypatch.setattr(server, "get_places_client", lambda: Places())
+    monkeypatch.setattr(server, "get_places_limit", lambda: limit)
+    a = "00000000-0000-0000-0000-00000000000a"
+    b = "00000000-0000-0000-0000-00000000000b"
+    assert _call(client, "search_places", plan_id=a, query="타워")[0]["place_id"] == "g1"
+    # 같은 일정은 1분 상한에 걸리지만, 다른 일정(다른 사람의 대화)은 막히지 않는다
+    assert "error" in _call(client, "search_places", plan_id=a, query="타워")
+    assert _call(client, "search_places", plan_id=b, query="타워")[0]["place_id"] == "g1"
