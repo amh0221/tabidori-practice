@@ -14,6 +14,9 @@ MAX_SPOTS = 10
 class TrayItem(BaseModel):
     place_id: str = Field(description="Google 장소 ID. 큐레이션 스팟도 같은 ID")
     name: str = Field(description="한국어 이름. 큐레이션이면 큐레이션 표, 아니면 장소 이름 표에서")
+    name_ja: str | None = Field(
+        default=None, description="현지 표기(東福寺). 이름표가 없는 장소면 비어 있다"
+    )
     is_curated: bool = Field(description="팀이 조사한 큐레이션 스팟인가")
     position: int = Field(ge=1, le=MAX_SPOTS, description="1부터 시작하는 순서")
     dwell_min: int | None = Field(

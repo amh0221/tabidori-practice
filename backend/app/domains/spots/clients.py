@@ -1,5 +1,6 @@
 """Google Places API (New). 테스트에서는 get_places_client 를 가짜로 바꾼다."""
 
+import logging
 from dataclasses import dataclass
 from functools import cache
 
@@ -8,6 +9,8 @@ import httpx
 from app.core.config import settings
 from app.core.errors import Unavailable
 from app.core.rate_limit import RateLimit
+
+log = logging.getLogger(__name__)
 
 # 위치 편향 반경(m). Places API 상한은 50km
 BIAS_RADIUS_M = 30_000.0
@@ -55,7 +58,10 @@ class PlacesClient:
             places = res.json().get("places", [])
         except (httpx.HTTPError, ValueError) as e:
             # 키 오류 · 한도 초과 · 타임아웃 · JSON 이 아닌 응답
-            # — 처리 안 된 500 대신 「지금은 못 씀」
+            # — 처리 안 된 500 대신 「지금은 못 씀」. 원인은 로그로
+            # (키 권한 오류는 403 본문에만 있다)
+            body = e.response.text[:300] if isinstance(e, httpx.HTTPStatusError) else ""
+            log.warning("장소 검색 실패: %r %s", e, body)
             raise Unavailable("장소 검색을 지금 쓸 수 없어요 — 잠시 뒤 다시 해 주세요") from e
         return [_parse(p) for p in places]
 

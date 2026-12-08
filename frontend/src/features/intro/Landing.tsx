@@ -14,6 +14,7 @@ import {
 import { MapFocusContext } from '../../catalog/MapFocus/context'
 import { type Placement, PlacementContext } from '../../catalog/placement'
 import { registry } from '../../catalog/registry'
+import { TrayContext } from '../../catalog/tray'
 import { CATALOG_ID } from '../../catalog/types'
 import type { Inset, MapView } from '../../map/loader'
 import Screen from '../../renderer/Screen'
@@ -22,6 +23,10 @@ import type { FirstView, Reply } from '../../stream/useChat'
 import { formatKoreanDate } from '../../ui/date/dates'
 import { answerText, hasAsk } from './answer'
 import { MODE_LABEL, type Itinerary } from './oneLine'
+import { PANEL_BOTTOM } from './panel'
+import Tray from './Tray'
+import './tray.css'
+import type { Tray as TrayState } from './useTray'
 import OffscreenTags from './OffscreenTags'
 import { usePinLayout } from './usePinLayout'
 import Stamp from './Stamp'
@@ -30,7 +35,8 @@ import './landing.css'
 
 // 지도를 가리는 몫 — 대화 패널(오른쪽) · 조건 칩(위). 핀 위에 얹히는 메모 카드(폭 200 · 높이 약 230)도
 // 화면 안에 들어오게 위쪽은 카드 높이, 좌우는 카드 반 폭을 더 비운다. 패널 폭은 landing.css 의 .advisor 와 맞춘다
-const INSET: Inset = { top: 300, right: 420 + 110, bottom: 56, left: 48 + 110 }
+// 아래는 트레이(종이 벽) 위로 — 카드가 트레이에 가리지 않게
+const INSET: Inset = { top: 300, right: 420 + 110, bottom: PANEL_BOTTOM + 24, left: 48 + 110 }
 
 /** 종이새 모양(옆 실루엣). 부리는 오른쪽 위(62, 4). 접힌 선은 잉크 남색 — 시작 연출의 새와 같은 색 */
 function PaperBird({ size }: { size: number }) {
@@ -301,6 +307,7 @@ export default function Landing(p: {
   arrived: boolean
   onRetry: () => void
   onRestart: () => void
+  tray: TrayState
 }) {
   const opened = p.reduced || p.arrived
   // 펼친 카드 — 사용자가 고른 것(꼬리표 · 점) > 지도 초점 부품(MapFocus)이 가리킨 것 > 처음 꽂힌 핀
@@ -405,6 +412,20 @@ export default function Landing(p: {
     p.onRestart()
   }, [clear, p])
 
+  // 트레이 접기 — 대화를 길게 읽거나 지도를 크게 볼 때. 담으면 다시 펼친다(날아갈 집게가 보여야 한다)
+  const [trayFolded, setTrayFolded] = useState(false)
+  const { has, add } = p.tray
+  const trayActions = useMemo(
+    () => ({
+      has,
+      add: (id: string, from: HTMLElement | null) => {
+        setTrayFolded(false)
+        void add(id, from)
+      },
+    }),
+    [has, add],
+  )
+
   const date = p.trip.date ? formatKoreanDate(p.trip.date) : '날짜 미정'
   const modes = p.trip.modes.map((m) => MODE_LABEL[m]).join(' · ')
   const tags = [p.trip.area ?? '', date, modes]
@@ -424,7 +445,7 @@ export default function Landing(p: {
       : null
 
   return (
-    <div className="landing">
+    <div className={`landing${trayFolded ? ' is-tray-folded' : ''}`}>
       <ul className="trip-tags" aria-label="여행 조건">
         {tags.filter(Boolean).map((t, i) => (
           <li key={t} className="trip-tag" style={{ rotate: `${[-1.5, 1, -0.8][i] ?? 0}deg` }}>
@@ -440,6 +461,10 @@ export default function Landing(p: {
               {/* 이름은 한글로 — 쓰는 사람이 한국인이라 한자 이름표는 읽는 법부터 찾게 만든다 */}
               타비도리 <span className="advisor-title-sub">어드바이저</span>
             </h2>
+            {/* 자주 누르지 않는다 — 아래 버튼 줄을 대화 자리로 돌리려고 머리의 작은 글자로(12/08 현우) */}
+            <button type="button" className="advisor-restart" onClick={restart}>
+              처음부터
+            </button>
             {/* 처음 일정표에 붙여 보낸 그 우표 · 소인 */}
             <Stamp area={p.trip.area} kind={p.stamp} affixed postmarked />
           </header>
@@ -460,20 +485,22 @@ export default function Landing(p: {
               >
                 {i === shown && (
                   <MapFocusContext.Provider value={setFocused}>
-                    <PlacementContext.Provider value={placement}>
-                      <Screen
-                        // 차례가 바뀌면 화면째 새로 — 같은 부품 id 가 다른 스팟을 가리킬 수 있다
-                        key={shown}
-                        messages={t.messages}
-                        registry={registry}
-                        catalogId={CATALOG_ID}
-                        // 칩 · 날짜를 누르면 그 값이 곧 내 답장. 담기 같은 동작은 아직 없다
-                        onAction={(e) => {
-                          const text = answerText(e)
-                          if (text && !busy) p.onSend(text)
-                        }}
-                      />
-                    </PlacementContext.Provider>
+                    <TrayContext.Provider value={trayActions}>
+                      <PlacementContext.Provider value={placement}>
+                        <Screen
+                          // 차례가 바뀌면 화면째 새로 — 같은 부품 id 가 다른 스팟을 가리킬 수 있다
+                          key={shown}
+                          messages={t.messages}
+                          registry={registry}
+                          catalogId={CATALOG_ID}
+                          // 칩 · 날짜를 누르면 그 값이 곧 내 답장. 담기는 카드가 트레이로 바로(TrayContext)
+                          onAction={(e) => {
+                            const text = answerText(e)
+                            if (text && !busy) p.onSend(text)
+                          }}
+                        />
+                      </PlacementContext.Provider>
+                    </TrayContext.Provider>
                   </MapFocusContext.Provider>
                 )}
                 {t.status === 'streaming' && !t.say && t.messages.length === 0 && (
@@ -504,10 +531,18 @@ export default function Landing(p: {
             ))}
           </ol>
           <Compose onSend={p.onSend} busy={busy} asking={hasAsk(turns[shown]?.messages ?? [])} />
-          <button type="button" className="btn ghost advisor-restart" onClick={restart}>
-            처음부터
-          </button>
         </aside>
+      )}
+
+      {opened && (
+        <Tray
+          tray={p.tray}
+          reduced={p.reduced}
+          area={p.trip.area}
+          date={p.trip.date}
+          folded={trayFolded}
+          onFold={setTrayFolded}
+        />
       )}
 
       <OffscreenTags

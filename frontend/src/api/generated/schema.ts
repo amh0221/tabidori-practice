@@ -2008,6 +2008,11 @@ export interface components {
              */
             name: string;
             /**
+             * Name Ja
+             * @description 현지 표기(東福寺). 이름표가 없는 장소면 비어 있다
+             */
+            name_ja?: string | null;
+            /**
              * Place Id
              * @description Google 장소 ID. 큐레이션 스팟도 같은 ID
              */

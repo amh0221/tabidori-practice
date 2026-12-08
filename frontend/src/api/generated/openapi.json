@@ -2607,6 +2607,18 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "현지 표기(東福寺). 이름표가 없는 장소면 비어 있다",
+            "title": "Name Ja"
+          },
           "place_id": {
             "description": "Google 장소 ID. 큐레이션 스팟도 같은 ID",
             "title": "Place Id",

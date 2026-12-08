@@ -47,7 +47,9 @@
   position: absolute;
   top: var(--space-6);
   right: var(--space-6);
-  bottom: var(--space-6);
+  /* 트레이 위에서 끝난다 — panel.ts 의 PANEL_BOTTOM. 트레이를 접으면 그만큼 길어진다 */
+  bottom: 232px;
+  transition: bottom var(--duration-base) var(--ease-out);
   width: min(360px, calc(100% - 48px));
   box-sizing: border-box;
 }
@@ -92,7 +94,7 @@
 }
 .advisor-head {
   position: relative;
-  padding-right: 72px; /* 우표 자리 */
+  padding-right: 150px; /* 처음부터 · 우표 자리 */
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--color-paper-line);
 }
@@ -262,8 +264,26 @@
 .advisor-error p {
   margin: 0 0 var(--space-2);
 }
+/* 머리 오른쪽(우표 왼쪽)의 작은 글자 버튼 */
 .advisor-restart {
-  align-self: flex-start;
+  position: absolute;
+  top: 8px;
+  right: 76px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.advisor-restart:hover {
+  color: var(--color-text);
+  background: var(--color-paper-shade);
 }
 
 /*
@@ -443,12 +463,20 @@
 .edge-tag.is-bottom {
   translate: -50% -100%;
 }
+/*
+ * 화살표는 남색 동그라미에 흰 화살표 — 꼬리표는 누르면 지도가 움직이는 이동 버튼이라
+ * 같은 종이 라벨인 조건 칩(읽기만)과 구분한다. 지도 핀(남색 점)과 같은 색이라 「저 핀으로」가 이어진다(12/08 현우)
+ */
 .edge-tag-arrow {
   flex: none;
-  width: 14px;
-  height: 14px;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--color-indigo-700);
   fill: none;
-  stroke: var(--color-indigo-700);
+  stroke: var(--color-surface);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -541,4 +569,9 @@
   .wait-dots i {
     opacity: 0.6;
   }
+}
+
+.landing.is-tray-folded .advisor {
+  /* 접힌 트레이 띠(56) + 위아래 여백 — panel.ts 의 TRAY_FOLDED_H */
+  bottom: 88px;
 }

@@ -2,8 +2,10 @@
 
 import datetime as dt
 import uuid
+from typing import NamedTuple
 
 from sqlalchemy import exists, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound, Unavailable
@@ -216,21 +218,49 @@ def search_places(
     ]
 
 
-def names_of(db: Session, place_ids: list[str]) -> dict[str, tuple[str, bool]]:
-    """장소 ID → (한국어 이름, 큐레이션인가). 큐레이션 → 이름표 → 장소 ID 순으로 찾는다."""
-    out: dict[str, tuple[str, bool]] = {}
+class PlaceName(NamedTuple):
+    # 순서를 (이름, 큐레이션인가)로 시작한다 — 예전 튜플 [0] · [1] 로 읽는 코드가
+    # 그대로 맞게(팀원 #73 의 spot_infos)
+    ko: str
+    curated: bool
+    ja: str | None
+
+
+def names_of(db: Session, place_ids: list[str]) -> dict[str, PlaceName]:
+    """장소 ID → 이름(한국어 · 현지 표기 · 큐레이션인가).
+
+    큐레이션 → 이름표 → 장소 ID 순으로 찾는다.
+    """
+    out: dict[str, PlaceName] = {}
     if not place_ids:
         return out
-    for pid, name in db.execute(
-        select(CuratedSpot.place_id, CuratedSpot.name_ko).where(CuratedSpot.place_id.in_(place_ids))
+    for pid, ko, ja in db.execute(
+        select(CuratedSpot.place_id, CuratedSpot.name_ko, CuratedSpot.name_ja).where(
+            CuratedSpot.place_id.in_(place_ids)
+        )
     ):
-        out[pid] = (name, True)
+        out[pid] = PlaceName(ko, True, ja)
     rest = [p for p in place_ids if p not in out]
     if rest:
-        for pid, name in db.execute(
-            select(PlaceLabel.place_id, PlaceLabel.name_ko).where(PlaceLabel.place_id.in_(rest))
+        for pid, ko, ja in db.execute(
+            select(PlaceLabel.place_id, PlaceLabel.name_ko, PlaceLabel.name_ja).where(
+                PlaceLabel.place_id.in_(rest)
+            )
         ):
-            out[pid] = (name, False)
+            out[pid] = PlaceName(ko, False, ja)
     for p in place_ids:
-        out.setdefault(p, (p, False))
+        out.setdefault(p, PlaceName(p, False, None))
     return out
+
+
+def remember_labels(db: Session, labels: list[tuple[str, str, str]]) -> None:
+    """(장소 ID, 한국어, 현지 표기)를 장소 이름 표에 남긴다. 트레이가 이 이름으로 그린다.
+
+    이미 있는 이름은 덮지 않는다 — 관리자가 고친 이름(source=admin)을 지우지 않게.
+    Google 이 준 이름이 아니라 우리가 붙인 이름만 넣는다(약관상 Google 이름은 저장하지 않음).
+    """
+    if not labels:
+        return
+    rows = [{"place_id": p, "name_ko": ko, "name_ja": ja} for p, ko, ja in labels]
+    db.execute(insert(PlaceLabel).values(rows).on_conflict_do_nothing(index_elements=["place_id"]))
+    db.commit()
