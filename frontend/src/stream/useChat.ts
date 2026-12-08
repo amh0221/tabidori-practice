@@ -3,7 +3,7 @@
 // 조각이 올 때마다 A2UI 메시지를 쌓아 렌더러(Screen)에 넘긴다. 차례마다 메시지를 따로 모은다 —
 // 새 답이 화면을 다시 짜면 그 차례의 메시지만으로 새 화면을 그린다(이전 화면에 덧칠하지 않는다)
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, ApiError, type ChatEvent } from '../api/client'
+import { api, ApiError, type ChatEvent, type CreatePlanRequest } from '../api/client'
 import { readSse } from './sse'
 
 export type FirstViewStatus = 'idle' | 'streaming' | 'done' | 'error'
@@ -42,10 +42,10 @@ async function follow(body: ReadableStream<Uint8Array>, update: Update) {
   )
 }
 
+const isConflict = (err: unknown) => err instanceof ApiError && err.status === 409
+
 const startError = (err: unknown) =>
-  err instanceof ApiError && err.status === 409
-    ? '이미 시작한 일정이에요'
-    : '첫 화면을 불러오지 못했어요'
+  isConflict(err) ? '이미 시작한 일정이에요' : '첫 화면을 불러오지 못했어요'
 
 const sendError = (err: unknown) => {
   if (!(err instanceof ApiError)) return '답장을 보내지 못했어요'
@@ -70,13 +70,28 @@ export function useChat() {
     return ctl
   }
 
-  const start = useCallback(async (planId: string, wish: string | null) => {
+  /** 일정을 만들고(POST /api/plans) 그 일정으로 첫 화면을 받는다.
+   * again 이면 방금 일정으로 다시 받는다. 그 일정이 이미 대화를 시작했으면(409 — 연결이 끊겨 스레드가 남음) 새로 만든다 */
+  const start = useCallback(async (seed: CreatePlanRequest, wish: string | null, again = false) => {
     const ctl = open()
-    plan.current = planId
+    const body = wish ? { wish } : {}
     setReplies([])
     setView({ ...IDLE, status: 'streaming' })
+    const fresh = async () => {
+      plan.current = '' // 만들기에 실패하면 예전 일정으로 답장이 가지 않게
+      plan.current = (await api.createPlan(seed, ctl.signal)).plan_id
+      return api.startChat(plan.current, body, ctl.signal)
+    }
+    const reuse = async () => {
+      try {
+        return await api.startChat(plan.current, body, ctl.signal)
+      } catch (err) {
+        if (isConflict(err)) return fresh()
+        throw err
+      }
+    }
     try {
-      await follow(await api.startChat(planId, wish ? { wish } : {}, ctl.signal), setView)
+      await follow(await (again && plan.current ? reuse() : fresh()), setView)
     } catch (err) {
       if (!ctl.signal.aborted) setView((v) => ({ ...v, status: 'error', error: startError(err) }))
     } finally {

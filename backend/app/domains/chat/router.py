@@ -12,6 +12,7 @@ from app.core.config import settings
 from app.core.stub import NOT_YET, not_implemented
 from app.domains.chat import dev_data
 from app.domains.chat.gateway import AgentGateway
+from app.domains.chat.plan import PlanForChat, get_chat_plan
 from app.domains.chat.relay import REPLY_FAILED, relay
 from tabidori_contracts.chat import ChatEvent, SendMessageRequest, StartChatRequest
 from tabidori_contracts.graph import FirstViewInput
@@ -36,19 +37,16 @@ def get_gateway() -> AgentGateway:
 
 
 async def claim_plan(
-    plan_id: UUID,
     body: StartChatRequest,
+    plan: Annotated[PlanForChat, Depends(get_chat_plan)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
-) -> dev_data.PlanForChat:
+) -> PlanForChat:
     """스트림을 열기 전에 거른다. 스트림이 시작되면 상태 코드를 바꿀 수 없다.
 
     body 를 여기서도 받는 이유: 받아 두면 바디가 틀렸을 때(422) 이 함수가 아예 불리지 않는다.
     안 받으면 스레드부터 만들고 422 가 나서, 그 일정은 다시 시작할 수 없게 된다.
     """
-    plan = dev_data.load_plan(plan_id)
-    if plan is None:
-        raise HTTPException(404, "일정이 없어요")
-    if not await gateway.claim_thread(plan_id):
+    if not await gateway.claim_thread(plan.plan_id):
         raise HTTPException(409, "이미 시작한 일정이에요")
     return plan
 
@@ -63,7 +61,7 @@ async def claim_plan(
 )
 async def start(
     body: StartChatRequest,
-    plan: Annotated[dev_data.PlanForChat, Depends(claim_plan)],
+    plan: Annotated[PlanForChat, Depends(claim_plan)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
 ) -> AsyncIterable[ChatEvent]:
@@ -92,18 +90,15 @@ async def start(
 
 
 async def ready_thread(
-    plan_id: UUID,
     body: SendMessageRequest,
+    plan: Annotated[PlanForChat, Depends(get_chat_plan)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
-) -> dev_data.PlanForChat:
+) -> PlanForChat:
     """스트림을 열기 전에 거른다. body 를 받는 이유는 claim_plan 과 같다(바디가 틀리면 422 가 먼저).
 
     실행 중이면 플랫폼도 거절(reject)하지만, 그때는 이미 스트림이 열려 상태 코드를 바꿀 수 없다.
     """
-    plan = dev_data.load_plan(plan_id)
-    if plan is None:
-        raise HTTPException(404, "일정이 없어요")
-    status = await gateway.thread_status(plan_id)
+    status = await gateway.thread_status(plan.plan_id)
     if status is None:
         raise HTTPException(404, "아직 대화를 시작하지 않은 일정이에요")
     # interrupted = 확인 카드에 답을 기다리는 중. 그동안 새 말이 들어가면 카드가 조용히 사라진다
@@ -124,7 +119,7 @@ async def ready_thread(
 )
 async def send_message(
     body: SendMessageRequest,
-    plan: Annotated[dev_data.PlanForChat, Depends(ready_thread)],
+    plan: Annotated[PlanForChat, Depends(ready_thread)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
 ) -> AsyncIterable[ChatEvent]:

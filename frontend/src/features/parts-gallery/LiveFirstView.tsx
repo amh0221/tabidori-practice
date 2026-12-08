@@ -1,6 +1,7 @@
 // 갤러리의 실시간 칸 — 진짜 에이전트에게 첫 화면을 받아 그린다(개발 전용).
-// 일정 저장소가 생기기 전이라 누를 때마다 새 일정 id 를 만든다. 서버는 어느 일정이든 교토로 본다
+// 누를 때마다 교토 · 날짜 없음 일정을 새로 만든다
 import { useEffect, useRef, useState } from 'react'
+import { api } from '../../api/client'
 import { registry } from '../../catalog/registry'
 import { CATALOG_ID } from '../../catalog/types'
 import Screen from '../../renderer/Screen'
@@ -15,6 +16,13 @@ export default function LiveFirstView(p: {
   const [wish, setWish] = useState('단풍이랑 말차')
   const [times, setTimes] = useState<{ first?: number; total?: number }>({})
   const t0 = useRef(0)
+  const [kyoto, setKyoto] = useState<number | null>(null)
+  useEffect(() => {
+    api
+      .areas()
+      .then((list) => setKyoto(list.find((a) => a.name === '교토')?.area_id ?? null))
+      .catch(() => setKyoto(null))
+  }, [])
 
   // 첫 부품까지 · 끝까지 걸린 시간 — 착지 연출(4초) 안에 첫 부품이 보이는지 눈으로 잰다
   useEffect(() => {
@@ -35,13 +43,13 @@ export default function LiveFirstView(p: {
           e.preventDefault()
           t0.current = performance.now()
           setTimes({})
-          void start(crypto.randomUUID(), wish.trim() || null)
+          if (kyoto !== null) void start({ area_id: kyoto, date: null }, wish.trim() || null)
         }}
       >
         <label>
           하고 싶은 것 <input value={wish} onChange={(e) => setWish(e.target.value)} />
         </label>
-        <button type="submit" disabled={view.status === 'streaming'}>
+        <button type="submit" disabled={view.status === 'streaming' || kyoto === null}>
           첫 화면 받기
         </button>
         <span role="status">

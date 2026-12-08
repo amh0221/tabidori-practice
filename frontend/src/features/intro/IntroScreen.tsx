@@ -26,6 +26,8 @@ import {
   fromReading,
   hasAnyField,
   NEED_AREA,
+  NO_AREA_LIST,
+  planSeed,
   type FieldNotes,
   type Itinerary,
 } from './oneLine'
@@ -63,7 +65,6 @@ export default function IntroScreen() {
   const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
   // 착지 뒤 대화. [접어서 날리기] 때 첫 화면을 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
   const chat = useChat()
-  const planId = useRef('')
   // 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 진짜 패널(Landing)로 바꾼다
   const [arrived, setArrived] = useState(false)
   // 이번 편지의 우표 그림. 일정표와 도착한 답장에 같은 우표가 붙는다. 처음부터 다시 쓰면 새로 뽑는다
@@ -189,10 +190,11 @@ export default function IntroScreen() {
     }
   }
 
-  /** 첫 화면을 받기 시작한다. 일정 API(POST /api/plans)가 들어오기 전까지는 임시 일정 id — 서버는 어느 id 든 교토로 본다 */
-  const begin = (t: Itinerary) => {
-    planId.current = crypto.randomUUID()
-    void chat.start(planId.current, t.wish.trim() || null)
+  /** 일정을 만들고 첫 화면을 받기 시작한다. again 이면 방금 일정으로 다시 받는다(useChat) */
+  const begin = (t: Itinerary, again = false) => {
+    const seed = planSeed(t, areas ?? [])
+    // needArea 를 지났으면 있다. 못 찾는 경우는 needArea 가 막는다
+    if (seed) void chat.start(seed, t.wish.trim() || null, again)
   }
 
   const startTimeline = (delay: number) => {
@@ -213,8 +215,9 @@ export default function IntroScreen() {
 
   /** 지역이 없으면 날리지 않는다 — 새가 내려앉을 곳이 필요하다. 날짜는 없어도 된다(필요한 곳은 [검증하기]뿐) */
   const needArea = (t: Itinerary): boolean => {
-    if (t.area) return false
-    setNotes((n) => ({ ...n, area: n.area ?? NEED_AREA }))
+    if (t.area && planSeed(t, areas ?? [])) return false
+    const why = t.area ? NO_AREA_LIST : NEED_AREA
+    setNotes((n) => ({ ...n, area: n.area ?? why }))
     setFocusArea((k) => k + 1)
     return true
   }
@@ -321,8 +324,7 @@ export default function IntroScreen() {
           map={mapState === 'ready' ? mapView : null}
           reduced={prefersReducedMotion()}
           arrived={arrived}
-          // 임시 id 라 새 id 로 다시 받는다. 끊긴 쪽 스레드는 서버에 남아 같은 id 면 409 가 된다
-          onRetry={() => begin(trip)}
+          onRetry={() => begin(trip, true)}
           onRestart={restart}
         />
       )}

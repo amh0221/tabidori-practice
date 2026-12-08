@@ -1050,6 +1050,11 @@ export interface components {
         };
         /** Area */
         Area: {
+            /**
+             * Area Id
+             * @description 일정을 만들 때(POST /api/plans) 보내는 번호
+             */
+            area_id: number;
             /** Lat */
             lat: number;
             /** Lng */

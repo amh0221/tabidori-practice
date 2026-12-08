@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { landing, landingFor } from './areas'
-import { dropEditedNotes, EMPTY_ITINERARY, fromReading, hasAnyField } from './oneLine'
+import { dropEditedNotes, EMPTY_ITINERARY, fromReading, hasAnyField, planSeed } from './oneLine'
 
 const AREAS = [
-  { name: '오사카', lat: 34.6873, lng: 135.5259 },
-  { name: '교토', lat: 35.0035, lng: 135.768 },
+  { area_id: 1, name: '오사카', lat: 34.6873, lng: 135.5259 },
+  { area_id: 2, name: '교토', lat: 35.0035, lng: 135.768 },
 ]
 
 describe('서버 응답 → 칸', () => {
@@ -57,5 +57,28 @@ describe('착지 카메라', () => {
   it('목록에 없으면 null — 카메라를 움직이지 않는다', () => {
     expect(landingFor(AREAS, '도쿄')).toBeNull()
     expect(landingFor(AREAS, null)).toBeNull()
+  })
+})
+
+describe('일정 만들기 요청', () => {
+  it('지역 이름을 번호로 바꾸고 날짜 · 이동수단을 싣는다', () => {
+    const trip = { ...EMPTY_ITINERARY, area: '교토', date: '2026-12-20', modes: ['car' as const] }
+    expect(planSeed(trip, AREAS)).toEqual({
+      area_id: 2,
+      date: '2026-12-20',
+      allowed_modes: ['car'],
+    })
+  })
+
+  it('이동수단을 안 골랐으면 보내지 않는다(서버가 도보 · 전철로 채운다)', () => {
+    expect(planSeed({ ...EMPTY_ITINERARY, area: '오사카' }, AREAS)).toEqual({
+      area_id: 1,
+      date: null,
+    })
+  })
+
+  it('목록에 없는 지역(목록을 못 불러옴)이면 만들지 않는다', () => {
+    expect(planSeed({ ...EMPTY_ITINERARY, area: '교토' }, [])).toBeNull()
+    expect(planSeed(EMPTY_ITINERARY, AREAS)).toBeNull()
   })
 })
