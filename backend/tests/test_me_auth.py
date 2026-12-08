@@ -54,7 +54,13 @@ def test_state_가_다르면_400(client: TestClient, db: Session):
 
 
 def test_키가_없으면_로그인_시작은_503(client: TestClient, db: Session):
-    assert client.get("/api/auth/google/login", follow_redirects=False).status_code == 503
+    # .env 에 진짜 키가 있어도 결과가 같게 키 없는 클라이언트로 바꿔 끼운다
+    app.dependency_overrides[get_google_client] = lambda: GoogleOAuthClient("", "")
+    try:
+        res = client.get("/api/auth/google/login", follow_redirects=False)
+    finally:
+        app.dependency_overrides.clear()
+    assert res.status_code == 503
 
 
 def test_내_일정_목록은_로그인_전_초안도_함께(client: TestClient, db: Session, area_id: int):
@@ -108,3 +114,64 @@ def test_코드가_만료되면_화면으로_돌아간다(client: TestClient, db
     assert res.status_code == 302
     assert res.headers["location"].endswith("login=failed")
     assert client.get("/api/me").json()["logged_in"] is False
+
+
+def _login_flow(client: TestClient, next_path: str | None, **callback) -> str:
+    app.dependency_overrides[get_google_client] = FakeGoogle
+    try:
+        params = {"next": next_path} if next_path is not None else {}
+        start = client.get("/api/auth/google/login", params=params, follow_redirects=False)
+        state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+        done = client.get(
+            "/api/auth/google/callback",
+            params={"state": state, **({"code": "c"} if not callback else callback)},
+            follow_redirects=False,
+        )
+    finally:
+        app.dependency_overrides.clear()
+    return done.headers["location"]
+
+
+def test_로그인하면_보던_화면으로_돌아간다(client: TestClient, db: Session):
+    assert _login_flow(client, "/plans/abc?tab=tray").endswith("/plans/abc?tab=tray")
+
+
+def test_취소해도_보던_화면으로_돌아간다(client: TestClient, db: Session):
+    assert _login_flow(client, "/plans/abc", error="access_denied").endswith(
+        "/plans/abc?login=cancelled"
+    )
+
+
+def test_다른_사이트로는_돌려보내지_않는다(client: TestClient, db: Session):
+    for evil in ["https://evil.example", "//evil.example", "/\\evil.example", "evil"]:
+        location = _login_flow(client, evil)
+        assert "evil" not in location, evil
+
+
+def test_로그아웃하면_익명_쿠키도_지운다(client: TestClient, db: Session, area_id: int):
+    plan = client.post("/api/plans", json={"area_id": area_id}).json()["plan_id"]
+    assert client.get(f"/api/plans/{plan}").status_code == 200
+    login(db, client)
+    client.post("/api/auth/logout")
+    assert client.get(f"/api/plans/{plan}").status_code == 404
+
+
+def test_리디렉션_URI_설정값이_있으면_그걸_쓴다(client: TestClient, db: Session, monkeypatch):
+    from app.core.config import settings
+
+    seen: list[str] = []
+
+    class Spy(FakeGoogle):
+        def login_url(self, redirect_uri: str, state: str) -> str:
+            seen.append(redirect_uri)
+            return super().login_url(redirect_uri, state)
+
+    monkeypatch.setattr(
+        settings, "google_oauth_redirect_uri", "https://tabidori.example/api/auth/google/callback"
+    )
+    app.dependency_overrides[get_google_client] = Spy
+    try:
+        client.get("/api/auth/google/login", follow_redirects=False)
+    finally:
+        app.dependency_overrides.clear()
+    assert seen == ["https://tabidori.example/api/auth/google/callback"]

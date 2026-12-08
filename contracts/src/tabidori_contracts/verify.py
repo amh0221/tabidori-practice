@@ -9,17 +9,20 @@ from pydantic import BaseModel, Field
 from tabidori_contracts.common import TravelMode
 from tabidori_contracts.plans import PlanResponse
 
-ViolationType = Literal["closed_day", "after_closing", "over_end_time", "rain_outdoor"]
-"""하드 제약. closed_day 휴관일 충돌 · after_closing 마감 후 도착 ·
-over_end_time 마감 시각 초과 · rain_outdoor 비 올 때 실외."""
+ViolationRule = Literal["closed_day", "after_close", "over_time", "rain_outdoor"]
+"""하드 제약(DB 명세 plans.violations 의 rule). closed_day 휴관일 충돌 ·
+after_close 입관 마감(닫기 30분 전) 이후 도착 또는 머무는 동안 닫힘 ·
+over_time 마감 시각 초과 · rain_outdoor 비 올 확률 70% 이상인 날 실외."""
 
 
 class Violation(BaseModel):
-    type: ViolationType
+    """DB 명세 plans.violations 의 한 줄 그대로: {place_id, rule, detail}."""
+
     place_id: str | None = Field(
-        default=None, description="일정 전체 위반(마감 시각 초과)이면 비어 있다"
+        default=None, description="일정 전체 위반(over_time)이면 비어 있다"
     )
-    message: str = Field(description="화면에 보이는 한국어 설명")
+    rule: ViolationRule
+    detail: str = Field(description="화면에 보이는 한국어 설명")
 
 
 class Stop(BaseModel):
@@ -39,10 +42,13 @@ class Leg(BaseModel):
     estimated: bool = Field(description="true 면 경로 API 없이 직선거리로 어림한 값")
 
 
+PatternKind = Literal["mine", "fastest", "roomiest"]
+"""mine = 내 순서 · fastest = 제약을 다 지키는 순서 중 이동이 가장 짧음 ·
+roomiest = 제약을 다 지키는 순서 중 문 닫기까지 여유가 가장 큼. 화면 문구는 프론트가 정한다."""
+
+
 class Pattern(BaseModel):
-    kind: Literal["mine", "A", "B"] = Field(
-        description="mine = 내 순서 · A = 가까운 곳부터 · B = 일찍 닫는 곳부터"
-    )
+    kind: PatternKind
     stops: list[Stop]
     legs: list[Leg]
     violations: list[Violation]
@@ -50,12 +56,32 @@ class Pattern(BaseModel):
     end_at: dt.time = Field(description="마지막 스팟을 떠나는 시각")
 
 
+class DropSuggestion(BaseModel):
+    """「○○를 빼면 이 순서로 돼요」."""
+
+    dropped_place_ids: list[str]
+    message: str = Field(description="화면에 보이는 한국어 한 줄")
+    pattern: Pattern
+
+
 class VerifyResult(BaseModel):
     plan_id: UUID
     verified_at: dt.datetime
     tray_version: int = Field(description="이 결과를 낸 트레이 버전")
-    patterns: list[Pattern] = Field(description="mine 은 항상 있고 A · B 는 순서가 다를 때만")
+    patterns: list[Pattern] = Field(
+        description=(
+            "mine 은 항상 맨 앞. fastest · roomiest 는 제약을 다 지키고, 내 순서와 다르고, "
+            "내 순서에 위반이 있거나 이동이 10분 이상 줄 때만"
+        )
+    )
+    has_bottleneck: bool = Field(description="제약 4개를 모두 지키는 순서가 하나도 없음")
     bottleneck: str | None = Field(default=None, description="가장 문제인 곳 한 줄")
+    drop_suggestion: DropSuggestion | None = Field(
+        default=None,
+        description=(
+            "지킬 순서가 없을 때, 순서로 못 고치는 곳(휴관일 · 비 오는 날 실외)을 빼면 되는 순서"
+        ),
+    )
 
 
 class ConfirmResponse(BaseModel):

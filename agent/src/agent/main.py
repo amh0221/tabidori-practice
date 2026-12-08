@@ -11,7 +11,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 
 from agent import first_view, reply
-from tabidori_contracts.graph import FirstViewInput
+from tabidori_contracts.graph import FirstViewInput, TraySpot
 
 
 class MainState(TypedDict):
@@ -19,6 +19,8 @@ class MainState(TypedDict):
     start: NotRequired[dict[str, Any]]
     # 첫 화면부터의 대화. 답장은 사용자 말 하나를 여기에 더해 들어온다
     messages: Annotated[list[AnyMessage], add_messages]
+    # 지금 트레이(담은 순서). 답장마다 웹서버가 새로 넣는다 — 대화 기록에는 남기지 않는다
+    tray: NotRequired[list[dict[str, Any]]]
 
 
 def _said(raw: str) -> AIMessage:
@@ -35,7 +37,8 @@ async def first(state: MainState) -> dict:
 
 
 async def answer(state: MainState) -> dict:
-    raw = await reply.compose(state["messages"], get_stream_writer())
+    tray = [TraySpot.model_validate(t) for t in state.get("tray", [])]
+    raw = await reply.compose(state["messages"], get_stream_writer(), tray=tray)
     return {"messages": [_said(raw)]}
 
 

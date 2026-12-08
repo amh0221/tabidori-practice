@@ -40,8 +40,9 @@ def get_tray(db: Session, plan: Any) -> TrayResponse:
         items=[
             TrayItem(
                 place_id=r.place_id,
-                name=names[r.place_id][0],
-                is_curated=names[r.place_id][1],
+                name=names[r.place_id].ko,
+                name_ja=names[r.place_id].ja,
+                is_curated=names[r.place_id].curated,
                 position=r.position,
                 dwell_min=r.dwell_min,
                 mode_to_next=r.mode_to_next,  # type: ignore[arg-type]

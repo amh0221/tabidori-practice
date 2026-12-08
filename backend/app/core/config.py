@@ -26,6 +26,9 @@ class Settings(BaseSettings):
 
     google_oauth_client_id: str = ""
     google_oauth_client_secret: str = ""
+    # (배포) Google 에 등록한 리디렉션 URI 를 그대로. 비우면 요청 주소로 만든다
+    # — 프록시 뒤에서는 http · 내부 주소가 나오므로 배포에서는 꼭 채운다
+    google_oauth_redirect_uri: str = ""
     # 로그인이 끝나면 돌아갈 화면 주소. 비우면 cors_origins 의 첫 주소
     frontend_url: str = ""
 
@@ -39,7 +42,7 @@ class Settings(BaseSettings):
     use_routes_api: bool = True
     rapidapi_key: str = ""
     use_navitime: bool = True
-    navitime_max_calls: int = 60
+    navitime_max_calls: int = 60  # 하루(한국 날짜) 호출 상한
     open_meteo_url: str = "https://api.open-meteo.com/v1/forecast"
 
     # demo = Claude 를 부르지 않고 시연용 결과 (임시휴무 확인)

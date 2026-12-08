@@ -342,7 +342,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 로그아웃 */
+        /**
+         * 로그아웃
+         * @description 로그인 쿠키와 익명 주인 쿠키를 함께 지운다 — 공용 PC 에서 초안이 계속 열리지 않게.
+         */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
         options?: never;
@@ -707,7 +710,7 @@ export interface paths {
         };
         /**
          * 검증 결과
-         * @description 패턴(mine · A · B), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.
+         * @description 패턴(mine · fastest · roomiest), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.
          *     이동시간은 30분만 보관(약관)하므로 지나면 같은 트레이로 다시 계산한다.
          */
         get: operations["get_result_api_plans__plan_id__result_get"];
@@ -839,8 +842,8 @@ export interface paths {
         put?: never;
         /**
          * 검증하기
-         * @description 이동시간 · 영업시간 · 날씨를 모아 방문 순서를 계산한다.
-         *     진행 체크리스트를 스트림(SSE)으로 보내고, 끝나면 결과는 GET /result 로 받는다.
+         * @description 영업시간 · 이동시간 · 날씨를 모아 내 순서를 판정하고, 제약을 다 지키는 대안 순서를 찾는다.
+         *     결과를 바로 돌려준다(진행 연출은 화면이 한다). 같은 결과를 30분 동안 GET /result 로도 받는다.
          *     두 탭이 동시에 눌러도 한쪽만 시작한다.
          */
         post: operations["verify_api_plans__plan_id__verify_post"];
@@ -1277,6 +1280,20 @@ export interface components {
             question: string | components["schemas"]["DataBinding"];
         };
         /**
+         * DropSuggestion
+         * @description 「○○를 빼면 이 순서로 돼요」.
+         */
+        DropSuggestion: {
+            /** Dropped Place Ids */
+            dropped_place_ids: string[];
+            /**
+             * Message
+             * @description 화면에 보이는 한국어 한 줄
+             */
+            message: string;
+            pattern: components["schemas"]["Pattern"];
+        };
+        /**
          * EndEvent
          * @description 스트림 끝. 이 뒤로는 조각이 오지 않는다.
          */
@@ -1590,10 +1607,9 @@ export interface components {
             end_at: string;
             /**
              * Kind
-             * @description mine = 내 순서 · A = 가까운 곳부터 · B = 일찍 닫는 곳부터
              * @enum {string}
              */
-            kind: "mine" | "A" | "B";
+            kind: "mine" | "fastest" | "roomiest";
             /** Legs */
             legs: components["schemas"]["Leg"][];
             /** Stops */
@@ -2079,6 +2095,11 @@ export interface components {
              */
             name: string;
             /**
+             * Name Ja
+             * @description 현지 표기(東福寺). 이름표가 없는 장소면 비어 있다
+             */
+            name_ja?: string | null;
+            /**
              * Place Id
              * @description Google 장소 ID. 큐레이션 스팟도 같은 ID
              */
@@ -2221,9 +2242,16 @@ export interface components {
              * @description 가장 문제인 곳 한 줄
              */
             bottleneck?: string | null;
+            /** @description 지킬 순서가 없을 때, 순서로 못 고치는 곳(휴관일 · 비 오는 날 실외)을 빼면 되는 순서 */
+            drop_suggestion?: components["schemas"]["DropSuggestion"] | null;
+            /**
+             * Has Bottleneck
+             * @description 제약 4개를 모두 지키는 순서가 하나도 없음
+             */
+            has_bottleneck: boolean;
             /**
              * Patterns
-             * @description mine 은 항상 있고 A · B 는 순서가 다를 때만
+             * @description mine 은 항상 맨 앞. fastest · roomiest 는 제약을 다 지키고, 내 순서와 다르고, 내 순서에 위반이 있거나 이동이 10분 이상 줄 때만
              */
             patterns: components["schemas"]["Pattern"][];
             /**
@@ -2261,23 +2289,26 @@ export interface components {
              */
             violation_count: number;
         };
-        /** Violation */
+        /**
+         * Violation
+         * @description DB 명세 plans.violations 의 한 줄 그대로: {place_id, rule, detail}.
+         */
         Violation: {
             /**
-             * Message
+             * Detail
              * @description 화면에 보이는 한국어 설명
              */
-            message: string;
+            detail: string;
             /**
              * Place Id
-             * @description 일정 전체 위반(마감 시각 초과)이면 비어 있다
+             * @description 일정 전체 위반(over_time)이면 비어 있다
              */
             place_id?: string | null;
             /**
-             * Type
+             * Rule
              * @enum {string}
              */
-            type: "closed_day" | "after_closing" | "over_end_time" | "rain_outdoor";
+            rule: "closed_day" | "after_close" | "over_time" | "rain_outdoor";
         };
         /**
          * WeatherNoticeComponent
@@ -3142,7 +3173,10 @@ export interface operations {
     };
     google_login_api_auth_google_login_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…) */
+                next?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3156,6 +3190,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description 로그인 키가 없음 */
@@ -4293,14 +4336,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description progress · end 이벤트 스트림 */
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                    "text/event-stream": unknown;
+                    "application/json": components["schemas"]["VerifyResult"];
                 };
             };
             /** @description 트레이가 비었거나 날짜가 없음 */
@@ -4337,6 +4379,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 계산 중 예상하지 못한 오류 — 잠시 뒤 다시 */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

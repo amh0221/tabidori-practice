@@ -71,6 +71,39 @@ def test_없는_일정은_404(client, area_id, gw):
     assert start(client, str(uuid.uuid4())).status_code == 404
 
 
+def test_후보_이름을_장소_이름_표에_남겨_트레이가_찾는다(client, area_id, gw, db):
+    from app.domains.chat import dev_data
+
+    plan_id = make_plan(client, area_id)
+    assert start(client, plan_id).status_code == 200
+    first = dev_data.load_candidates("교토")[0][0]
+    res = client.post(f"/api/plans/{plan_id}/tray", json={"place_id": first.id})
+    assert res.status_code == 201
+    item = res.json()["items"][0]
+    assert item["name"] == first.name
+    assert item["name_ja"]  # 현지 표기도 같이 — 트레이 메모지에 쓴다
+
+
+def test_관리자가_고친_이름은_덮지_않는다(client, area_id, gw, db):
+    from sqlalchemy import text
+
+    from app.domains.chat import dev_data
+
+    first = dev_data.load_candidates("교토")[0][0]
+    db.execute(
+        text(
+            "insert into place_labels (place_id, name_ko, name_ja, source)"
+            " values (:p, '고친 이름', '直した', 'admin')"
+        ),
+        {"p": first.id},
+    )
+    db.commit()
+    plan_id = make_plan(client, area_id)
+    start(client, plan_id)
+    res = client.post(f"/api/plans/{plan_id}/tray", json={"place_id": first.id})
+    assert res.json()["items"][0]["name"] == "고친 이름"
+
+
 def test_답장도_주인만(client, other_client, area_id, gw):
     plan_id = make_plan(client, area_id)
     res = other_client.post(f"/api/plans/{plan_id}/chat", json={"text": "안녕"})

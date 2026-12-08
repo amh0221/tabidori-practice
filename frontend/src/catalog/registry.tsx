@@ -37,6 +37,7 @@ export const registry: Record<PartName, PartRenderer> = {
     return (
       <Placed spotId={id} spot={spot}>
         <SpotCard
+          spotId={id}
           spot={spot}
           reason={str(props.reason)}
           closure={closureOf(facts, id)}

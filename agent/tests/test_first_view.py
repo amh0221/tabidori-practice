@@ -174,7 +174,10 @@ async def test_답장은_첫_화면과_대화를_보고_짠다(monkeypatch):
     out = [
         c
         async for c in graph.astream(
-            {"messages": [{"role": "user", "content": "비 오면 어떡해?"}]},
+            {
+                "messages": [{"role": "user", "content": "비 오면 어떡해?"}],
+                "tray": [{"id": "tofukuji", "name": "도후쿠지"}],
+            },
             cfg,
             stream_mode="custom",
         )
@@ -184,10 +187,14 @@ async def test_답장은_첫_화면과_대화를_보고_짠다(monkeypatch):
     assert [t["role"] for t in turns] == ["user", "assistant", "user"]
     assert json.loads(turns[0]["content"])["wish"] == "단풍이랑 말차"
     assert "tofukuji" in turns[1]["content"]  # 처음 보여 준 화면을 안다
-    assert turns[2]["content"] == "비 오면 어떡해?"
+    # 지금 트레이는 마지막 말 끝에 붙여 이번 요청에만 준다
+    assert turns[2]["content"].startswith("비 오면 어떡해?")
+    assert "1. 도후쿠지 (id: tofukuji)" in turns[2]["content"]
     assert any(c["type"] == "a2ui" for c in out)
     state = await graph.aget_state(cfg)
     assert [m.type for m in state.values["messages"]] == ["human", "ai", "human", "ai"]
+    # 대화 기록에는 남지 않는다 — 다음 답장에 옛 트레이가 섞이지 않게
+    assert state.values["messages"][2].content == "비 오면 어떡해?"
 
 
 def test_같은_쪽이_연달아_말하면_한_차례로_합친다():
@@ -214,3 +221,13 @@ def test_대화가_길면_상황은_두고_오래된_말부터_뺀다():
     assert "첫 화면" not in sent and "질문0" not in sent  # 오래된 것부터 빠진다
     assert "답4" in sent
     assert all(a["role"] != b["role"] for a, b in zip(turns, turns[1:], strict=False))
+
+
+def test_트레이가_비었으면_비었다고_알린다():
+    turns = reply.with_tray([{"role": "user", "content": "어디 갈까?"}], [])
+    assert turns[0]["content"] == "어디 갈까?\n\n[지금 트레이] 비어 있음"
+
+
+def test_트레이는_사용자_말에만_붙인다():
+    turns = [{"role": "assistant", "content": "답"}]
+    assert reply.with_tray(turns, []) == turns

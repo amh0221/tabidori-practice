@@ -870,6 +870,33 @@
         "title": "DateAskComponent",
         "type": "object"
       },
+      "DropSuggestion": {
+        "description": "「○○를 빼면 이 순서로 돼요」.",
+        "properties": {
+          "dropped_place_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped Place Ids",
+            "type": "array"
+          },
+          "message": {
+            "description": "화면에 보이는 한국어 한 줄",
+            "title": "Message",
+            "type": "string"
+          },
+          "pattern": {
+            "$ref": "#/components/schemas/Pattern"
+          }
+        },
+        "required": [
+          "dropped_place_ids",
+          "message",
+          "pattern"
+        ],
+        "title": "DropSuggestion",
+        "type": "object"
+      },
       "EndEvent": {
         "description": "스트림 끝. 이 뒤로는 조각이 오지 않는다.",
         "properties": {
@@ -1580,11 +1607,10 @@
             "type": "string"
           },
           "kind": {
-            "description": "mine = 내 순서 · A = 가까운 곳부터 · B = 일찍 닫는 곳부터",
             "enum": [
               "mine",
-              "A",
-              "B"
+              "fastest",
+              "roomiest"
             ],
             "title": "Kind",
             "type": "string"
@@ -2760,6 +2786,18 @@
             "title": "Name",
             "type": "string"
           },
+          "name_ja": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "현지 표기(東福寺). 이름표가 없는 장소면 비어 있다",
+            "title": "Name Ja"
+          },
           "place_id": {
             "description": "Google 장소 ID. 큐레이션 스팟도 같은 ID",
             "title": "Place Id",
@@ -3145,8 +3183,24 @@
             "description": "가장 문제인 곳 한 줄",
             "title": "Bottleneck"
           },
+          "drop_suggestion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DropSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "지킬 순서가 없을 때, 순서로 못 고치는 곳(휴관일 · 비 오는 날 실외)을 빼면 되는 순서"
+          },
+          "has_bottleneck": {
+            "description": "제약 4개를 모두 지키는 순서가 하나도 없음",
+            "title": "Has Bottleneck",
+            "type": "boolean"
+          },
           "patterns": {
-            "description": "mine 은 항상 있고 A · B 는 순서가 다를 때만",
+            "description": "mine 은 항상 맨 앞. fastest · roomiest 는 제약을 다 지키고, 내 순서와 다르고, 내 순서에 위반이 있거나 이동이 10분 이상 줄 때만",
             "items": {
               "$ref": "#/components/schemas/Pattern"
             },
@@ -3173,7 +3227,8 @@
           "plan_id",
           "verified_at",
           "tray_version",
-          "patterns"
+          "patterns",
+          "has_bottleneck"
         ],
         "title": "VerifyResult",
         "type": "object"
@@ -3207,10 +3262,11 @@
         "type": "object"
       },
       "Violation": {
+        "description": "DB 명세 plans.violations 의 한 줄 그대로: {place_id, rule, detail}.",
         "properties": {
-          "message": {
+          "detail": {
             "description": "화면에 보이는 한국어 설명",
-            "title": "Message",
+            "title": "Detail",
             "type": "string"
           },
           "place_id": {
@@ -3222,23 +3278,23 @@
                 "type": "null"
               }
             ],
-            "description": "일정 전체 위반(마감 시각 초과)이면 비어 있다",
+            "description": "일정 전체 위반(over_time)이면 비어 있다",
             "title": "Place Id"
           },
-          "type": {
+          "rule": {
             "enum": [
               "closed_day",
-              "after_closing",
-              "over_end_time",
+              "after_close",
+              "over_time",
               "rain_outdoor"
             ],
-            "title": "Type",
+            "title": "Rule",
             "type": "string"
           }
         },
         "required": [
-          "type",
-          "message"
+          "rule",
+          "detail"
         ],
         "title": "Violation",
         "type": "object"
@@ -4268,6 +4324,26 @@
       "get": {
         "description": "Google 로그인 화면으로 보낸다(openid · email 만).",
         "operationId": "google_login_api_auth_google_login_get",
+        "parameters": [
+          {
+            "description": "로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…)",
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…)",
+              "title": "Next"
+            }
+          }
+        ],
         "responses": {
           "302": {
             "content": {
@@ -4276,6 +4352,16 @@
               }
             },
             "description": "Google 로그인 화면으로"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "503": {
             "content": {
@@ -4296,6 +4382,7 @@
     },
     "/api/auth/logout": {
       "post": {
+        "description": "로그인 쿠키와 익명 주인 쿠키를 함께 지운다 — 공용 PC 에서 초안이 계속 열리지 않게.",
         "operationId": "logout_api_auth_logout_post",
         "responses": {
           "204": {
@@ -5349,7 +5436,7 @@
     },
     "/api/plans/{plan_id}/result": {
       "get": {
-        "description": "패턴(mine · A · B), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.\n이동시간은 30분만 보관(약관)하므로 지나면 같은 트레이로 다시 계산한다.",
+        "description": "패턴(mine · fastest · roomiest), 구간별 이동시간 · 도착 시각, 위반 목록, 병목.\n이동시간은 30분만 보관(약관)하므로 지나면 같은 트레이로 다시 계산한다.",
         "operationId": "get_result_api_plans__plan_id__result_get",
         "parameters": [
           {
@@ -5851,7 +5938,7 @@
     },
     "/api/plans/{plan_id}/verify": {
       "post": {
-        "description": "이동시간 · 영업시간 · 날씨를 모아 방문 순서를 계산한다.\n진행 체크리스트를 스트림(SSE)으로 보내고, 끝나면 결과는 GET /result 로 받는다.\n두 탭이 동시에 눌러도 한쪽만 시작한다.",
+        "description": "영업시간 · 이동시간 · 날씨를 모아 내 순서를 판정하고, 제약을 다 지키는 대안 순서를 찾는다.\n결과를 바로 돌려준다(진행 연출은 화면이 한다). 같은 결과를 30분 동안 GET /result 로도 받는다.\n두 탭이 동시에 눌러도 한쪽만 시작한다.",
         "operationId": "verify_api_plans__plan_id__verify_post",
         "parameters": [
           {
@@ -5869,11 +5956,12 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
-              },
-              "text/event-stream": {}
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyResult"
+                }
+              }
             },
-            "description": "progress · end 이벤트 스트림"
+            "description": "Successful Response"
           },
           "400": {
             "content": {
@@ -5914,6 +6002,16 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "계산 중 예상하지 못한 오류 — 잠시 뒤 다시"
           }
         },
         "summary": "검증하기",

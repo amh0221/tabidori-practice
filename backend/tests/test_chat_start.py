@@ -8,11 +8,20 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import get_today
-from app.domains.chat.plan import PlanForChat, get_chat_plan
+from app.domains.chat import dev_data
+from app.domains.chat.plan import PlanForChat, get_candidates, get_chat_plan
 from app.domains.chat.router import get_gateway
 from app.main import app
 
 PLAN = uuid4()
+# 중계 규칙만 본다 — 후보는 짧은 이름표로(dev_data 의 장소 ID 와 무관하게)
+CANDIDATES = dev_data.as_candidates(
+    [
+        ("tofukuji", "도후쿠지", "東福寺", ["단풍"], False, 34.976, 135.7738),
+        ("eikando", "에이칸도", "永観堂", ["단풍"], False, 35.0149, 135.7942),
+        ("museum", "교토 국립박물관", "京都国立博物館", ["박물관"], True, 34.99, 135.7731),
+    ]
+)
 CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", date=None, modes=["walk", "transit"])
 URL = f"/api/plans/{PLAN}/chat/start"
 
@@ -75,6 +84,7 @@ def use():
         app.dependency_overrides[get_gateway] = lambda: gw
         # 주인 확인 · DB 는 test_chat_plan.py 가 본다. 여기서는 중계 규칙만
         app.dependency_overrides[get_chat_plan] = lambda: CHAT_PLAN
+        app.dependency_overrides[get_candidates] = lambda: CANDIDATES
         return TestClient(app)
 
     yield _use

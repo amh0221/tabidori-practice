@@ -18,6 +18,7 @@ import { api, type Area } from '../../api/client'
 import { useChat } from '../../stream/useChat'
 import Landing from './Landing'
 import { pickStamp } from './pickStamp'
+import { useTray } from './useTray'
 import { panelRect, TURN_S, UNFOLD_S } from './panel'
 import {
   dropEditedNotes,
@@ -65,6 +66,8 @@ export default function IntroScreen() {
   const [reading, setReading] = useState<'idle' | 'busy' | 'error'>('idle')
   // 착지 뒤 대화. [접어서 날리기] 때 첫 화면을 받기 시작해 연출(약 4초) 동안 부품을 모아 둔다
   const chat = useChat()
+  // 담은 곳 — 일정이 생기면 그 일정의 트레이
+  const tray = useTray(chat.planId)
   // 종이새가 패널 크기로 다 펼쳐졌나 — 그 순간 진짜 패널(Landing)로 바꾼다
   const [arrived, setArrived] = useState(false)
   // 이번 편지의 우표 그림. 일정표와 도착한 답장에 같은 우표가 붙는다. 처음부터 다시 쓰면 새로 뽑는다
@@ -326,6 +329,7 @@ export default function IntroScreen() {
           arrived={arrived}
           onRetry={() => begin(trip, true)}
           onRestart={restart}
+          tray={tray}
         />
       )}
       {/* 맨 뒤에 둬서 종이새 캔버스보다 위에 그린다 */}

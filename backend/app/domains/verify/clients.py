@@ -10,11 +10,32 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.core.clock import get_today
 from app.core.config import settings
 from app.domains.verify.engine import Place
 
 log = logging.getLogger(__name__)
-_navitime_calls = 0  # 서버가 켜져 있는 동안의 NAVITIME 호출 수(무료 플랜 보호)
+RAIN_PROBABILITY = 70  # 비 올 확률이 이 값(%) 이상이면 비 오는 날로 본다(설계 결정)
+
+
+class _DailyCount:
+    """NAVITIME 하루 호출 수(무료 플랜 보호). 한국 날짜가 바뀌면 0 부터."""
+
+    def __init__(self) -> None:
+        self.day: dt.date | None = None
+        self.calls = 0
+
+    def take(self, limit: int) -> bool:
+        today = get_today()
+        if self.day != today:
+            self.day, self.calls = today, 0
+        if self.calls >= limit:
+            return False
+        self.calls += 1
+        return True
+
+
+_navitime_today = _DailyCount()
 
 
 class RoutesClient:
@@ -52,12 +73,11 @@ class NavitimeClient:
         self.api_key, self.enabled, self.max_calls = api_key, enabled and bool(api_key), max_calls
 
     def minutes(self, a: Place, b: Place, start: dt.datetime) -> int | None:
-        global _navitime_calls
+        """start = 그 구간을 실제로 출발하는 시각(앞 스팟을 떠나는 시각)."""
         if not self.enabled or None in (a.latitude, b.latitude):
             return None
-        if _navitime_calls >= self.max_calls:
+        if not _navitime_today.take(self.max_calls):
             return None
-        _navitime_calls += 1
         # 이용규약상 결과를 파일 · DB 에 캐싱하지 않는다(메모리에서만 쓰고 버림)
         res = httpx.get(
             self.URL,
@@ -83,7 +103,7 @@ class WeatherClient:
 
     def rain_likely(self, lat: float, lng: float, date: dt.date) -> bool:
         # 예보는 16일 앞까지만 있다
-        if not 0 <= (date - dt.date.today()).days <= 15:
+        if not 0 <= (date - get_today()).days <= 15:
             return False
         res = httpx.get(
             self.url,
@@ -99,7 +119,7 @@ class WeatherClient:
         )
         res.raise_for_status()
         probs = res.json().get("daily", {}).get("precipitation_probability_max") or [0]
-        return (probs[0] or 0) >= 60
+        return (probs[0] or 0) >= RAIN_PROBABILITY
 
 
 def _latlng(p: Place) -> dict[str, float]:
