@@ -35,8 +35,10 @@ REPLY_FAILED = "답장을 받지 못했어요. 잠시 뒤 다시 보내 주세�
 # 이 부품들은 그 스팟이 있어야 그릴 수 있다. 휴무 안내는 휴무 스팟을 가리키는 게 정상이라 뺀다
 _NEEDS_SPOT = {"SpotCard", "MapFocus", "ClosureNotice"}
 _NOT_IF_CLOSED = {"SpotCard", "MapFocus"}
-Remember = Callable[[dict[str, SpotView]], Awaitable[None]]
-"""찾은 스팟의 이름(우리가 붙인 것)을 장소 이름 표에 남긴다 — 트레이가 그 이름으로 그린다."""
+Remember = Callable[[dict[str, SpotView]], Awaitable[dict[str, tuple[str, str | None]]]]
+"""찾은 스팟의 이름(우리가 붙인 것)을 장소 이름 표에 남기고,
+표에 적힌 이름(한국어, 현지 표기)을 돌려준다.
+이미 있던 이름(관리자가 고친 것 포함)이 이긴다 — 카드도 트레이와 같은 이름을 쓴다."""
 
 # 묻는 부품. 하나를 고르면 그 값이 답장이 되어 화면을 갈아 끼우므로, 둘째는 답할 틈 없이 사라진다
 _ASKS = {"ChoiceChips", "DateAsk"}
@@ -133,7 +135,12 @@ async def relay(
                 data.spots.update(new)
                 if remember and new:
                     try:
-                        await remember(new)
+                        for i, (ko, ja) in (await remember(new)).items():
+                            # 표에 먼저 있던 이름으로 맞춘다. 한 번 고친 이름이 카드에도 계속 나오게
+                            view = data.spots[i]
+                            data.spots[i] = view.model_copy(
+                                update={"name": ko, "name_ja": ja or view.name_ja}
+                            )
                     except Exception:
                         # 이름표를 못 남겨도 화면은 그린다 — 트레이는 장소 ID 로 대신 보인다
                         log.exception("찾은 스팟 이름을 남기지 못함")

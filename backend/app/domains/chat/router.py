@@ -40,14 +40,17 @@ def get_gateway() -> AgentGateway:
 
 
 def get_remember() -> Remember:
-    """찾은 스팟의 이름을 남기는 함수. 스트림 중에 불리므로 그때 DB 연결을 잠깐 열고 닫는다."""
+    """찾은 스팟의 이름을 남기고, 지금 이름표에 적힌 이름을 돌려준다.
+    스트림 중에 불리므로 그때 DB 연결을 잠깐 열고 닫는다."""
 
-    def write(spots: dict[str, SpotView]) -> None:
+    def write(spots: dict[str, SpotView]) -> dict[str, tuple[str, str | None]]:
         with Session(get_engine()) as db:
             spots_service.remember_labels(db, [(i, v.name, v.name_ja) for i, v in spots.items()])
+            names = spots_service.names_of(db, list(spots))
+        return {i: (n.ko, n.ja) for i, n in names.items()}
 
-    async def remember(spots: dict[str, SpotView]) -> None:
-        await anyio.to_thread.run_sync(write, spots)
+    async def remember(spots: dict[str, SpotView]) -> dict[str, tuple[str, str | None]]:
+        return await anyio.to_thread.run_sync(write, spots)
 
     return remember
 

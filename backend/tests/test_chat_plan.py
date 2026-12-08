@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.conftest import _insert_area
 from tests.factories import curated_spot
-from tests.test_chat_start import found
+from tests.test_chat_start import create, events, found
 
 from app.domains.chat.router import get_gateway
 from app.main import app
@@ -118,3 +118,20 @@ def test_답장도_주인만(client, other_client, area_id, gw):
     plan_id = make_plan(client, area_id)
     res = other_client.post(f"/api/plans/{plan_id}/chat", json={"text": "안녕"})
     assert res.status_code == 404
+
+
+def test_다시_찾으면_카드도_이름표의_이름을_쓴다(client, area_id, gw, db):
+    from sqlalchemy import text
+
+    db.execute(
+        text(
+            "insert into place_labels (place_id, name_ko, name_ja, source)"
+            " values ('ChIJ-x', '산넨자카', '産寧坂', 'admin')"
+        )
+    )
+    db.commit()
+    gw.chunks = [found("ChIJ-x", "넨넨자카"), create()]
+    plan_id = make_plan(client, area_id)
+    ev = events(start(client, plan_id))
+    spot = ev[1]["message"]["updateDataModel"]["value"]["spots"]["ChIJ-x"]
+    assert (spot["name"], spot["nameJa"]) == ("산넨자카", "産寧坂")

@@ -76,17 +76,21 @@ def found(place_id: str, name: str, *, curated: bool = False) -> dict:
 
 
 class Remembered(list):
-    """남긴 이름표를 기록한다. DB 에 남는지는 test_chat_plan.py 가 본다."""
+    """남긴 이름표를 기록한다. DB 에 남는지는 test_chat_plan.py 가 본다.
+    labels 는 이미 이름표에 있던 이름(고친 이름)인 척한다."""
 
-    async def append_async(self, spots: dict[str, SpotView]) -> None:
+    labels: dict[str, tuple[str, str | None]] = {}
+
+    async def append_async(self, spots: dict[str, SpotView]) -> dict:
         self.append(spots)
+        return {i: self.labels[i] for i in spots if i in self.labels}
 
 
 remembered = Remembered()
 
 
-async def remember_nothing(spots: dict[str, SpotView]) -> None:
-    pass
+async def remember_nothing(spots: dict[str, SpotView]) -> dict:
+    return {}
 
 
 class FakeGateway:
@@ -246,6 +250,7 @@ def test_일정의_지역_날짜_이동수단을_에이전트에_넘기고_계�
 
 def test_찾은_스팟을_화면_데이터에_더하고_이름표를_남긴다(use):
     remembered.clear()
+    remembered.labels = {}
     gw = FakeGateway([found("ChIJ-x", "산넨자카"), create(), update(card("c", "ChIJ-x"))])
     ev = events(use(gw).post(URL, json={"wish": "골목"}))
     assert [e["type"] for e in ev] == ["a2ui", "a2ui", "a2ui", "end"]
@@ -278,7 +283,19 @@ def test_이름표를_못_남겨도_화면은_그린다(use):
 
 def test_큐레이션을_다시_찾아도_큐레이션_정보를_덮지_않는다(use):
     remembered.clear()
+    remembered.labels = {}
     gw = FakeGateway([found("tofukuji", "토후쿠지", curated=True), create()])
     ev = events(use(gw).post(URL, json={}))
     assert ev[1]["message"]["updateDataModel"]["value"]["spots"]["tofukuji"]["nameJa"] == "東福寺"
     assert remembered == []
+
+
+def test_이름표에_먼저_있던_이름이_카드에도_이긴다(use):
+    # Claude 가 「넨넨자카」라고 틀려도, 관리자가 고쳐 둔 이름표가 있으면 카드도 그 이름으로
+    remembered.clear()
+    remembered.labels = {"ChIJ-x": ("산넨자카", "産寧坂")}
+    gw = FakeGateway([found("ChIJ-x", "넨넨자카"), create(), update(card("c", "ChIJ-x"))])
+    ev = events(use(gw).post(URL, json={}))
+    spot = ev[1]["message"]["updateDataModel"]["value"]["spots"]["ChIJ-x"]
+    assert (spot["name"], spot["nameJa"], spot["aiPick"]) == ("산넨자카", "産寧坂", True)
+    remembered.labels = {}
