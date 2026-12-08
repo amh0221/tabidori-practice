@@ -8,21 +8,32 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import get_today
-from app.domains.chat import dev_data
 from app.domains.chat.plan import PlanForChat, get_candidates, get_chat_plan
-from app.domains.chat.router import get_gateway
+from app.domains.chat.router import get_gateway, get_remember
 from app.main import app
+from tabidori_contracts.graph import SpotCandidate
+from tabidori_contracts.ui_parts import SpotView
 
 PLAN = uuid4()
-# 중계 규칙만 본다 — 후보는 짧은 이름표로(dev_data 의 장소 ID 와 무관하게)
-CANDIDATES = dev_data.as_candidates(
+Row = tuple[str, str, str, bool]
+
+
+def candidates(rows: list[Row]) -> tuple[list[SpotCandidate], dict[str, SpotView]]:
+    """중계 규칙만 본다 — 후보는 짧은 이름표로(id, 이름, 현지 표기, 실내)."""
+    return (
+        [SpotCandidate(id=i, name=n, indoor=indoor) for i, n, _, indoor in rows],
+        {i: SpotView(name=n, name_ja=ja, indoor=indoor) for i, n, ja, indoor in rows},
+    )
+
+
+CANDIDATES = candidates(
     [
-        ("tofukuji", "도후쿠지", "東福寺", ["단풍"], False, 34.976, 135.7738),
-        ("eikando", "에이칸도", "永観堂", ["단풍"], False, 35.0149, 135.7942),
-        ("museum", "교토 국립박물관", "京都国立博物館", ["박물관"], True, 34.99, 135.7731),
+        ("tofukuji", "도후쿠지", "東福寺", False),
+        ("eikando", "에이칸도", "永観堂", False),
+        ("museum", "교토 국립박물관", "京都国立博物館", True),
     ]
 )
-CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", date=None, modes=["walk", "transit"])
+CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", area_id=1, date=None, modes=["walk", "transit"])
 URL = f"/api/plans/{PLAN}/chat/start"
 
 
@@ -58,6 +69,26 @@ def note(cid: str, sticker: str) -> dict:
     return {"id": cid, "component": "Note", "text": "한마디", "sticker": sticker}
 
 
+def found(place_id: str, name: str, *, curated: bool = False) -> dict:
+    """그래프가 장소 검색으로 확인한 스팟 조각."""
+    spot = {"name": name, "nameJa": name, "indoor": False, "lat": 35.0, "lng": 135.78}
+    return {"type": "found", "spots": {place_id: {**spot, "aiPick": not curated}}}
+
+
+class Remembered(list):
+    """남긴 이름표를 기록한다. DB 에 남는지는 test_chat_plan.py 가 본다."""
+
+    async def append_async(self, spots: dict[str, SpotView]) -> None:
+        self.append(spots)
+
+
+remembered = Remembered()
+
+
+async def remember_nothing(spots: dict[str, SpotView]) -> None:
+    pass
+
+
 class FakeGateway:
     def __init__(self, chunks: list, *, taken: bool = False, fail: bool = False) -> None:
         self.chunks, self.taken, self.fail = chunks, taken, fail
@@ -85,6 +116,7 @@ def use():
         # 주인 확인 · DB 는 test_chat_plan.py 가 본다. 여기서는 중계 규칙만
         app.dependency_overrides[get_chat_plan] = lambda: CHAT_PLAN
         app.dependency_overrides[get_candidates] = lambda: CANDIDATES
+        app.dependency_overrides[get_remember] = lambda: remembered.append_async
         return TestClient(app)
 
     yield _use
@@ -199,7 +231,9 @@ def test_일정의_지역_날짜_이동수단을_에이전트에_넘기고_계�
     notes = update(note("a", "sakura"), note("b", "maple"))
     gw = FakeGateway([create(), notes])
     client = use(gw)
-    dated = PlanForChat(plan_id=PLAN, area="오사카", date=dt.date(2027, 4, 3), modes=["car"])
+    dated = PlanForChat(
+        plan_id=PLAN, area="오사카", area_id=2, date=dt.date(2027, 4, 3), modes=["car"]
+    )
     app.dependency_overrides[get_chat_plan] = lambda: dated
     app.dependency_overrides[get_today] = lambda: dt.date(2026, 12, 3)
     ev = events(client.post(URL, json={}))
@@ -208,3 +242,43 @@ def test_일정의_지역_날짜_이동수단을_에이전트에_넘기고_계�
     # 12월이 아니라 4월 여행이라 벚꽃은 남고 단풍이 떨어진다
     sent = ev[2]["message"]["updateComponents"]["components"]
     assert [n.get("sticker") for n in sent] == ["sakura", None]
+
+
+def test_찾은_스팟을_화면_데이터에_더하고_이름표를_남긴다(use):
+    remembered.clear()
+    gw = FakeGateway([found("ChIJ-x", "산넨자카"), create(), update(card("c", "ChIJ-x"))])
+    ev = events(use(gw).post(URL, json={"wish": "골목"}))
+    assert [e["type"] for e in ev] == ["a2ui", "a2ui", "a2ui", "end"]
+    spots = ev[1]["message"]["updateDataModel"]["value"]["spots"]
+    assert spots["ChIJ-x"]["aiPick"] is True and spots["tofukuji"]["aiPick"] is False
+    # 찾지 않았으면 걸렸을 카드가 통과한다
+    assert ev[2]["message"]["updateComponents"]["components"][0]["spotId"] == "ChIJ-x"
+    assert [list(r) for r in remembered] == [["ChIJ-x"]]
+    assert remembered[0]["ChIJ-x"].name == "산넨자카"
+
+
+def test_화면이_먼저_생기고_찾으면_데이터를_다시_넣는다(use):
+    gw = FakeGateway([create(), found("ChIJ-x", "산넨자카"), update(card("c", "ChIJ-x"))])
+    ev = events(use(gw).post(URL, json={}))
+    assert [e["type"] for e in ev] == ["a2ui", "a2ui", "a2ui", "a2ui", "end"]
+    assert "ChIJ-x" in ev[2]["message"]["updateDataModel"]["value"]["spots"]
+
+
+def test_이름표를_못_남겨도_화면은_그린다(use):
+    async def broken(spots):
+        raise RuntimeError("DB 끊김")
+
+    gw = FakeGateway([found("ChIJ-x", "산넨자카"), create(), update(card("c", "ChIJ-x"))])
+    client = use(gw)
+    app.dependency_overrides[get_remember] = lambda: broken
+    ev = events(client.post(URL, json={}))
+    assert "error" not in [e["type"] for e in ev]
+    assert ev[2]["message"]["updateComponents"]["components"][0]["spotId"] == "ChIJ-x"
+
+
+def test_큐레이션을_다시_찾아도_큐레이션_정보를_덮지_않는다(use):
+    remembered.clear()
+    gw = FakeGateway([found("tofukuji", "토후쿠지", curated=True), create()])
+    ev = events(use(gw).post(URL, json={}))
+    assert ev[1]["message"]["updateDataModel"]["value"]["spots"]["tofukuji"]["nameJa"] == "東福寺"
+    assert remembered == []

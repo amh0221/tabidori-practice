@@ -72,6 +72,11 @@
   border-color: var(--color-violation);
   color: var(--color-violation);
 }
+/* AI 추천 — 경고가 아니라 출처 표시라 남색 테두리만 */
+.part-badge.is-ai {
+  border-color: var(--color-night);
+  color: var(--color-night);
+}
 .part-reason {
   margin: 0;
   font-size: 13px;

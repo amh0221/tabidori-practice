@@ -6,11 +6,12 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from tabidori_contracts.common import TravelMode
-from tabidori_contracts.ui_parts import Facts
+from tabidori_contracts.ui_parts import Facts, SpotView
 
 
 class SpotCandidate(BaseModel):
-    """Claude 에게 보여 주는 후보 스팟. 이 id 밖의 스팟은 쓸 수 없다."""
+    """Claude 에게 보여 주는 큐레이션 후보.
+    그 밖의 스팟은 그래프가 장소 검색으로 확인한 것만 쓴다."""
 
     id: str
     name: str
@@ -29,6 +30,7 @@ class FirstViewInput(BaseModel):
     """착지 직후 첫 화면을 짜는 데 필요한 것. 웹서버가 일정 · 후보 · 사실을 모아 넘긴다."""
 
     area: str = Field(description="지역 이름")
+    area_id: int = Field(description="지역 번호. 그래프가 장소를 찾을 때 이 지역 근처부터 본다")
     date: dt.date | None = None
     today: dt.date = Field(description="오늘(UTC+9). 날짜가 없을 때 계절을 이걸로 가늠한다")
     modes: list[TravelMode]
@@ -49,6 +51,17 @@ class SayChunk(BaseModel):
     text: str
 
 
+class FoundChunk(BaseModel):
+    """그래프가 장소 검색으로 확인한 스팟.
+    웹서버가 화면 데이터에 더하고 이름을 장소 이름 표에 남긴다.
+
+    화면 블록보다 먼저 온다 — 카드가 이 스팟을 가리키기 전에 데이터가 있어야 걸러지지 않는다.
+    """
+
+    type: Literal["found"] = "found"
+    spots: dict[str, SpotView] = Field(description="Google 장소 ID → 카드가 그리는 정보")
+
+
 class ProblemChunk(BaseModel):
     """SDK 가 받지 않은 블록. 화면에는 보내지 않고 기록만 한다."""
 
@@ -56,5 +69,7 @@ class ProblemChunk(BaseModel):
     detail: str
 
 
-GraphChunk = Annotated[A2uiChunk | SayChunk | ProblemChunk, Field(discriminator="type")]
+GraphChunk = Annotated[
+    A2uiChunk | SayChunk | FoundChunk | ProblemChunk, Field(discriminator="type")
+]
 """그래프가 custom 스트림으로 내보내는 조각."""

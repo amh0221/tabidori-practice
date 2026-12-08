@@ -25,6 +25,7 @@ BROKEN = [p for p in WITH_RAW if _load(p).get("measure", {}).get("problems")]
 
 INPUT = FirstViewInput(
     area="교토",
+    area_id=1,
     today="2026-12-03",
     modes=["walk"],
     wish="단풍이랑 말차",
@@ -42,7 +43,7 @@ c1 = SpotCard("tofukuji", "단풍 터널로 유명해요.", Event("add_spot", {s
 
 
 def fake(text: str, size: int = 7):
-    async def stream(system: str, turns: list[dict[str, str]]):
+    async def stream(system: str, turns: list[dict[str, str]], tools=None):
         for i in range(0, len(text), size):
             yield text[i : i + size]
 
@@ -155,7 +156,7 @@ note = Note("박물관은 비가 와도 괜찮아요.", "info", "rain")
 
 
 def recording(text: str, seen: list):
-    async def stream(system: str, turns: list[dict[str, str]]):
+    async def stream(system: str, turns: list[dict[str, str]], tools=None):
         seen.append((system, turns))
         yield text
 
