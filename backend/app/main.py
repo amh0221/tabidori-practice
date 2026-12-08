@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -18,6 +21,8 @@ from app.domains.spots.router import router as spots_router
 from app.domains.tray.router import router as tray_router
 from app.domains.verify.router import router as verify_router
 from app.domains.webhooks.router import router as webhooks_router
+from app.mcp.endpoint import PATH as MCP_PATH
+from app.mcp.endpoint import endpoint as mcp_endpoint
 
 # /docs 에 나오는 묶음의 순서와 설명. 사용자가 거치는 순서대로 둔다
 OPENAPI_TAGS = [
@@ -39,12 +44,21 @@ OPENAPI_TAGS = [
     {"name": "health"},
 ]
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # MCP 도구 서버를 웹서버와 같이 켜고 끈다
+    async with mcp_endpoint.running():
+        yield
+
+
 app = FastAPI(
     title="Tabidori API",
     description=(
         "[구현 전] = 자리만 있는 API · [견본] = 요청 · 응답 · 오류까지 채운 예시(동작은 아직 501)."
     ),
     openapi_tags=OPENAPI_TAGS,
+    lifespan=lifespan,
 )
 
 
@@ -76,3 +90,5 @@ app.include_router(auth_router)
 app.include_router(me_router)
 app.include_router(admin_router)
 app.include_router(webhooks_router)
+# 그래프가 부르는 MCP 도구 창구. 화면 API 가 아니라 /docs 에는 싣지 않는다
+app.add_route(MCP_PATH, mcp_endpoint, include_in_schema=False)
