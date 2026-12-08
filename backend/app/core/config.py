@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     loopa_mode: str = ""
     # Agent Server 가 임시휴무 결과를 보낼 때 붙이는 비밀 토큰
     webhook_token: str = ""
+    # 그래프가 /mcp 를 부를 때 쓰는 비밀 토큰. 비어 있으면 /mcp 가 닫힌다(503)
+    mcp_token: str = ""
     # 실시간 알림(SSE) 한 번 연결의 최대 길이 · 확인 간격(초). 브라우저는 끊기면 다시 연결한다
     events_max_seconds: int = 300
     events_poll_seconds: float = 2.0
