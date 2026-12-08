@@ -5,7 +5,9 @@
 Claude 는 스팟 id 와 이유만 쓴다. 이름 · 사진 · 휴무 · 날씨는 웹서버가 데이터 모델로 붙인다.
 """
 
+import logging
 import os
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
@@ -60,6 +62,48 @@ ClaudeText = Callable[[str, Turns, Tools | None], AsyncIterator[str]]
 
 # 한 번 답할 때 도구를 부르는 차례 상한. 이 차례가 지나면 도구 없이 답을 끝내게 한다
 MAX_TOOL_ROUNDS = 2
+
+
+log = logging.getLogger(__name__)
+
+# 프롬프트로 일러도 Claude 가 일하는 과정을 말풍선에 쓸 때가 있다(12/08 실측 3번:
+# 「wish가 비어 있으니 … 짭니다」 「spots가 비어 있으니 … 확인하겠습니다」).
+# 안쪽 말이 든 줄은 코드가 뺀다
+_INNER = re.compile(
+    r"(?<![A-Za-z])(spots?|wish|facts?|id|ids|find_places|a2ui|root|today)(?![A-Za-z])"
+    r"|큐레이션|도구를|도구로",
+    re.IGNORECASE,
+)
+
+
+class SayGuard:
+    """블록 밖 글자를 줄 단위로 모아, 안쪽 말이 든 줄은 버리고 나머지만 넘긴다.
+
+    글자는 조각으로 오므로 줄이 끝날 때까지 모은다. 부품이 오기 전에는 모은 것을 먼저 내보내
+    말과 부품의 순서가 바뀌지 않게 한다.
+    """
+
+    def __init__(self) -> None:
+        self._line = ""
+
+    def feed(self, text: str) -> list[str]:
+        self._line += text
+        out: list[str] = []
+        while "\n" in self._line:
+            line, self._line = self._line.split("\n", 1)
+            out += self._judge(line + "\n")
+        return out
+
+    def flush(self) -> list[str]:
+        line, self._line = self._line, ""
+        return self._judge(line) if line else []
+
+    @staticmethod
+    def _judge(line: str) -> list[str]:
+        if _INNER.search(line):
+            log.warning("말풍선에서 안쪽 말이 든 줄을 뺌: %s", line.strip())
+            return []
+        return [line]
 
 
 def processor():
@@ -146,10 +190,16 @@ async def stream_ui(
     stream = proc.open_stream(state=proc.create_state(), after_rejected_block="continue")
     source = (text or claude_text)(system, turns, tools)
     raw: list[str] = []
+    guard = SayGuard()
+
+    def say(lines: list[str]) -> None:
+        for line in lines:
+            emit(SayChunk(text=line).model_dump())
 
     def send(parts: list) -> None:
         for p in parts:
             if hasattr(p, "a2ui"):
+                say(guard.flush())
                 for m in p.a2ui:
                     message = m.model_dump(by_alias=True, exclude_none=True, mode="json")
                     emit(A2uiChunk(message=message).model_dump())
@@ -157,10 +207,11 @@ async def stream_ui(
                 emit(ProblemChunk(detail=str(p.error)).model_dump())
             elif said := getattr(p, "text", ""):
                 # 블록 밖 글자는 조각으로 온다 — 공백도 그대로 둬야 이어 붙였을 때 맞다
-                emit(SayChunk(text=said).model_dump())
+                say(guard.feed(said))
 
     async for chunk in source:
         raw.append(chunk)
         send(stream.feed(chunk))
     send(stream.close())
+    say(guard.flush())
     return "".join(raw)

@@ -237,3 +237,38 @@ def test_블록_밖의_말에_진행_보고와_안쪽_말을_쓰지_말라고_�
     # 실측(12/08): 「spots가 비어 있으니 … 확인하겠습니다」 「wish에 맞는 곳이 확인됐습니다」가
     # 말풍선에 그대로 나왔다
     assert "일하는 과정을 보고하지 않는다" in ui.RULES and "안쪽 말도 쓰지 않는다" in ui.RULES
+
+
+LEAK = """wish가 비어 있으니 스팟은 고르지 않고, 한마디와 선택 칩 하나로 짭니다.
+
+교토에 내려앉았어요.
+<a2ui>
+surface("first")
+root = Column([note])
+note = Note("어떤 하루를 보내고 싶어요?", "info", "torii")
+</a2ui>
+spots에서 골랐어요. 마음에 들면 담아 보세요."""
+
+
+@pytest.mark.anyio
+async def test_안쪽_말이_든_줄은_말풍선에_내보내지_않는다():
+    async def stream(system, turns, tools=None):
+        for i in range(0, len(LEAK), 5):  # 조각이 줄 중간에서 끊겨도
+            yield LEAK[i : i + 5]
+
+    out: list[dict] = []
+    raw = await ui.stream_ui("sys", [], out.append, stream)
+    said = "".join(c["text"] for c in out if c["type"] == "say")
+    assert "wish" not in said and "spots" not in said
+    assert "교토에 내려앉았어요." in said and "담아 보세요" not in said
+    # 말이 부품보다 먼저 — 모은 말을 부품 앞에 내보낸다
+    kinds = [c["type"] for c in out]
+    assert kinds.index("say") < kinds.index("a2ui")
+    assert raw == LEAK  # 대화 기록에는 Claude 가 쓴 그대로
+
+
+def test_한국어에_붙은_영어_안쪽_말도_잡고_보통_말은_통과시킨다():
+    g = ui.SayGuard()
+    assert g.feed("id를 확인했어요\n") == []
+    assert g.feed("말차 한 잔 어때요?\n") == ["말차 한 잔 어때요?\n"]
+    assert g.feed("Ideal 한 날씨예요") == [] and g.flush() == ["Ideal 한 날씨예요"]
