@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     )
 
     database_url: str = ""
+    # DB 백업(python -m app.jobs backup). 백업 파일을 둘 폴더 · 보관 일수 · pg_dump 위치
+    # Windows 는 PATH 에 없으면 전체 경로(예: C:/Program Files/PostgreSQL/18/bin/pg_dump.exe)
+    backup_dir: str = "backups"
+    backup_keep_days: int = 7
+    pg_dump_path: str = "pg_dump"
     cors_origins: str = "http://localhost:5173"
 
     anthropic_api_key: str = ""
