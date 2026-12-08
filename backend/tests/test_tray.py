@@ -163,3 +163,9 @@ def test_동시에_담아도_순서_번호가_겹치지_않는다(client: TestCl
     tray = client.get(f"/api/plans/{plan_id}").json()["tray"]
     assert sorted(i["position"] for i in tray["items"]) == [1, 2, 3, 4, 5]
     assert tray["tray_version"] == 5
+
+
+def test_날짜가_있으면_담을_때_임시휴무_확인을_시작한다(client: TestClient, area_id: int):
+    plan = _plan(client, area_id, date="2026-12-24")
+    res = _add(client, plan, "A")
+    assert res.json()["items"][0]["closure"]["status"] == "checking"

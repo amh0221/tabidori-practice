@@ -1045,6 +1045,143 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "LoopAWebhook": {
+        "description": "Agent Server 가 임시휴무 확인을 끝내고 보내는 결과.",
+        "properties": {
+          "badge": {
+            "anyOf": [
+              {
+                "enum": [
+                  "red",
+                  "orange",
+                  "blue",
+                  "green",
+                  "yellow",
+                  "white"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Badge"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full_closure",
+                  "partial_closure",
+                  "special_opening",
+                  "no_exception",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "enum": [
+                  "official",
+                  "search",
+                  "official_recheck"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "rejected_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejected Quote"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "status": {
+            "enum": [
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          }
+        },
+        "required": [
+          "place_id",
+          "date",
+          "status"
+        ],
+        "title": "LoopAWebhook",
+        "type": "object"
+      },
       "MapFocusComponent": {
         "additionalProperties": false,
         "description": "지도의 종이새를 이 스팟으로 보낸다. 화면에는 그리지 않지만 root 아래에 넣는다. 한 번만.",
@@ -4732,7 +4869,7 @@
     },
     "/api/plans/{plan_id}/events": {
       "get": {
-        "description": "이 일정의 배지 바뀜 · 확인 진행 상황을 서버가 계속 보내는 스트림(Server-Sent Events).",
+        "description": "이 일정의 배지 바뀜을 서버가 계속 보내는 스트림(Server-Sent Events).\n처음 연결하면 지금 상태를 한 번 보내고, 바뀐 장소만 다시 보낸다.\n이벤트: badge(장소 하나의 확인 상태) · end(연결을 닫음 — 화면이 다시 연결한다).",
         "operationId": "events_api_plans__plan_id__events_get",
         "parameters": [
           {
@@ -4751,9 +4888,20 @@
             "content": {
               "application/json": {
                 "schema": {}
+              },
+              "text/event-stream": {}
+            },
+            "description": "badge · end 이벤트 스트림"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "일정이 없거나 내 일정이 아님"
           },
           "422": {
             "content": {
@@ -4764,19 +4912,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 실시간 알림 (SSE)",
+        "summary": "실시간 알림 (SSE)",
         "tags": [
           "임시휴무 확인"
         ]
@@ -4942,19 +5080,9 @@
               }
             },
             "description": "이 일정의 확인 횟수(30회)를 다 씀"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[견본] 임시휴무 다시 확인",
+        "summary": "임시휴무 다시 확인",
         "tags": [
           "임시휴무 확인"
         ]
@@ -5066,7 +5194,7 @@
     },
     "/api/plans/{plan_id}/tray": {
       "post": {
-        "description": "맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.\n날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(임시휴무 확인 이슈 #45 에서 붙인다).",
+        "description": "맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.\n날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(결과는 실시간 알림으로).",
         "operationId": "add_spot_api_plans__plan_id__tray_post",
         "parameters": [
           {
@@ -5597,7 +5725,7 @@
     },
     "/api/spots/{place_id}": {
       "get": {
-        "description": "사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.\n임시휴무 배지(closure)는 임시휴무 확인(#45) 전까지 항상 null.",
+        "description": "사진(작성자 · 라이선스 표기), 영업시간, 입장료, 주차장, 그날의 임시휴무 배지.",
         "operationId": "get_spot_api_spots__place_id__get",
         "parameters": [
           {
@@ -5695,18 +5823,36 @@
     },
     "/api/webhooks/loop-a": {
       "post": {
-        "description": "Agent Server 가 확인을 끝내고 결과를 보내는 곳. 브라우저는 부르지 않는다.\n토큰을 확인하고, 같은 실행 결과는 장부에 한 번만 적는다(창을 닫은 경우의 보조 경로).",
+        "description": "Agent Server 가 확인을 끝내고 결과를 보내는 곳. 브라우저는 부르지 않는다.\n토큰을 확인하고, 같은 실행 결과는 장부에 한 번만 적는다(덮어쓰기).",
         "operationId": "loop_a_done_api_webhooks_loop_a_post",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
+        "parameters": [
+          {
+            "description": "Agent Server 와 나눈 비밀 토큰",
+            "in": "header",
+            "name": "x-webhook-token",
+            "required": true,
+            "schema": {
+              "description": "Agent Server 와 나눈 비밀 토큰",
+              "title": "X-Webhook-Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoopAWebhook"
               }
-            },
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -5714,10 +5860,20 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "토큰이 틀림"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 임시휴무 확인 결과 받기",
+        "summary": "임시휴무 확인 결과 받기",
         "tags": [
           "서버끼리"
         ]

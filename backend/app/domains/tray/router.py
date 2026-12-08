@@ -35,7 +35,7 @@ WAITING_CARD = err("확인 카드 대기 중 · 검증 중 · 확정된 일정")
 )
 def add_spot(plan: OwnedPlan, body: AddSpotRequest, db: DbSession) -> TrayResponse:
     """맨 뒤에 담는다. 7곳째부터는 화면이 「권장 6곳」을 한 번 안내한다.
-    날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(임시휴무 확인 이슈 #45 에서 붙인다)."""
+    날짜가 있으면 그 장소의 임시휴무 확인을 시작한다(결과는 실시간 알림으로)."""
     return service.add_spot(db, plan, body)
 
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import NotFound, Unavailable
 from app.core.rate_limit import RateLimit
+from app.domains.closure import service as closure_service
 from app.domains.spots.clients import PlacesClient
 from app.domains.spots.models import (
     AdmissionTicket,
@@ -164,7 +165,7 @@ def get_spot_detail(db: Session, place_id: str, date: dt.date | None) -> SpotDet
         hours=_hours(db, s.spot_id),
         tickets=_tickets(db, s.spot_id),
         hours_checked_at=s.hours_checked_at,
-        closure=None,  # 그날 배지는 임시휴무 확인(#45)에서 붙인다
+        closure=closure_service.get_closures(db, [place_id], date).get(place_id),
     )
 
 
