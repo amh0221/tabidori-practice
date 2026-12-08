@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 
-from app.core.anon_session import clear_anon_cookie
+from app.core.anon_session import clear_anon_cookie, read_anon_id
 from app.core.config import settings
 from app.core.db import DbSession
 from app.core.errors import BadRequest, Unavailable
@@ -13,6 +13,7 @@ from app.core.signing import sign, unsign
 from app.core.stub import err
 from app.domains.auth.clients import GoogleLoginError, GoogleOAuthClient, get_google_client
 from app.domains.me import service as me_service
+from app.domains.plans import service as plans_service
 
 router = APIRouter(prefix="/api/auth", tags=["로그인"])
 
@@ -117,6 +118,8 @@ def google_callback(
     except GoogleLoginError:
         return _back_to_app(request, "failed")
     user = me_service.upsert_google_user(db, account.sub, account.email)
+    # 로그인 전에 이 브라우저로 만든 일정을 내 계정으로
+    plans_service.claim_anon_plans(db, read_anon_id(request), user.user_id)
     res = _back_to_app(request)
     set_login_cookie(res, user.user_id)
     return res

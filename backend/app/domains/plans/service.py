@@ -3,7 +3,7 @@
 import datetime as dt
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.errors import BadRequest, NotFound
@@ -76,6 +76,24 @@ def to_response(db: Session, plan: Plan) -> PlanResponse:
         tray=tray_service.get_tray(db, plan),
         last_verify=last,
     )
+
+
+def claim_anon_plans(db: Session, anon_id: uuid.UUID | None, user_id: uuid.UUID) -> int:
+    """로그인하면 이 브라우저가 로그인 전에 만든 일정에 계정을 붙인다. 붙인 일정 수를 돌려준다.
+
+    로그아웃하면 익명 쿠키를 지우므로(#66), 붙여 두지 않으면 다시 로그인했을 때 초안이 안 보인다.
+    이미 주인(계정)이 있는 일정은 건드리지 않는다 — 공용 PC 에서 앞사람 일정을 가져가지 않게.
+    익명 쿠키 ID 는 남겨 둔다(같은 브라우저에서 로그아웃 전까지는 그대로 열리게).
+    """
+    if anon_id is None:
+        return 0
+    result = db.execute(
+        update(Plan)
+        .where(Plan.anon_session_id == anon_id, Plan.owner_id.is_(None))
+        .values(owner_id=user_id)
+    )
+    db.commit()
+    return result.rowcount or 0
 
 
 def list_my_plans(db: Session, user_id: uuid.UUID, anon_id: uuid.UUID | None) -> MyPlansResponse:
