@@ -71,3 +71,18 @@ class PlanResponse(BaseModel):
     filters: PlanFilters
     tray: TrayResponse
     last_verify: VerifySummary | None = Field(default=None, description="검증 전이면 비어 있다")
+
+
+class MyPlanItem(BaseModel):
+    plan_id: UUID
+    stage: PlanStage
+    date: dt.date | None = None
+    area_id: int | None = None
+    spot_count: int
+    first_spot: str | None = Field(default=None, description="첫 스팟 이름(목록 제목용)")
+    last_active_at: dt.datetime
+
+
+class MyPlansResponse(BaseModel):
+    confirmed: list[MyPlanItem] = Field(description="확정 일정. 여행 날짜 순")
+    drafts: list[MyPlanItem] = Field(description="미확정 초안. 최근 수정 순")

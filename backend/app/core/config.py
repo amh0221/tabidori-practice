@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     # https 로 배포할 때만 true. localhost(http)에서 true 면 브라우저가 쿠키를 버린다
     cookie_secure: bool = False
 
+    google_oauth_client_id: str = ""
+    google_oauth_client_secret: str = ""
+    # 로그인이 끝나면 돌아갈 화면 주소. 비우면 cors_origins 의 첫 주소
+    frontend_url: str = ""
+
     # 서버에서 부르는 Google Maps Platform 키(장소 검색). 비어 있으면 검색이 503
     google_maps_server_key: str = ""
     # 장소 검색은 부를 때마다 요금이 나간다 — 한 사람 1분 · 서버 전체 하루 상한
@@ -40,6 +45,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def frontend_home(self) -> str:
+        return self.frontend_url or (self.cors_origin_list or ["http://localhost:5173"])[0]
 
 
 settings = Settings()
