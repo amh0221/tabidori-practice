@@ -342,7 +342,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 로그아웃 */
+        /**
+         * 로그아웃
+         * @description 로그인 쿠키와 익명 주인 쿠키를 함께 지운다 — 공용 PC 에서 초안이 계속 열리지 않게.
+         */
         post: operations["logout_api_auth_logout_post"];
         delete?: never;
         options?: never;
@@ -3022,7 +3025,10 @@ export interface operations {
     };
     google_login_api_auth_google_login_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…) */
+                next?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -3036,6 +3042,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description 로그인 키가 없음 */

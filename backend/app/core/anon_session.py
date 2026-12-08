@@ -40,3 +40,7 @@ def issue_anon_cookie(request: Request, response: Response) -> uuid.UUID:
             path="/",
         )
     return anon_id
+
+
+def clear_anon_cookie(response: Response) -> None:
+    response.delete_cookie(COOKIE, path="/")
