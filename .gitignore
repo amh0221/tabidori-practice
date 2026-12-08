@@ -1,5 +1,7 @@
 # ── 비밀값 ──
 .env
+# DB 백업 파일(python -m app.jobs backup) — 개인정보가 들어 있어 올리지 않는다
+backups/
 .env.*
 !.env.example
 
