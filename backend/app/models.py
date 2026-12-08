@@ -6,5 +6,14 @@ from app.domains.me import models as me_models
 from app.domains.plans import models as plans_models
 from app.domains.spots import models as spots_models
 from app.domains.tray import models as tray_models
+from app.domains.verify import models as verify_models
 
-__all__ = ["Base", "closure_models", "me_models", "plans_models", "spots_models", "tray_models"]
+__all__ = [
+    "Base",
+    "closure_models",
+    "me_models",
+    "plans_models",
+    "spots_models",
+    "tray_models",
+    "verify_models",
+]

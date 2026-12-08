@@ -15,8 +15,6 @@ PLAN = uuid4()
 NOT_YET = [
     ("patch", f"/api/plans/{PLAN}/filters", {}),
     ("delete", f"/api/plans/{PLAN}", None),
-    ("get", f"/api/plans/{PLAN}/result", None),
-    ("post", f"/api/plans/{PLAN}/verify", None),
     ("get", "/api/admin/spots", None),
 ]
 
