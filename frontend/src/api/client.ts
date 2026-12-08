@@ -14,6 +14,8 @@ type PlanBody = Schemas['CreatePlanRequest']
 export type CreatePlanRequest = Omit<PlanBody, 'allowed_modes'> &
   Partial<Pick<PlanBody, 'allowed_modes'>>
 export type PlanResponse = Schemas['PlanResponse']
+export type TrayResponse = Schemas['TrayResponse']
+export type TrayItem = Schemas['TrayItem']
 export type StartChatRequest = Schemas['StartChatRequest']
 export type SendMessageRequest = Schemas['SendMessageRequest']
 export type ChatEvent =
@@ -55,6 +57,13 @@ async function postStream(path: string, body: unknown, signal?: AbortSignal) {
   return res.body
 }
 
+const sendJson = <T>(method: string, path: string, body?: unknown) =>
+  request<T>(path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
 const postJson = <T>(path: string, body: unknown, signal?: AbortSignal) =>
   request<T>(path, {
     method: 'POST',
@@ -72,6 +81,19 @@ export const api = {
   /** 착지 때 일정을 만든다. 처음이면 서버가 익명 주인 쿠키를 내려준다 */
   createPlan: (body: CreatePlanRequest, signal?: AbortSignal) =>
     postJson<PlanResponse>('/api/plans', body, signal),
+  /** 일정 다시 불러오기 — 트레이가 다른 곳에서 바뀌었을 때(순서 바꾸기 409) */
+  plan: (planId: string) => request<PlanResponse>(`/api/plans/${planId}`),
+  /** 맨 뒤에 담는다. 바뀐 뒤의 트레이 전체가 온다 */
+  addToTray: (planId: string, placeId: string) =>
+    sendJson<TrayResponse>('POST', `/api/plans/${planId}/tray`, { place_id: placeId }),
+  removeFromTray: (planId: string, placeId: string) =>
+    sendJson<TrayResponse>('DELETE', `/api/plans/${planId}/tray/${encodeURIComponent(placeId)}`),
+  /** 새 순서 전체. 들고 있던 버전이 지금과 다르면 409 — 옛 화면 순서로 덮어쓰지 않게 */
+  reorderTray: (planId: string, placeIds: string[], version: number) =>
+    sendJson<TrayResponse>('PUT', `/api/plans/${planId}/tray/order`, {
+      place_ids: placeIds,
+      tray_version: version,
+    }),
   /** 착지 때 한 번. 첫 화면 조각이 SSE 로 온다 — 읽기는 stream/ 이 한다 */
   startChat: (planId: string, body: StartChatRequest, signal?: AbortSignal) =>
     postStream(`/api/plans/${planId}/chat/start`, body, signal),

@@ -2,7 +2,7 @@
 // 카메라가 멈출 때마다 화면 위치를 다시 재서 정한다. 계산 자체는 pinLayout.ts(순수 함수)
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { MapPin, MapView } from '../../map/loader'
-import { panelRect } from './panel'
+import { panelRect, TRAY_GAP, TRAY_H } from './panel'
 import { type Box, group, pickSide, type Side } from './pinLayout'
 
 const SIDE_CLASS: Record<Side, string> = {
@@ -24,7 +24,12 @@ export function viewBox(): Box {
   const h = window.innerHeight
   const tags = document.querySelector('.trip-tags')?.getBoundingClientRect().bottom ?? 0
   if (w <= 600) return { left: 0, top: tags, right: w, bottom: panel.top - 8 }
-  return { left: 0, top: tags, right: panel.left - 8, bottom: h }
+  // 아래는 트레이(종이 벽) 위까지 — 꼬리표 · 카드가 트레이 위에 얹히지 않게. 접혀 있으면 접힌 띠 위까지
+  const tray = document.querySelector('.tray')?.getBoundingClientRect()
+  // 아직 그려지지 않았으면(높이 0) 펼친 트레이 높이로 어림한다
+  const bottom = (tray && tray.height > 0 ? tray.top : h - TRAY_GAP - TRAY_H) - 8
+  // 패널은 트레이 위에서 끝나 그 아래(트레이 옆)는 비지만, 거기엔 트레이가 있으니 패널 왼쪽까지로 둔다
+  return { left: 0, top: tags, right: panel.left - 8, bottom }
 }
 
 export function usePinLayout(

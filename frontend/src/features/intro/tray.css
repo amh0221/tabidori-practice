@@ -1,0 +1,340 @@
+/*
+ * 노끈과 집게 트레이 (Tray.tsx) — 시안 12/01 「②+ 줄과 집게」.
+ * 화면 아래 전체 폭의 조용한 종이 벽. 판(패널)을 따로 얹지 않고 벽 자체가 영역이다.
+ * 높이 · 여백은 panel.ts 의 TRAY_H · TRAY_GAP 과 맞춘다
+ */
+.tray {
+  position: absolute;
+  left: var(--space-6);
+  right: var(--space-6);
+  bottom: 16px;
+  height: 200px;
+  transition: height var(--duration-base) var(--ease-out);
+  display: flex;
+  background: #f3eee3;
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 0 0 1px #e4dccb,
+    0 18px 30px rgb(5 12 28 / 0.25);
+  pointer-events: auto;
+}
+
+/* 걸린 종이가 많으면 가로로 넘긴다(휠로도 — Tray.tsx). 스크롤 막대는 얇게 보이게 둔다 */
+.tray-wall {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #c9b897 transparent;
+}
+.tray-wall[hidden] {
+  display: none;
+}
+
+/* 접기 손잡이 — 벽 위 가장자리 가운데에 걸린 탭 */
+.tray-fold {
+  position: absolute;
+  z-index: 2;
+  top: -30px;
+  left: 50%;
+  translate: -50% 0;
+  min-height: 30px;
+  padding: 0 18px;
+  border: 1px solid #e4dccb;
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  background: #f3eee3;
+  box-shadow: 0 -4px 10px rgb(5 12 28 / 0.12);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tray-fold:hover {
+  background: var(--color-paper);
+}
+
+/* 접힌 트레이 — 요약 · 안내 · [검증하기]만 한 줄로 */
+.tray.is-folded {
+  height: 56px;
+}
+.tray.is-folded .tray-side {
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  margin: 6px var(--space-3) 6px 0;
+  border-left: 0;
+}
+.tray.is-folded .tray-summary {
+  margin-right: auto;
+  padding-left: var(--space-3);
+}
+.tray.is-folded .tray-verify {
+  min-height: 40px;
+  height: 40px;
+}
+.tray-line {
+  position: relative;
+  height: 100%;
+}
+
+.tray-string {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+.tray-string path {
+  fill: none;
+  stroke: #a88e64;
+  stroke-width: 2.5;
+  stroke-dasharray: 7 2;
+}
+/* 노끈을 거는 못 */
+.tray-string circle {
+  fill: #d9c3a0;
+  stroke: #b79a6e;
+}
+/* 걸릴 때 줄이 한 번 처지고 멈춘다 — 바운스 금지(동작 기준표) */
+.tray-string.is-sag {
+  animation: tray-sag 0.45s var(--ease-out) 0.7s 1 both;
+}
+@keyframes tray-sag {
+  45% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.tray-empty {
+  position: absolute;
+  left: 56px;
+  top: 74px;
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 24px;
+  color: var(--color-paper-sub);
+}
+
+.tray-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* 걸린 종이 — 폴라로이드처럼 위는 사진 자리, 아래 여백에 손글씨 이름 */
+.tray-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 8px 8px 7px;
+  background: #fffdf7;
+  box-shadow: 0 6px 12px rgb(5 12 28 / 0.2);
+  rotate: var(--tilt);
+  transform-origin: 50% 0;
+  cursor: grab;
+}
+.tray-card.is-dragging {
+  opacity: 0.45;
+}
+/* 날아오는 동안은 자리만 잡아 둔다 */
+.tray-card.is-arriving {
+  visibility: hidden;
+}
+/* 날아온 뒤 위에서 떨어져 집게에 물린다 */
+.tray-card.is-hanging {
+  animation: tray-hang 0.4s var(--ease-out) both;
+}
+.tray-card.is-hanging .tray-clip {
+  animation: tray-peg 0.25s var(--ease-out) 0.3s both;
+}
+@keyframes tray-hang {
+  0% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes tray-peg {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+/* 빨래집게 */
+.tray-clip {
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: 50%;
+  width: 11px;
+  height: 28px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #c8a878 0 44%, #a9895c 44% 56%, #c8a878 56%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+}
+.tray-photo {
+  display: grid;
+  place-items: center;
+  height: 76px;
+  background: linear-gradient(160deg, var(--color-paper-shade), var(--color-paper));
+  overflow: hidden;
+}
+.tray-photo span {
+  font-family: var(--font-ja);
+  font-size: 22px;
+  color: var(--color-paper-sub);
+  text-align: center;
+  line-height: 1.1;
+  padding: 0 6px;
+}
+.tray-num {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-indigo-700);
+  color: var(--color-paper);
+  font-size: 12px;
+  font-weight: 700;
+}
+.tray-name {
+  margin: 5px 0 0;
+  font-family: var(--font-hand);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tray-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0 0;
+  font-size: 11px;
+  color: var(--color-paper-sub);
+}
+.tray-curated {
+  padding: 0 5px;
+  border: 1px solid var(--color-paper-line);
+  border-radius: 8px;
+  font-size: 10px;
+}
+/* 옮기기 · 빼기 — 손을 올리거나 초점이 오면 보인다 */
+.tray-tools {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 3px;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.tray-card:hover .tray-tools,
+.tray-card:focus-within .tray-tools {
+  opacity: 1;
+}
+.tray-tools button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-surface-glass);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.2);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.tray-tools button:disabled {
+  visibility: hidden;
+}
+
+/* 오른쪽 끝 — 요약 · 안내 · [검증하기] */
+.tray-side {
+  flex: 0 0 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  margin: var(--space-4) var(--space-4) var(--space-4) 0;
+  padding-left: 20px;
+  border-left: 1px dashed #d8ccb4;
+}
+.tray-summary {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-size: 26px;
+  color: var(--color-text);
+}
+/* 숫자는 손글씨에서 1 이 획 하나로 보여 본문 글꼴로 */
+.tray-summary strong {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-indigo-700);
+}
+.tray-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-text-sub);
+}
+.tray-verify {
+  min-height: 44px;
+}
+.tray-notice {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-violation);
+}
+.tray-notice:empty {
+  display: none;
+}
+
+/* 날아가는 카드 — 누른 카드를 그대로 떠서 집게까지 */
+.tray-flight {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+}
+.tray-flight-shell {
+  width: 100%;
+  height: 100%;
+}
+/* 핀 옆 자리 잡기(위 · 옆으로 띄우기)는 풀고 제자리에 */
+.tray-flight .spot-pin-card {
+  position: static;
+  translate: none;
+}
+/* 날아가는 동안 접기 단추는 뺀다 */
+.tray-flight .spot-pin-close {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tray-string.is-sag,
+  .tray-card.is-hanging,
+  .tray-card.is-hanging .tray-clip {
+    animation: none;
+  }
+}
+
+.tray-verify:disabled {
+  opacity: 0.4;
+}

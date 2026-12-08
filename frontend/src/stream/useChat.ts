@@ -59,6 +59,8 @@ export function useChat() {
   const [replies, setReplies] = useState<Reply[]>([])
   const abort = useRef<AbortController | null>(null)
   const plan = useRef('')
+  // 화면(트레이)이 쓰는 일정 id. 새 일정을 만들면 바뀐다
+  const [planId, setPlanId] = useState<string | null>(null)
   // 받는 중인가 — 상태(view · replies)는 다음 그리기 때 바뀌어서, 연달아 누른 두 번째를 막으려면 바로 바뀌는 값이 필요하다
   const busy = useRef(false)
 
@@ -79,7 +81,9 @@ export function useChat() {
     setView({ ...IDLE, status: 'streaming' })
     const fresh = async () => {
       plan.current = '' // 만들기에 실패하면 예전 일정으로 답장이 가지 않게
+      setPlanId(null)
       plan.current = (await api.createPlan(seed, ctl.signal)).plan_id
+      setPlanId(plan.current)
       return api.startChat(plan.current, body, ctl.signal)
     }
     const reuse = async () => {
@@ -122,5 +126,5 @@ export function useChat() {
   // 화면을 떠나면 받던 스트림을 끊는다
   useEffect(() => () => abort.current?.abort(), [])
 
-  return { view, replies, start, send, stop }
+  return { view, replies, start, send, stop, planId }
 }

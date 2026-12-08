@@ -5,6 +5,7 @@ import type { MapView } from '../../map/loader'
 import type { FirstView, Reply } from '../../stream/useChat'
 import Landing from './Landing'
 import type { Itinerary } from './oneLine'
+import type { Tray as TrayState } from './useTray'
 
 const TRIP: Itinerary = { area: '교토', date: null, modes: ['walk', 'transit'], wish: '단풍' }
 
@@ -82,6 +83,18 @@ const reply = (r: Partial<Reply>): Reply => ({
   ...r,
 })
 
+// 트레이 — 담기 흐름은 아래 「담기」 묶음에서 바꿔 끼운다
+const TRAY: TrayState = {
+  items: [],
+  landed: null,
+  done: () => {},
+  notice: null,
+  has: () => false,
+  add: vi.fn(async () => {}),
+  remove: async () => {},
+  move: async () => {},
+}
+
 const show = (p: {
   v?: Partial<FirstView>
   replies?: Reply[]
@@ -89,6 +102,7 @@ const show = (p: {
   map?: MapView | null
   onRetry?: () => void
   reduced?: boolean
+  tray?: TrayState
 }) =>
   render(
     <Landing
@@ -102,6 +116,7 @@ const show = (p: {
       arrived
       onRetry={p.onRetry ?? (() => {})}
       onRestart={() => {}}
+      tray={p.tray ?? TRAY}
     />,
   )
 
@@ -143,6 +158,7 @@ describe('착지 직후 장면', () => {
         arrived
         onRetry={() => {}}
         onRestart={() => {}}
+        tray={TRAY}
       />,
     )
     const first = within(screen.getByRole('list', { name: '대화' })).getAllByRole('listitem')[0]
@@ -281,6 +297,7 @@ describe('착지 직후 장면', () => {
         arrived
         onRetry={() => {}}
         onRestart={() => {}}
+        tray={TRAY}
       />,
     )
     await act(async () => {})
@@ -475,5 +492,79 @@ describe('착지 직후 장면', () => {
     expect(alert.getByText('연결이 끊겼어요')).toBeTruthy()
     fireEvent.click(alert.getByRole('button', { name: '다시 시도' }))
     expect(onRetry).toHaveBeenCalledOnce()
+  })
+
+  describe('담기', () => {
+    it('Claude 가 이벤트를 안 붙여도 카드에 [담기]가 있고, 누르면 그 스팟을 트레이에 담는다', () => {
+      const add = vi.fn(async () => {})
+      show({ tray: { ...TRAY, add } })
+      fireEvent.click(screen.getByRole('button', { name: '담기' }))
+      expect(add).toHaveBeenCalledWith('eikando', expect.any(HTMLElement))
+    })
+
+    it('이미 담은 카드는 「담음 ✓」', () => {
+      show({ tray: { ...TRAY, has: (id) => id === 'eikando' } })
+      const done = screen.getByRole('button', { name: '담음 ✓' })
+      expect(done).toHaveProperty('disabled', true)
+      expect(screen.queryByRole('button', { name: '담기' })).toBeNull()
+    })
+
+    it('트레이가 비면 어디에 걸리는지 알려 준다', () => {
+      show({})
+      const tray = within(screen.getByRole('region', { name: '담은 곳' }))
+      expect(tray.getByText('카드의 [담기]로 여기에 걸어 두세요')).toBeTruthy()
+      expect(tray.getByText(/곳$/, { selector: '.tray-summary' }).textContent).toBe('교토 · 0곳')
+      // 검증은 다음 단계 — 자리만 잡고, 날짜가 없으면 먼저 고르라고
+      expect(tray.getByRole('button', { name: '검증하기' })).toHaveProperty('disabled', true)
+      expect(tray.getByText('날짜를 먼저 선택해주세요')).toBeTruthy()
+    })
+
+    it('담은 곳은 순서대로 걸리고, 옮기기 · 빼기가 있다', () => {
+      const move = vi.fn(async () => {})
+      const remove = vi.fn(async () => {})
+      const item = (place_id: string, name: string, position: number) => ({
+        place_id,
+        name,
+        name_ja: name === '에이칸도' ? '永観堂' : null,
+        position,
+        is_curated: false,
+        dwell_min: null,
+        mode_to_next: null,
+        closure: null,
+      })
+      show({
+        tray: {
+          ...TRAY,
+          items: [item('a', '에이칸도', 1), item('b', '난젠지', 2)],
+          move,
+          remove,
+          notice: '이미 담은 곳이에요',
+        },
+      })
+      const tray = within(screen.getByRole('region', { name: '담은 곳' }))
+      expect(
+        tray.getAllByRole('listitem').map((li) => li.querySelector('.tray-name')?.textContent),
+      ).toEqual(['1번째 에이칸도', '2번째 난젠지'])
+      expect(tray.getByRole('button', { name: '에이칸도 앞으로' })).toHaveProperty('disabled', true)
+      fireEvent.click(tray.getByRole('button', { name: '에이칸도 뒤로' }))
+      expect(move).toHaveBeenCalledWith('a', 1)
+      fireEvent.click(tray.getByRole('button', { name: '난젠지 빼기' }))
+      expect(remove).toHaveBeenCalledWith('b')
+      expect(tray.getByText('이미 담은 곳이에요').getAttribute('aria-live')).toBe('polite')
+    })
+
+    it('접으면 요약 · [검증하기]만 남고, 담으면 다시 펼친다', () => {
+      show({})
+      const tray = within(screen.getByRole('region', { name: '담은 곳' }))
+      fireEvent.click(tray.getByRole('button', { name: '▾ 접기' }))
+      const open = tray.getByRole('button', { name: '▴ 담은 곳 펼치기' })
+      expect(open.getAttribute('aria-expanded')).toBe('false')
+      expect(tray.getByText('카드의 [담기]로 여기에 걸어 두세요').closest('[hidden]')).toBeTruthy()
+      expect(tray.getByRole('button', { name: '검증하기' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: '담기' }))
+      expect(tray.getByRole('button', { name: '▾ 접기' }).getAttribute('aria-expanded')).toBe(
+        'true',
+      )
+    })
   })
 })

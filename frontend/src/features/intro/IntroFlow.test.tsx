@@ -15,6 +15,8 @@ vi.mock('../../api/client', () => ({
     readLine: (l: string) => readLine(l),
     areas: () => areas(),
     createPlan: (body: unknown) => createPlan(body),
+    // 트레이는 Landing · useTray 시험이 본다 — 여기서는 답하지 않는 것으로
+    plan: () => new Promise<never>(() => {}),
     startChat: (id: string, body: unknown) => startChat(id, body),
   },
   ApiError: class extends Error {},
