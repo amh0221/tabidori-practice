@@ -68,6 +68,17 @@ def test_입관_마감_뒤에_도착하면_after_close():
     assert rules(p) == ["after_close"] and "입관 마감(15:30)" in p.violations[0].detail
 
 
+def test_입관_마감_시각에_딱_맞춰_도착해도_after_close():
+    # 09:00 + 380분 + 도보 10분 = 15:30 도착 = 입관 마감(16:00 - 30분)
+    order = [
+        engine.Place("a", "A", dwell_min=380),
+        engine.Place("b", "B", hours=hours("09:00", "16:00"), dwell_min=5),
+    ]
+    p = run(order)
+    assert p.stops[1].arrive_at == dt.time(15, 30)
+    assert rules(p) == ["after_close"]
+
+
 def test_머무는_동안_닫히면_after_close():
     # 15:20 도착(입관 마감 전)인데 60분 머물면 16:20 — 머무는 동안 닫힘
     order = [

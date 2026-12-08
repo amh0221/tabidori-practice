@@ -161,7 +161,7 @@ def simulate(
         leave = clock + dt.timedelta(minutes=place.dwell_min)
         if close_at is not None:
             last_entry = close_at - dt.timedelta(minutes=LAST_ENTRY_MIN)
-            if arrive > last_entry:
+            if arrive >= last_entry:  # 입관 마감 시각 딱 맞춰 도착해도 못 들어간다
                 violations.append(
                     Violation(
                         place_id=place.place_id,

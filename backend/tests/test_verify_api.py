@@ -176,3 +176,14 @@ def test_실내_태그가_없으면_실외로_본다(db: Session, area_id: int):
     assert infos["museum"].outdoor is False
     assert infos["temple"].outdoor is True
     assert infos["google-only"].outdoor is False  # 큐레이션 밖은 태그가 없어 판정하지 않는다
+
+
+def test_8곳이면_다른_순서를_찾지_않았다고_알린다(client: TestClient, db: Session, area_id: int):
+    app.dependency_overrides[get_travel_clients] = FakeClients
+    plan = client.post("/api/plans", json={"area_id": area_id, "date": "2026-12-23"}).json()[
+        "plan_id"
+    ]
+    for i in range(8):
+        client.post(f"/api/plans/{plan}/tray", json={"place_id": f"p{i}"})
+    res = client.post(f"/api/plans/{plan}/verify").json()
+    assert res["searched_orders"] is False and len(res["patterns"]) == 1

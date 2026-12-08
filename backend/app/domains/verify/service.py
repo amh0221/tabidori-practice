@@ -11,6 +11,7 @@ from sqlalchemy import delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.core.clock import get_today
 from app.core.errors import Conflict
 from app.core.korean import josa
 from app.domains.spots import service as spots_service
@@ -158,6 +159,7 @@ def compute(
         tray_version=plan.tray_version,
         patterns=patterns,
         has_bottleneck=not keeps_all,
+        searched_orders=found.searched,
         bottleneck=engine.bottleneck_text(mine, names),
         drop_suggestion=drop,
     )
@@ -243,7 +245,7 @@ def forget(db: Session, plan_id: uuid.UUID) -> None:
 
 def calendar_url(plan: Any, res: VerifyResult | None) -> str:
     """Google 캘린더에 일정을 넣는 링크(로그인한 계정의 캘린더 화면이 열린다)."""
-    date = plan.date or dt.date.today()
+    date = plan.date or get_today()  # 서버 시간대가 아니라 한국 날짜
     start = dt.datetime.combine(date, plan.start_time)
     end = start + dt.timedelta(hours=8)
     details = "타비도리에서 만든 일정"

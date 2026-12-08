@@ -74,7 +74,15 @@ class VerifyResult(BaseModel):
             "내 순서에 위반이 있거나 이동이 10분 이상 줄 때만"
         )
     )
-    has_bottleneck: bool = Field(description="제약 4개를 모두 지키는 순서가 하나도 없음")
+    has_bottleneck: bool = Field(
+        description=(
+            "제약 4개를 모두 지키는 순서를 못 찾음. searched_orders 가 false(8곳 이상)면 "
+            "「순서를 바꿔도 안 됨」이 아니라 「다른 순서를 찾아보지 않음」이라 단정하지 않는다"
+        )
+    )
+    searched_orders: bool = Field(
+        description="다른 순서를 모두 찾아봤는가. 8곳 이상이면 찾지 않아 false"
+    )
     bottleneck: str | None = Field(default=None, description="가장 문제인 곳 한 줄")
     drop_suggestion: DropSuggestion | None = Field(
         default=None,
