@@ -1,23 +1,10 @@
-"""개발용 가짜 일정 · 후보 스팟. 일정 저장소와 큐레이션 DB 가 생기면 이 파일을 지운다.
+"""개발용 후보 스팟. 타비도리가 장소를 직접 찾게 되면(feat/place-search) 이 파일을 지운다.
 
-지금은 어느 일정이든 「교토 · 날짜 없음 · 도보 + 전철」로 본다.
+지금은 어느 지역이든 교토 후보를 준다.
 """
 
-from dataclasses import dataclass, field
-from uuid import UUID
-
-from tabidori_contracts.common import TravelMode
 from tabidori_contracts.graph import SpotCandidate
 from tabidori_contracts.ui_parts import SpotView
-
-
-@dataclass
-class PlanForChat:
-    plan_id: UUID
-    area: str
-    date: None = None
-    modes: list[TravelMode] = field(default_factory=lambda: ["walk", "transit"])
-
 
 # 좌표는 지도 확인용 근사값(소수 넷째 자리)
 _KYOTO: list[tuple[str, str, str, list[str], bool, float, float]] = [
@@ -28,10 +15,6 @@ _KYOTO: list[tuple[str, str, str, list[str], bool, float, float]] = [
     ("ippodo", "잇포도 차호", "一保堂茶舗", ["말차", "카페"], True, 35.0145, 135.7675),
     ("museum", "교토 국립박물관", "京都国立博物館", ["박물관"], True, 34.9900, 135.7731),
 ]
-
-
-def load_plan(plan_id: UUID) -> PlanForChat | None:
-    return PlanForChat(plan_id=plan_id, area="교토")
 
 
 def load_candidates(area: str) -> tuple[list[SpotCandidate], dict[str, SpotView]]:

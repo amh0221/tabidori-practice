@@ -3,6 +3,7 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
+from app.domains.areas.service import get_area_names
 from app.domains.intake.clients import LineReaderError
 from app.domains.intake.router import get_reader, get_today
 from app.domains.intake.service import resolve_date, to_response
@@ -138,6 +139,8 @@ class FakeReader:
 
 @pytest.fixture
 def client():
+    # 지역 목록(DB)은 test_areas.py 가 본다
+    app.dependency_overrides[get_area_names] = lambda: AREAS
     yield TestClient(app)
     app.dependency_overrides.clear()
 

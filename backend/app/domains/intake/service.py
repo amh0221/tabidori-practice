@@ -7,7 +7,6 @@ Claude는 날짜를 계산하지 않는다 — 계산은 여기서 하고 테스
 from datetime import date, timedelta
 
 from app.core.korean import josa
-from app.domains.areas.service import list_area_names
 from app.domains.intake.clients import LineReader
 from tabidori_contracts.intake import (
     DateMeaning,
@@ -106,7 +105,8 @@ def to_response(reading: LineReading, *, today: date, areas: list[str]) -> ReadL
     return ReadLineResponse(area=area, date=when, modes=modes, wish=wish, notes=notes)
 
 
-async def read_line(line: str, *, reader: LineReader, today: date) -> ReadLineResponse:
-    areas = list_area_names()
+async def read_line(
+    line: str, *, reader: LineReader, today: date, areas: list[str]
+) -> ReadLineResponse:
     reading = await reader.read(line, today=today, areas=areas)
     return to_response(reading, today=today, areas=areas)

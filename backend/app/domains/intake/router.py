@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.clock import get_today
 from app.core.config import settings
+from app.domains.areas.service import get_area_names
 from app.domains.intake import service
 from app.domains.intake.clients import AnthropicLineReader, LineReader, LineReaderError
 from tabidori_contracts.intake import ReadLineRequest, ReadLineResponse
@@ -33,9 +34,10 @@ async def read_line(
     body: ReadLineRequest,
     reader: Annotated[LineReader, Depends(get_reader)],
     today: Annotated[date, Depends(get_today)],
+    areas: Annotated[list[str], Depends(get_area_names)],
 ) -> ReadLineResponse:
     try:
-        return await service.read_line(body.line, reader=reader, today=today)
+        return await service.read_line(body.line, reader=reader, today=today, areas=areas)
     except LineReaderError as e:
         # 화면에는 짧은 문구만 간다. 원인(키 · 타임아웃 · 응답 형식)은 여기 로그로 남긴다
         log.warning("한 줄 받아 적기 실패: %s", e, exc_info=e.__cause__)

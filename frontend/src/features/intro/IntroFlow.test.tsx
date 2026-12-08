@@ -9,18 +9,20 @@ const readLine = vi.fn<(line: string) => Promise<ReadLineResponse>>()
 const areas = vi.fn<() => Promise<Area[]>>()
 // 첫 화면 스트림은 끝나지 않는 것으로 둔다 — 여기서는 연출 흐름만 본다(받기는 Landing.test.tsx)
 const startChat = vi.fn((_id: string, _body: unknown) => new Promise<never>(() => {}))
+const createPlan = vi.fn((_body: unknown) => Promise.resolve({ plan_id: 'p1' }))
 vi.mock('../../api/client', () => ({
   api: {
     readLine: (l: string) => readLine(l),
     areas: () => areas(),
+    createPlan: (body: unknown) => createPlan(body),
     startChat: (id: string, body: unknown) => startChat(id, body),
   },
   ApiError: class extends Error {},
 }))
 
 const AREAS: Area[] = [
-  { name: '오사카', lat: 34.6873, lng: 135.5259 },
-  { name: '교토', lat: 35.0035, lng: 135.768 },
+  { area_id: 1, name: '오사카', lat: 34.6873, lng: 135.5259 },
+  { area_id: 2, name: '교토', lat: 35.0035, lng: 135.768 },
 ]
 
 const KYOTO: ReadLineResponse = {
@@ -43,6 +45,7 @@ describe('시작 연출 흐름', () => {
     vi.setSystemTime(new Date(2026, 10, 23)) // 응답 날짜(2026-11-29)와 같은 해 — 연도가 붙지 않는다
     readLine.mockReset().mockResolvedValue(KYOTO)
     startChat.mockClear()
+    createPlan.mockClear()
     areas.mockReset().mockResolvedValue(AREAS)
   })
   afterEach(() => {
@@ -81,8 +84,13 @@ describe('시작 연출 흐름', () => {
     expect(readLine).toHaveBeenCalledWith('돌아오는 일요일 교토')
     expect(area('교토')).toHaveProperty('checked', true)
     expect(dateButton().textContent).toBe('11월 29일 일요일')
-    // 첫 화면은 날리는 순간 받기 시작한다 — 연출 동안 부품을 모아 둔다
-    expect(startChat).toHaveBeenCalledWith(expect.any(String), { wish: '단풍이랑 말차' })
+    // 날리는 순간 일정을 만들고 첫 화면을 받기 시작한다 — 연출 동안 부품을 모아 둔다
+    expect(createPlan).toHaveBeenCalledWith({
+      area_id: 2,
+      date: '2026-11-29',
+      allowed_modes: ['walk', 'transit'],
+    })
+    expect(startChat).toHaveBeenCalledWith('p1', { wish: '단풍이랑 말차' })
     await advance(FILL_MS + LAUNCH_TOTAL_MS)
     expect(landedAt('교토')).toBeTruthy()
   })

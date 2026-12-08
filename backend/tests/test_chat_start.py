@@ -8,10 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.clock import get_today
+from app.domains.chat.plan import PlanForChat, get_chat_plan
 from app.domains.chat.router import get_gateway
 from app.main import app
 
 PLAN = uuid4()
+CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", date=None, modes=["walk", "transit"])
 URL = f"/api/plans/{PLAN}/chat/start"
 
 
@@ -71,6 +73,8 @@ class FakeGateway:
 def use():
     def _use(gw: FakeGateway) -> TestClient:
         app.dependency_overrides[get_gateway] = lambda: gw
+        # 주인 확인 · DB 는 test_chat_plan.py 가 본다. 여기서는 중계 규칙만
+        app.dependency_overrides[get_chat_plan] = lambda: CHAT_PLAN
         return TestClient(app)
 
     yield _use
@@ -179,3 +183,18 @@ def test_스웨거에_스트림_조각_모양이_나온다():
     kinds = item["properties"]["data"]["contentSchema"]["discriminator"]["mapping"]
     assert set(kinds) == {"a2ui", "say", "error", "end"}
     assert {"404", "409", "422"} <= op["responses"].keys()
+
+
+def test_일정의_지역_날짜_이동수단을_에이전트에_넘기고_계절은_여행_날짜로_본다(use):
+    notes = update(note("a", "sakura"), note("b", "maple"))
+    gw = FakeGateway([create(), notes])
+    client = use(gw)
+    dated = PlanForChat(plan_id=PLAN, area="오사카", date=dt.date(2027, 4, 3), modes=["car"])
+    app.dependency_overrides[get_chat_plan] = lambda: dated
+    app.dependency_overrides[get_today] = lambda: dt.date(2026, 12, 3)
+    ev = events(client.post(URL, json={}))
+    assert (gw.started_with.area, gw.started_with.date) == ("오사카", dt.date(2027, 4, 3))
+    assert gw.started_with.modes == ["car"]
+    # 12월이 아니라 4월 여행이라 벚꽃은 남고 단풍이 떨어진다
+    sent = ev[2]["message"]["updateComponents"]["components"]
+    assert [n.get("sticker") for n in sent] == ["sakura", None]

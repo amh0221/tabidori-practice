@@ -1,7 +1,13 @@
 // 설계: notes/intake.md
 // "한 줄로 쓰기" → 칸 채우기. Claude가 문장의 뜻을 읽고, 서버가 날짜를 계산·검사해 돌려준다
 // (POST /api/intake/read-line — backend/app/domains/intake). 여기서는 응답을 칸 모양으로 바꾸기만 한다
-import type { FieldNote, ReadLineResponse, TravelMode } from '../../api/client'
+import type {
+  Area,
+  CreatePlanRequest,
+  FieldNote,
+  ReadLineResponse,
+  TravelMode,
+} from '../../api/client'
 
 // 값은 DB 의 allowed_modes 와 같다(contracts TravelMode). 자전거는 11/19 제외
 export type Mode = TravelMode
@@ -30,6 +36,21 @@ export const EXAMPLE_LINE = '돌아오는 일요일 교토, 걸어서랑 전철�
 
 /** 지역 없이 날리려 할 때 — 새가 내려앉을 곳이 있어야 한다 */
 export const NEED_AREA = '어디로 갈지 골라 주세요'
+
+/** 지역 이름은 있는데 목록(GET /api/areas)을 못 불러와 번호를 모를 때 */
+export const NO_AREA_LIST = '지역 목록을 불러오지 못했어요. 새로고침해 주세요'
+
+/** 일정표 → 일정 만들기(POST /api/plans). 지역 번호를 못 찾으면 null.
+ * 이동수단을 안 골랐으면 보내지 않는다 — 서버가 도보 · 전철로 채운다 */
+export function planSeed(trip: Itinerary, areas: readonly Area[]): CreatePlanRequest | null {
+  const area = areas.find((a) => a.name === trip.area)
+  if (!area) return null
+  return {
+    area_id: area.area_id,
+    date: trip.date,
+    ...(trip.modes.length > 0 && { allowed_modes: trip.modes }),
+  }
+}
 
 export function fromReading(res: ReadLineResponse): { trip: Itinerary; notes: FieldNotes } {
   const notes: FieldNotes = {}

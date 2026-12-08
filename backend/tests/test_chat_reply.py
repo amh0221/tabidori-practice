@@ -6,10 +6,12 @@ import pytest
 from fastapi.testclient import TestClient
 from tests.test_chat_start import card, create, events, update
 
+from app.domains.chat.plan import PlanForChat, get_chat_plan
 from app.domains.chat.router import get_gateway
 from app.main import app
 
 PLAN = uuid4()
+CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", date=None, modes=["walk", "transit"])
 URL = f"/api/plans/{PLAN}/chat"
 
 
@@ -37,6 +39,8 @@ class ReplyGateway:
 def use():
     def _use(gw: ReplyGateway) -> TestClient:
         app.dependency_overrides[get_gateway] = lambda: gw
+        # 주인 확인 · DB 는 test_chat_plan.py 가 본다. 여기서는 중계 규칙만
+        app.dependency_overrides[get_chat_plan] = lambda: CHAT_PLAN
         return TestClient(app)
 
     yield _use
