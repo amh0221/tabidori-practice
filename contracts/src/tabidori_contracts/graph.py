@@ -18,6 +18,13 @@ class SpotCandidate(BaseModel):
     indoor: bool
 
 
+class TraySpot(BaseModel):
+    """지금 트레이에 담긴 스팟 하나. 답장 때 Claude 에게 담은 순서대로 준다."""
+
+    id: str = Field(description="Google 장소 ID — 후보 spots 의 id 와 같다")
+    name: str
+
+
 class FirstViewInput(BaseModel):
     """착지 직후 첫 화면을 짜는 데 필요한 것. 웹서버가 일정 · 후보 · 사실을 모아 넘긴다."""
 

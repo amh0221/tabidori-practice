@@ -10,9 +10,8 @@ from fastapi.sse import EventSourceResponse
 from app.core.clock import get_today
 from app.core.config import settings
 from app.core.stub import NOT_YET, not_implemented
-from app.domains.chat import dev_data
 from app.domains.chat.gateway import AgentGateway
-from app.domains.chat.plan import PlanForChat, get_chat_plan
+from app.domains.chat.plan import Candidates, PlanForChat, get_candidates, get_chat_plan
 from app.domains.chat.relay import REPLY_FAILED, relay
 from tabidori_contracts.chat import ChatEvent, SendMessageRequest, StartChatRequest
 from tabidori_contracts.graph import FirstViewInput
@@ -62,6 +61,7 @@ async def claim_plan(
 async def start(
     body: StartChatRequest,
     plan: Annotated[PlanForChat, Depends(claim_plan)],
+    found: Annotated[Candidates, Depends(get_candidates)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
 ) -> AsyncIterable[ChatEvent]:
@@ -69,7 +69,7 @@ async def start(
 
     조각은 `data:` 에 JSON 하나씩, `type` 으로 갈린다 — a2ui · say · error · end.
     """
-    candidates, views = dev_data.load_candidates(plan.area)
+    candidates, views = found
     facts = Facts()  # 날짜가 생기면 휴무 · 날씨를 채운다(검증 엔진 · Loop A)
     start_input = FirstViewInput(
         area=plan.area,
@@ -120,6 +120,7 @@ async def ready_thread(
 async def send_message(
     body: SendMessageRequest,
     plan: Annotated[PlanForChat, Depends(ready_thread)],
+    found: Annotated[Candidates, Depends(get_candidates)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
 ) -> AsyncIterable[ChatEvent]:
@@ -127,10 +128,10 @@ async def send_message(
 
     화면을 다시 짜면 새 화면이 오고, 말로만 답하면 화면 조각 없이 말만 온다.
     """
-    _, views = dev_data.load_candidates(plan.area)
+    _, views = found
     # 실패해도 스레드는 지우지 않는다 — 착지와 달리 지우면 대화 전체가 사라진다
     async for event in relay(
-        gateway.reply(plan.plan_id, body.text),
+        gateway.reply(plan.plan_id, body.text, plan.tray),
         SurfaceData(spots=views, facts=Facts()),
         basis=plan.date or today,
         failed=REPLY_FAILED,
