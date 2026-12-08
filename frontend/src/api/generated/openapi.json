@@ -4031,6 +4031,26 @@
       "get": {
         "description": "Google 로그인 화면으로 보낸다(openid · email 만).",
         "operationId": "google_login_api_auth_google_login_get",
+        "parameters": [
+          {
+            "description": "로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…)",
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "로그인 뒤 돌아갈 화면 경로(같은 사이트, 예: /plans/…)",
+              "title": "Next"
+            }
+          }
+        ],
         "responses": {
           "302": {
             "content": {
@@ -4039,6 +4059,16 @@
               }
             },
             "description": "Google 로그인 화면으로"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "503": {
             "content": {
@@ -4059,6 +4089,7 @@
     },
     "/api/auth/logout": {
       "post": {
+        "description": "로그인 쿠키와 익명 주인 쿠키를 함께 지운다 — 공용 PC 에서 초안이 계속 열리지 않게.",
         "operationId": "logout_api_auth_logout_post",
         "responses": {
           "204": {
