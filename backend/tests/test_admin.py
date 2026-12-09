@@ -64,6 +64,23 @@ def test_스팟을_등록하고_고치고_지운다(admin: TestClient, db: Sessi
     assert admin.get(f"/api/admin/spots/{spot['spot_id']}").status_code == 404
 
 
+def test_스팟을_지우거나_place_id를_바꿔도_트레이에_이름이_남는다(
+    admin: TestClient, db: Session, area_id: int
+):
+    spot = admin.post("/api/admin/spots", json={**SPOT, "area_id": area_id}).json()
+    # place_id 를 바꾸면 옛 place_id 에 이름표가 남는다
+    moved = {**SPOT, "area_id": area_id, "place_id": "ChIJ-kinkaku-2"}
+    assert admin.put(f"/api/admin/spots/{spot['spot_id']}", json=moved).status_code == 200
+    old = db.get(PlaceLabel, SPOT["place_id"])
+    assert old is not None and old.name_ko == "금각사"
+
+    # 지우면 지금 place_id 에도 이름표가 남는다
+    assert admin.delete(f"/api/admin/spots/{spot['spot_id']}").status_code == 204
+    db.expire_all()
+    label = db.get(PlaceLabel, "ChIJ-kinkaku-2")
+    assert label is not None and (label.name_ko, label.name_ja) == ("금각사", "金閣寺")
+
+
 def test_스팟은_같은_장소를_두_번_못_넣고_없는_지역_태그는_400(admin: TestClient, area_id: int):
     assert admin.post("/api/admin/spots", json={**SPOT, "area_id": area_id}).status_code == 201
     assert admin.post("/api/admin/spots", json={**SPOT, "area_id": area_id}).status_code == 409

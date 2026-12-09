@@ -203,7 +203,11 @@ def create_spot(db: Session, body: SpotWriteRequest) -> AdminSpot:
 def update_spot(db: Session, spot_id: uuid.UUID, body: SpotWriteRequest) -> AdminSpot:
     spot = _spot(db, spot_id)
     _check_refs(db, body)
+    old = (spot.place_id, spot.name_ko, spot.name_ja)
     _write_safely(db, spot, body)
+    if old[0] != body.place_id:
+        # 옛 place_id 로 담긴 트레이 항목은 그대로 남는다 — 이름만이라도 보이게 이름표를 남긴다
+        spots_service.remember_labels(db, [old])
     return get_spot(db, spot_id)
 
 
@@ -218,8 +222,12 @@ def _write_safely(db: Session, spot: CuratedSpot, body: SpotWriteRequest) -> Non
 
 def delete_spot(db: Session, spot_id: uuid.UUID) -> None:
     """태그 연결 · 영업시간 · 입장권은 외래키(CASCADE)로 함께 지워진다.
-    트레이에 담긴 같은 장소는 남는다(큐레이션 밖 장소가 될 뿐)."""
-    db.delete(_spot(db, spot_id))
+    트레이에 담긴 같은 장소는 남는다(큐레이션 밖 장소가 될 뿐).
+    큐레이션 스팟은 장소 이름표가 없으니, 지우기 전에 이름표를 남겨 트레이에 place_id 원문이
+    보이지 않게 한다(이미 있는 이름표는 덮지 않음)."""
+    spot = _spot(db, spot_id)
+    spots_service.remember_labels(db, [(spot.place_id, spot.name_ko, spot.name_ja)])
+    db.delete(spot)
     db.commit()
 
 
