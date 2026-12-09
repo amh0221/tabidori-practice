@@ -136,6 +136,9 @@ export async function mountMap2D(host: HTMLElement, start: Camera): Promise<MapV
         remove: () => {
           marker.map = null
         },
+        front: (on) => {
+          marker.zIndex = on ? 1000 : null
+        },
       }
     },
     setInteractive(on) {

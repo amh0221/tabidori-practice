@@ -4,18 +4,22 @@ from functools import cache
 from typing import Annotated
 from uuid import UUID
 
+import anyio
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.sse import EventSourceResponse
+from sqlalchemy.orm import Session
 
 from app.core.clock import get_today
 from app.core.config import settings
+from app.core.db import get_engine
 from app.core.stub import NOT_YET, not_implemented
 from app.domains.chat.gateway import AgentGateway
 from app.domains.chat.plan import Candidates, PlanForChat, get_candidates, get_chat_plan
-from app.domains.chat.relay import REPLY_FAILED, relay
+from app.domains.chat.relay import REPLY_FAILED, Remember, relay
+from app.domains.spots import service as spots_service
 from tabidori_contracts.chat import ChatEvent, SendMessageRequest, StartChatRequest
 from tabidori_contracts.graph import FirstViewInput
-from tabidori_contracts.ui_parts import Facts, SurfaceData
+from tabidori_contracts.ui_parts import Facts, SpotView, SurfaceData
 
 router = APIRouter(prefix="/api/plans/{plan_id}/chat", tags=["채팅 · 생성형 UI"])
 
@@ -33,6 +37,22 @@ def json_err(description: str) -> dict:
 def get_gateway() -> AgentGateway:
     # SDK 클라이언트 안에 연결 풀이 있다 — 요청마다 만들지 않는다
     return AgentGateway(settings.agent_url)
+
+
+def get_remember() -> Remember:
+    """찾은 스팟의 이름을 남기고, 지금 이름표에 적힌 이름을 돌려준다.
+    스트림 중에 불리므로 그때 DB 연결을 잠깐 열고 닫는다."""
+
+    def write(spots: dict[str, SpotView]) -> dict[str, tuple[str, str | None]]:
+        with Session(get_engine()) as db:
+            spots_service.remember_labels(db, [(i, v.name, v.name_ja) for i, v in spots.items()])
+            names = spots_service.names_of(db, list(spots))
+        return {i: (n.ko, n.ja) for i, n in names.items()}
+
+    async def remember(spots: dict[str, SpotView]) -> dict[str, tuple[str, str | None]]:
+        return await anyio.to_thread.run_sync(write, spots)
+
+    return remember
 
 
 async def claim_plan(
@@ -64,6 +84,7 @@ async def start(
     found: Annotated[Candidates, Depends(get_candidates)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
+    remember: Annotated[Remember, Depends(get_remember)],
 ) -> AsyncIterable[ChatEvent]:
     """착지 때 한 번. 일정표 값으로 에이전트를 시작하고 첫 화면 부품을 스트림으로 돌려준다.
 
@@ -73,6 +94,8 @@ async def start(
     facts = Facts()  # 날짜가 생기면 휴무 · 날씨를 채운다(검증 엔진 · Loop A)
     start_input = FirstViewInput(
         area=plan.area,
+        area_id=plan.area_id,
+        area_center=plan.area_center,
         date=plan.date,
         today=today,
         modes=plan.modes,
@@ -85,6 +108,7 @@ async def start(
         SurfaceData(spots=views, facts=facts),
         basis=plan.date or today,
         on_failure=lambda: gateway.release_thread(plan.plan_id),
+        remember=remember,
     ):
         yield event
 
@@ -123,6 +147,7 @@ async def send_message(
     found: Annotated[Candidates, Depends(get_candidates)],
     gateway: Annotated[AgentGateway, Depends(get_gateway)],
     today: Annotated[date, Depends(get_today)],
+    remember: Annotated[Remember, Depends(get_remember)],
 ) -> AsyncIterable[ChatEvent]:
     """타비도리에게 답장한다. 말과 다시 짠 화면 부품을 스트림으로 돌려준다(조각 모양은 착지와 같다).
 
@@ -135,6 +160,7 @@ async def send_message(
         SurfaceData(spots=views, facts=Facts()),
         basis=plan.date or today,
         failed=REPLY_FAILED,
+        remember=remember,
     ):
         yield event
 

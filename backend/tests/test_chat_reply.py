@@ -4,24 +4,23 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from tests.test_chat_start import card, create, events, update
+from tests.test_chat_start import (
+    CANDIDATES,
+    card,
+    create,
+    events,
+    found,
+    remember_nothing,
+    update,
+)
 
-from app.domains.chat import dev_data
 from app.domains.chat.plan import PlanForChat, get_candidates, get_chat_plan
-from app.domains.chat.router import get_gateway
+from app.domains.chat.router import get_gateway, get_remember
 from app.main import app
 from tabidori_contracts.graph import TraySpot
 
 PLAN = uuid4()
-# 중계 규칙만 본다 — 후보는 짧은 이름표로(dev_data 의 장소 ID 와 무관하게)
-CANDIDATES = dev_data.as_candidates(
-    [
-        ("tofukuji", "도후쿠지", "東福寺", ["단풍"], False, 34.976, 135.7738),
-        ("eikando", "에이칸도", "永観堂", ["단풍"], False, 35.0149, 135.7942),
-        ("museum", "교토 국립박물관", "京都国立博物館", ["박물관"], True, 34.99, 135.7731),
-    ]
-)
-CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", date=None, modes=["walk", "transit"])
+CHAT_PLAN = PlanForChat(plan_id=PLAN, area="교토", area_id=1, date=None, modes=["walk", "transit"])
 URL = f"/api/plans/{PLAN}/chat"
 
 
@@ -53,6 +52,7 @@ def use():
         # 주인 확인 · DB 는 test_chat_plan.py 가 본다. 여기서는 중계 규칙만
         app.dependency_overrides[get_chat_plan] = lambda: CHAT_PLAN
         app.dependency_overrides[get_candidates] = lambda: CANDIDATES
+        app.dependency_overrides[get_remember] = lambda: remember_nothing
         return TestClient(app)
 
     yield _use
@@ -133,7 +133,14 @@ def test_지금_트레이를_답장과_같이_넘긴다(use):
     client = use(gw)
     tray = [TraySpot(id="tofukuji", name="도후쿠지")]
     app.dependency_overrides[get_chat_plan] = lambda: PlanForChat(
-        plan_id=PLAN, area="교토", date=None, modes=["walk"], tray=tray
+        plan_id=PLAN, area="교토", area_id=1, date=None, modes=["walk"], tray=tray
     )
     client.post(URL, json={"text": "담은 곳 어때?"})
     assert gw.tray == tray
+
+
+def test_앞서_찾은_스팟을_답장_때_다시_알리면_그_카드도_통과한다(use):
+    gw = ReplyGateway([found("ChIJ-x", "산넨자카"), create(), update(card("c", "ChIJ-x"))])
+    ev = events(use(gw).post(URL, json={"text": "다른 곳도"}))
+    assert ev[1]["message"]["updateDataModel"]["value"]["spots"]["ChIJ-x"]["aiPick"] is True
+    assert ev[2]["message"]["updateComponents"]["components"][0]["spotId"] == "ChIJ-x"
