@@ -1,10 +1,16 @@
 """필터 바꾸기 · 초안 삭제 · 확정 일정 수정하기."""
 
+import datetime as dt
+import uuid
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from tests.factories import login
 from tests.test_verify_api import _setup
 
+from app.domains.plans import service as plans_service
+from app.domains.plans.models import Plan
 from app.main import app
 
 
@@ -37,18 +43,23 @@ def test_없는_지역이면_400_남의_일정이면_404(client: TestClient, are
     assert client.patch(f"/api/plans/{plan}/filters", json={}).status_code == 404
 
 
-def test_검증한_뒤에는_날짜를_못_바꾸고_시각을_바꾸면_다시_검증해야_한다(
-    client: TestClient, db: Session, area_id: int
+@pytest.mark.parametrize("change", [{"date": "2026-12-25"}, {"end_time": "17:00"}])
+def test_검증한_뒤_날짜나_시각을_바꾸면_다시_검증해야_한다(
+    client: TestClient, db: Session, area_id: int, change: dict
 ):
     plan = _setup(client, db, area_id)
     client.post(f"/api/plans/{plan}/verify")
-    assert (
-        client.patch(f"/api/plans/{plan}/filters", json={"date": "2026-12-25"}).status_code == 409
-    )
-    client.patch(f"/api/plans/{plan}/filters", json={"end_time": "17:00"})
+    assert client.patch(f"/api/plans/{plan}/filters", json=change).status_code == 200
     assert client.get(f"/api/plans/{plan}").json()["stage"] == "editing"
     login(db, client)
     assert client.post(f"/api/plans/{plan}/confirm").status_code == 409
+
+
+def test_확인_카드를_기다리는_중에는_지울_수_없다(client: TestClient, db: Session, area_id: int):
+    plan = _new_plan(client, area_id)
+    db.get(Plan, uuid.UUID(plan)).pending_confirm_at = dt.datetime.now(dt.UTC)
+    db.commit()
+    assert client.delete(f"/api/plans/{plan}").status_code == 409
 
 
 def test_초안은_지우고_확정된_일정은_못_지운다(client: TestClient, db: Session, area_id: int):
@@ -94,3 +105,16 @@ def test_확정_일정을_수정하면_트레이를_복사한_초안이_생기�
     assert client.post(f"/api/plans/{fresh['plan_id']}/confirm").status_code == 200
     confirmed = client.get("/api/me/plans").json()["confirmed"]
     assert [p["plan_id"] for p in confirmed] == [fresh["plan_id"]]
+
+
+def test_수정하기를_동시에_두_번_눌러도_500이_아니라_409(
+    client: TestClient, db: Session, area_id: int, monkeypatch: pytest.MonkeyPatch
+):
+    plan = _setup(client, db, area_id)
+    client.post(f"/api/plans/{plan}/verify")
+    login(db, client)
+    client.post(f"/api/plans/{plan}/confirm")
+    assert client.post(f"/api/plans/{plan}/revise").status_code == 201
+    # 두 번째 요청이 「초안 없음」으로 본 순간을 흉내 낸다(첫 요청이 아직 안 끝났을 때)
+    monkeypatch.setattr(plans_service, "_revise_draft_of", lambda db, plan_id: None)
+    assert client.post(f"/api/plans/{plan}/revise").status_code == 409

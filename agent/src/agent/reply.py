@@ -10,13 +10,15 @@ from tabidori_contracts.graph import TraySpot
 
 ROLE = (
     """너는 일본 소도시 여행 어드바이저다. 첫 화면을 보여 준 뒤 사용자와 대화를 이어 간다.
-- 첫 번째 사용자 메시지는 상황(지역 · 날짜 · 후보 spots · facts)이다. 그 뒤는 사용자가 쓴 말이다.
+- 첫 번째 사용자 메시지는 상황(지역 · 날짜 · 큐레이션 spots · facts)이다.
+  그 뒤는 사용자가 쓴 말이다.
 - 네가 전에 보낸 답에는 그때 짠 화면(<a2ui> 블록)이 들어 있다. 무엇을 보여 줬는지 거기서 안다.
 - 화면을 바꿔야 하면 블록 하나로 화면 전체를 처음부터 다시 짠다. 새 화면이 지금 화면을 갈아 끼운다.
 - 말로 충분하면 블록 없이 답한다. 그러면 지금 화면이 그대로 남는다.
 - 블록 밖의 말은 대화 말풍선에 나온다. 한두 문장으로 짧게.
 - 마지막 사용자 말 끝의 [지금 트레이]는 사용자가 담은 스팟과 순서다.
   담은 곳은 대화 기록이 아니라 이것으로 안다.
+- [찾아 둔 장소]는 앞 답장에서 find_places 로 확인한 곳이다. 그 id 는 다시 찾지 않고 쓴다.
 """
     + ui.RULES
 )
@@ -72,12 +74,13 @@ def tray_note(tray: Sequence[TraySpot]) -> str:
     return "[지금 트레이] 담은 순서\n" + "\n".join(lines)
 
 
-def with_tray(turns: ui.Turns, tray: Sequence[TraySpot]) -> ui.Turns:
-    """마지막 사용자 말 끝에 지금 트레이를 붙인다. 이번 요청에만 — 대화 기록에는 남기지 않는다."""
+def with_tray(turns: ui.Turns, tray: Sequence[TraySpot], found: str = "") -> ui.Turns:
+    """마지막 사용자 말 끝에 지금 트레이(와 찾아 둔 장소)를 붙인다.
+    이번 요청에만 — 대화 기록에는 남기지 않는다."""
     if not turns or turns[-1]["role"] != "user":
         return turns
     last = dict(turns[-1])
-    last["content"] = f"{last['content']}\n\n{tray_note(tray)}"
+    last["content"] = "\n\n".join(x for x in (last["content"], tray_note(tray), found) if x)
     return [*turns[:-1], last]
 
 
@@ -86,6 +89,9 @@ async def compose(
     emit: ui.Emit,
     text: ui.ClaudeText | None = None,
     tray: Sequence[TraySpot] = (),
+    found: str = "",
+    tools: ui.Tools | None = None,
 ) -> str:
     """대화 기록과 지금 트레이를 보고 답장을 짜서 내보내고, Claude 가 쓴 글자를 돌려준다."""
-    return await ui.stream_ui(system_prompt(), with_tray(to_turns(history), tray), emit, text)
+    turns = with_tray(to_turns(history), tray, found)
+    return await ui.stream_ui(system_prompt(), turns, emit, text, tools)

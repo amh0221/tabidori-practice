@@ -19,6 +19,8 @@ const LONG_SPOTS = {
     nameJa: '清水寺奥の院前展望台',
     photoUrl: null,
     indoor: false,
+    // 긴 이름 옆 「AI 추천」 배지 자리도 같이 본다
+    aiPick: true,
   },
 }
 

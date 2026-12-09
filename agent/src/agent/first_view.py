@@ -42,7 +42,12 @@ def user_message(inp: FirstViewInput) -> str:
     return json.dumps(body, ensure_ascii=False)
 
 
-async def compose(inp: FirstViewInput, emit: ui.Emit, text: ui.ClaudeText | None = None) -> str:
+async def compose(
+    inp: FirstViewInput,
+    emit: ui.Emit,
+    text: ui.ClaudeText | None = None,
+    tools: ui.Tools | None = None,
+) -> str:
     """첫 화면을 짜서 내보내고, Claude 가 쓴 글자를 돌려준다."""
     turns = [{"role": "user", "content": user_message(inp)}]
-    return await ui.stream_ui(system_prompt(), turns, emit, text)
+    return await ui.stream_ui(system_prompt(), turns, emit, text, tools)

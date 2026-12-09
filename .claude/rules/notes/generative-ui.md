@@ -342,8 +342,6 @@ paths:
 
 ## 아직 정하지 않은 것
 
-- 후보 스팟은 아직 가짜(`backend/app/domains/chat/dev_data.py`, 어느 지역이든 교토 후보).
-  타비도리가 장소를 직접 찾게 되면(Places) 도구로 바꾸고, 큐레이션 스팟은 보강 · 고르기 편의로 쓴다.
 - 확인 카드(`/chat/answer`, interrupt). 고른 날짜를 일정에 적기(일정 API 뒤). [담기]는 트레이 노트(`notes/tray.md`).
 - 대화로 도구 부르기(담기 · 빼기 · 순서 · 되돌리기), 멈춤 버튼(`/chat/stop`).
 - 대화 기록 영구 저장. 지금은 `langgraph dev` 의 메모리 저장이라 에이전트를 다시 켜면 대화가 사라진다(Postgres 체크포인터).

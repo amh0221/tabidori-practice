@@ -1994,6 +1994,12 @@ export interface components {
          */
         SpotView: {
             /**
+             * Aipick
+             * @description 큐레이션 밖에서 타비도리가 찾은 곳. 카드에 「AI 추천」을 붙인다
+             * @default false
+             */
+            aiPick: boolean;
+            /**
              * Indoor
              * @description 실내면 비 예보에도 ☂ 표시를 하지 않는다
              */
