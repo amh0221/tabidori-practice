@@ -262,6 +262,281 @@
         "title": "AddSpotRequest",
         "type": "object"
       },
+      "AdminSpot": {
+        "description": "관리자 수정 화면의 스팟 전체.",
+        "properties": {
+          "admission_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Note"
+          },
+          "area_id": {
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "한 줄 소개",
+            "title": "Description"
+          },
+          "dwell_min": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "기본 체류시간(분)",
+            "title": "Dwell Min"
+          },
+          "fee_status": {
+            "default": "unknown",
+            "enum": [
+              "unknown",
+              "free",
+              "paid"
+            ],
+            "title": "Fee Status",
+            "type": "string"
+          },
+          "hours": {
+            "description": "어느 줄에도 없는 요일은 정기휴무",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHours"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "hours_checked_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "영업시간을 확인한 날",
+            "title": "Hours Checked At"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name_ja": {
+            "description": "현지 간판과 맞춰 보기용",
+            "minLength": 1,
+            "title": "Name Ja",
+            "type": "string"
+          },
+          "name_ko": {
+            "minLength": 1,
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "parking": {
+            "default": "unknown",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Parking",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "직접 촬영 또는 Wikimedia Commons 만"
+          },
+          "place_id": {
+            "description": "Google 장소 ID. 장소 검색으로 고른다",
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "reservation_required": {
+            "default": false,
+            "title": "Reservation Required",
+            "type": "boolean"
+          },
+          "spot_id": {
+            "format": "uuid",
+            "title": "Spot Id",
+            "type": "string"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tag Ids",
+            "type": "array"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/AdmissionTicket"
+            },
+            "title": "Tickets",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "name_ko",
+          "name_ja",
+          "category",
+          "area_id",
+          "spot_id",
+          "updated_at"
+        ],
+        "title": "AdminSpot",
+        "type": "object"
+      },
+      "AdminSpotListItem": {
+        "description": "관리 목록 한 줄.",
+        "properties": {
+          "area_id": {
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "hours_checked_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Checked At"
+          },
+          "hours_stale": {
+            "description": "영업시간을 확인한 지 1년이 지났거나 확인한 적 없음",
+            "title": "Hours Stale",
+            "type": "boolean"
+          },
+          "name_ko": {
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "spot_id": {
+            "format": "uuid",
+            "title": "Spot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "spot_id",
+          "place_id",
+          "name_ko",
+          "category",
+          "area_id",
+          "hours_stale"
+        ],
+        "title": "AdminSpotListItem",
+        "type": "object"
+      },
       "AdmissionTicket": {
         "properties": {
           "label": {
@@ -365,6 +640,36 @@
           "lng"
         ],
         "title": "Area",
+        "type": "object"
+      },
+      "AreaWriteRequest": {
+        "properties": {
+          "latitude": {
+            "description": "착지 좌표(지역 중심)",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name_ko": {
+            "description": "화면에 보이는 이름(예: 교토). 겹치면 409",
+            "minLength": 1,
+            "title": "Name Ko",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name_ko",
+          "latitude",
+          "longitude"
+        ],
+        "title": "AreaWriteRequest",
         "type": "object"
       },
       "Category": {
@@ -1700,6 +2005,73 @@
         "title": "Photo",
         "type": "object"
       },
+      "PlaceLabel": {
+        "description": "큐레이션 밖 장소에 채팅에서 붙은 이름. 모두에게 보이므로 틀리면 관리자가 고친다.",
+        "properties": {
+          "name_ja": {
+            "title": "Name Ja",
+            "type": "string"
+          },
+          "name_ko": {
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "source": {
+            "description": "admin = 관리자가 고친 이름(덮지 않음)",
+            "enum": [
+              "claude",
+              "admin"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place_id",
+          "name_ko",
+          "name_ja",
+          "source",
+          "updated_at"
+        ],
+        "title": "PlaceLabel",
+        "type": "object"
+      },
+      "PlaceLabelUpdateRequest": {
+        "properties": {
+          "name_ja": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "비우면 그대로",
+            "title": "Name Ja"
+          },
+          "name_ko": {
+            "minLength": 1,
+            "title": "Name Ko",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name_ko"
+        ],
+        "title": "PlaceLabelUpdateRequest",
+        "type": "object"
+      },
       "PlaceSearchResult": {
         "description": "Google 장소 검색 결과. 이름은 약관상 저장하지 않는다 — 저장하는 것은 place_id 하나.",
         "properties": {
@@ -2440,6 +2812,36 @@
         "title": "SpotDetail",
         "type": "object"
       },
+      "SpotStat": {
+        "description": "많이 담긴 장소 — 큐레이션 추가 후보 찾기.",
+        "properties": {
+          "is_curated": {
+            "title": "Is Curated",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "place_id": {
+            "title": "Place Id",
+            "type": "string"
+          },
+          "tray_count": {
+            "description": "이 장소를 담은 일정 수",
+            "title": "Tray Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place_id",
+          "name",
+          "is_curated",
+          "tray_count"
+        ],
+        "title": "SpotStat",
+        "type": "object"
+      },
       "SpotSummary": {
         "description": "큐레이션 목록 카드.",
         "properties": {
@@ -2618,6 +3020,208 @@
         "title": "SpotView",
         "type": "object"
       },
+      "SpotWriteRequest": {
+        "description": "스팟 등록 · 수정. 기본 정보 · 태그 · 계절별 영업시간 · 입장권을 한 번에 통째로 보낸다.\n비 올 때 실내 판정은 「실내」 태그로 한다(박물관 · 실내 시설에는 꼭 붙인다).",
+        "properties": {
+          "admission_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission Note"
+          },
+          "area_id": {
+            "title": "Area Id",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "sight",
+              "activity",
+              "shopping",
+              "restaurant",
+              "cafe",
+              "etc"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "한 줄 소개",
+            "title": "Description"
+          },
+          "dwell_min": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "기본 체류시간(분)",
+            "title": "Dwell Min"
+          },
+          "fee_status": {
+            "default": "unknown",
+            "enum": [
+              "unknown",
+              "free",
+              "paid"
+            ],
+            "title": "Fee Status",
+            "type": "string"
+          },
+          "hours": {
+            "description": "어느 줄에도 없는 요일은 정기휴무",
+            "items": {
+              "$ref": "#/components/schemas/OpeningHours"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "hours_checked_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "영업시간을 확인한 날",
+            "title": "Hours Checked At"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "name_ja": {
+            "description": "현지 간판과 맞춰 보기용",
+            "minLength": 1,
+            "title": "Name Ja",
+            "type": "string"
+          },
+          "name_ko": {
+            "minLength": 1,
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "notice_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice Url"
+          },
+          "official_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Official Url"
+          },
+          "parking": {
+            "default": "unknown",
+            "enum": [
+              "yes",
+              "no",
+              "unknown"
+            ],
+            "title": "Parking",
+            "type": "string"
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Photo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "직접 촬영 또는 Wikimedia Commons 만"
+          },
+          "place_id": {
+            "description": "Google 장소 ID. 장소 검색으로 고른다",
+            "minLength": 1,
+            "title": "Place Id",
+            "type": "string"
+          },
+          "reservation_required": {
+            "default": false,
+            "title": "Reservation Required",
+            "type": "boolean"
+          },
+          "tag_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tag Ids",
+            "type": "array"
+          },
+          "tickets": {
+            "items": {
+              "$ref": "#/components/schemas/AdmissionTicket"
+            },
+            "title": "Tickets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "place_id",
+          "name_ko",
+          "name_ja",
+          "category",
+          "area_id"
+        ],
+        "title": "SpotWriteRequest",
+        "type": "object"
+      },
       "StartChatRequest": {
         "description": "착지 때 대화를 시작한다. 지역 · 날짜 · 이동수단은 일정에 이미 있어 서버가 읽는다.",
         "properties": {
@@ -2732,6 +3336,38 @@
           "name_ko"
         ],
         "title": "Tag",
+        "type": "object"
+      },
+      "TagWriteRequest": {
+        "properties": {
+          "name_ko": {
+            "description": "필터 칩에 보이는 이름. 겹치면 409",
+            "minLength": 1,
+            "title": "Name Ko",
+            "type": "string"
+          },
+          "sort_order": {
+            "default": 0,
+            "description": "작을수록 앞",
+            "title": "Sort Order",
+            "type": "integer"
+          },
+          "tag_group": {
+            "enum": [
+              "scenery",
+              "season",
+              "facility",
+              "audience"
+            ],
+            "title": "Tag Group",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name_ko",
+          "tag_group"
+        ],
+        "title": "TagWriteRequest",
         "type": "object"
       },
       "TrayItem": {
@@ -3374,12 +4010,18 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Area"
+                  },
+                  "title": "Response List Areas Api Admin Areas Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3387,26 +4029,49 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           }
         },
-        "summary": "[구현 전] 여행 지역 목록",
+        "summary": "여행 지역 목록",
         "tags": [
           "관리자"
         ]
       },
       "post": {
+        "description": "이름 · 착지 좌표(지역 중심).",
         "operationId": "create_area_api_admin_areas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Area"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3414,10 +4079,40 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "같은 이름의 지역"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 여행 지역 추가",
+        "summary": "여행 지역 추가",
         "tags": [
           "관리자"
         ]
@@ -3441,6 +4136,46 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 지역"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "그 지역에 스팟이 남아 있음"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3450,19 +4185,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 여행 지역 삭제",
+        "summary": "여행 지역 삭제",
         "tags": [
           "관리자"
         ]
@@ -3480,14 +4205,66 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AreaWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Area"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 지역"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "같은 이름의 지역"
           },
           "422": {
             "content": {
@@ -3498,19 +4275,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 여행 지역 수정",
+        "summary": "여행 지역 수정",
         "tags": [
           "관리자"
         ]
@@ -3527,6 +4294,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "501": {
             "content": {
@@ -3554,6 +4341,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "501": {
             "content": {
@@ -3589,6 +4396,26 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "422": {
             "content": {
@@ -3638,6 +4465,26 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3667,18 +4514,24 @@
     },
     "/api/admin/place-labels": {
       "get": {
-        "description": "채팅에서 붙은 이름이 모두에게 보이므로, 틀린 이름을 관리자가 고칠 수 있게 한다.",
+        "description": "채팅에서 붙은 이름이 모두에게 보이므로, 틀린 이름을 관리자가 고칠 수 있게 한다(최근 순).",
         "operationId": "list_place_labels_api_admin_place_labels_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceLabel"
+                  },
+                  "title": "Response List Place Labels Api Admin Place Labels Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3686,10 +4539,20 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           }
         },
-        "summary": "[구현 전] 큐레이션 밖 장소 이름 목록",
+        "summary": "큐레이션 밖 장소 이름 목록",
         "tags": [
           "관리자"
         ]
@@ -3697,6 +4560,7 @@
     },
     "/api/admin/place-labels/{place_id}": {
       "patch": {
+        "description": "고친 이름은 source=admin 이 되어 채팅이 다시 덮지 않는다.",
         "operationId": "update_place_label_api_admin_place_labels__place_id__patch",
         "parameters": [
           {
@@ -3709,14 +4573,144 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceLabelUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PlaceLabel"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "이름표가 없는 장소"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "장소 이름 고치기",
+        "tags": [
+          "관리자"
+        ]
+      }
+    },
+    "/api/admin/places/search": {
+      "get": {
+        "description": "이름으로 찾아 place_id 를 고른다. 이미 큐레이션 스팟이면 is_curated 로 알린다.\n검색 결과의 Google 이름은 저장하지 않는다 — 저장하는 것은 place_id 하나.",
+        "operationId": "search_places_api_admin_places_search_get",
+        "parameters": [
+          {
+            "description": "검색어",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "검색어",
+              "minLength": 1,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "description": "주면 그 지역 근처를 먼저",
+            "in": "query",
+            "name": "area_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "주면 그 지역 근처를 먼저",
+              "title": "Area Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlaceSearchResult"
+                  },
+                  "title": "Response Search Places Api Admin Places Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "422": {
             "content": {
@@ -3728,7 +4722,7 @@
             },
             "description": "Validation Error"
           },
-          "501": {
+          "429": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3736,29 +4730,9 @@
                 }
               }
             },
-            "description": "아직 구현 전"
-          }
-        },
-        "summary": "[구현 전] 장소 이름 고치기",
-        "tags": [
-          "관리자"
-        ]
-      }
-    },
-    "/api/admin/places/search": {
-      "get": {
-        "description": "이름으로 찾아 place_id 를 고른다.\n검색 결과의 Google 이름은 저장하지 않는다 — 저장하는 것은 place_id 하나.",
-        "operationId": "search_places_api_admin_places_search_get",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
+            "description": "너무 잦음"
           },
-          "501": {
+          "503": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3766,10 +4740,10 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "Google 키가 없거나 실패"
           }
         },
-        "summary": "[구현 전] 등록할 장소 검색",
+        "summary": "등록할 장소 검색",
         "tags": [
           "관리자"
         ]
@@ -3777,18 +4751,63 @@
     },
     "/api/admin/spot-stats": {
       "get": {
-        "description": "많이 담긴 큐레이션 밖 장소 — 큐레이션 추가 후보.",
+        "description": "많이 담긴 장소(담은 일정 수 순, 50개까지) — 큐레이션 추가 후보.",
         "operationId": "spot_stats_api_admin_spot_stats_get",
+        "parameters": [
+          {
+            "description": "최근 며칠에 만든 일정만",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "최근 며칠에 만든 일정만",
+              "title": "Days"
+            }
+          },
+          {
+            "description": "false 면 큐레이션 밖 장소만(추가 후보 찾기)",
+            "in": "query",
+            "name": "curated",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "false 면 큐레이션 밖 장소만(추가 후보 찾기)",
+              "title": "Curated"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SpotStat"
+                  },
+                  "title": "Response Spot Stats Api Admin Spot Stats Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3796,10 +4815,30 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 장소 이용 집계",
+        "summary": "장소 이용 집계",
         "tags": [
           "관리자"
         ]
@@ -3807,18 +4846,24 @@
     },
     "/api/admin/spots": {
       "get": {
-        "description": "영업시간을 확인한 지 1년 지난 곳을 표시한다.",
+        "description": "지역 · 이름 순. 영업시간을 확인한 지 1년이 지났거나 확인한 적 없으면 hours_stale.",
         "operationId": "list_spots_api_admin_spots_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSpotListItem"
+                  },
+                  "title": "Response List Spots Api Admin Spots Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3826,27 +4871,49 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           }
         },
-        "summary": "[구현 전] 큐레이션 스팟 목록",
+        "summary": "큐레이션 스팟 목록",
         "tags": [
           "관리자"
         ]
       },
       "post": {
-        "description": "기본 정보 · 태그 · 계절별 영업시간 · 입장료를 한 트랜잭션으로 저장한다.",
+        "description": "기본 정보 · 태그 · 계절별 영업시간 · 입장권을 한 트랜잭션으로 저장한다.",
         "operationId": "create_spot_api_admin_spots_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSpot"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -3854,10 +4921,50 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "없는 지역 · 태그, 좌표 반쪽"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "이미 등록된 place_id"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 스팟 등록",
+        "summary": "스팟 등록",
         "tags": [
           "관리자"
         ]
@@ -3875,6 +4982,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "501": {
             "content": {
@@ -3895,6 +5022,7 @@
     },
     "/api/admin/spots/{spot_id}": {
       "delete": {
+        "description": "트레이에 담긴 같은 장소는 남는다(큐레이션 밖 장소가 될 뿐).",
         "operationId": "delete_spot_api_admin_spots__spot_id__delete",
         "parameters": [
           {
@@ -3912,6 +5040,36 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 스팟"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -3921,24 +5079,15 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 스팟 삭제",
+        "summary": "스팟 삭제",
         "tags": [
           "관리자"
         ]
       },
       "get": {
+        "description": "수정 화면에 불러온다(태그 · 영업시간 · 입장권 포함).",
         "operationId": "get_spot_api_admin_spots__spot_id__get",
         "parameters": [
           {
@@ -3956,10 +5105,42 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSpot"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 스팟"
           },
           "422": {
             "content": {
@@ -3970,24 +5151,15 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 스팟 하나 불러오기",
+        "summary": "스팟 하나 불러오기",
         "tags": [
           "관리자"
         ]
       },
       "put": {
+        "description": "등록과 같은 모양을 통째로 보낸다. 태그 · 영업시간 · 입장권은 보낸 것으로 바뀐다.",
         "operationId": "update_spot_api_admin_spots__spot_id__put",
         "parameters": [
           {
@@ -4001,14 +5173,76 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSpot"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 지역 · 태그, 좌표 반쪽"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 스팟"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "겹치는 place_id"
           },
           "422": {
             "content": {
@@ -4019,19 +5253,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 스팟 수정",
+        "summary": "스팟 수정",
         "tags": [
           "관리자"
         ]
@@ -4044,12 +5268,18 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Tag"
+                  },
+                  "title": "Response List Tags Api Admin Tags Get",
+                  "type": "array"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4057,26 +5287,48 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           }
         },
-        "summary": "[구현 전] 태그 목록",
+        "summary": "태그 목록",
         "tags": [
           "관리자"
         ]
       },
       "post": {
         "operationId": "create_tag_api_admin_tags_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
               }
             },
             "description": "Successful Response"
           },
-          "501": {
+          "401": {
             "content": {
               "application/json": {
                 "schema": {
@@ -4084,10 +5336,40 @@
                 }
               }
             },
-            "description": "아직 구현 전"
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "같은 이름의 태그"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
-        "summary": "[구현 전] 태그 추가",
+        "summary": "태그 추가",
         "tags": [
           "관리자"
         ]
@@ -4095,6 +5377,7 @@
     },
     "/api/admin/tags/{tag_id}": {
       "delete": {
+        "description": "스팟에 붙어 있으면 409 — 스팟에서 조용히 빠지지 않게 먼저 떼게 한다.",
         "operationId": "delete_tag_api_admin_tags__tag_id__delete",
         "parameters": [
           {
@@ -4111,6 +5394,46 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 태그"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "스팟에 붙어 있는 태그"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -4120,19 +5443,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 태그 삭제",
+        "summary": "태그 삭제",
         "tags": [
           "관리자"
         ]
@@ -4150,14 +5463,66 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TagWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "없는 태그"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "같은 이름의 태그"
           },
           "422": {
             "content": {
@@ -4168,19 +5533,9 @@
               }
             },
             "description": "Validation Error"
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "아직 구현 전"
           }
         },
-        "summary": "[구현 전] 태그 수정",
+        "summary": "태그 수정",
         "tags": [
           "관리자"
         ]
@@ -4198,6 +5553,26 @@
               }
             },
             "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "로그인 필요"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "관리자가 아님"
           },
           "501": {
             "content": {

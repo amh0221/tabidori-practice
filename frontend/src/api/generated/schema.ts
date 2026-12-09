@@ -11,10 +11,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [구현 전] 여행 지역 목록 */
+        /** 여행 지역 목록 */
         get: operations["list_areas_api_admin_areas_get"];
         put?: never;
-        /** [구현 전] 여행 지역 추가 */
+        /**
+         * 여행 지역 추가
+         * @description 이름 · 착지 좌표(지역 중심).
+         */
         post: operations["create_area_api_admin_areas_post"];
         delete?: never;
         options?: never;
@@ -32,11 +35,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** [구현 전] 여행 지역 삭제 */
+        /** 여행 지역 삭제 */
         delete: operations["delete_area_api_admin_areas__area_id__delete"];
         options?: never;
         head?: never;
-        /** [구현 전] 여행 지역 수정 */
+        /** 여행 지역 수정 */
         patch: operations["update_area_api_admin_areas__area_id__patch"];
         trace?: never;
     };
@@ -84,8 +87,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 큐레이션 밖 장소 이름 목록
-         * @description 채팅에서 붙은 이름이 모두에게 보이므로, 틀린 이름을 관리자가 고칠 수 있게 한다.
+         * 큐레이션 밖 장소 이름 목록
+         * @description 채팅에서 붙은 이름이 모두에게 보이므로, 틀린 이름을 관리자가 고칠 수 있게 한다(최근 순).
          */
         get: operations["list_place_labels_api_admin_place_labels_get"];
         put?: never;
@@ -109,7 +112,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** [구현 전] 장소 이름 고치기 */
+        /**
+         * 장소 이름 고치기
+         * @description 고친 이름은 source=admin 이 되어 채팅이 다시 덮지 않는다.
+         */
         patch: operations["update_place_label_api_admin_place_labels__place_id__patch"];
         trace?: never;
     };
@@ -121,8 +127,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 등록할 장소 검색
-         * @description 이름으로 찾아 place_id 를 고른다.
+         * 등록할 장소 검색
+         * @description 이름으로 찾아 place_id 를 고른다. 이미 큐레이션 스팟이면 is_curated 로 알린다.
          *     검색 결과의 Google 이름은 저장하지 않는다 — 저장하는 것은 place_id 하나.
          */
         get: operations["search_places_api_admin_places_search_get"];
@@ -142,8 +148,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 장소 이용 집계
-         * @description 많이 담긴 큐레이션 밖 장소 — 큐레이션 추가 후보.
+         * 장소 이용 집계
+         * @description 많이 담긴 장소(담은 일정 수 순, 50개까지) — 큐레이션 추가 후보.
          */
         get: operations["spot_stats_api_admin_spot_stats_get"];
         put?: never;
@@ -162,14 +168,14 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * [구현 전] 큐레이션 스팟 목록
-         * @description 영업시간을 확인한 지 1년 지난 곳을 표시한다.
+         * 큐레이션 스팟 목록
+         * @description 지역 · 이름 순. 영업시간을 확인한 지 1년이 지났거나 확인한 적 없으면 hours_stale.
          */
         get: operations["list_spots_api_admin_spots_get"];
         put?: never;
         /**
-         * [구현 전] 스팟 등록
-         * @description 기본 정보 · 태그 · 계절별 영업시간 · 입장료를 한 트랜잭션으로 저장한다.
+         * 스팟 등록
+         * @description 기본 정보 · 태그 · 계절별 영업시간 · 입장권을 한 트랜잭션으로 저장한다.
          */
         post: operations["create_spot_api_admin_spots_post"];
         delete?: never;
@@ -206,12 +212,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [구현 전] 스팟 하나 불러오기 */
+        /**
+         * 스팟 하나 불러오기
+         * @description 수정 화면에 불러온다(태그 · 영업시간 · 입장권 포함).
+         */
         get: operations["get_spot_api_admin_spots__spot_id__get"];
-        /** [구현 전] 스팟 수정 */
+        /**
+         * 스팟 수정
+         * @description 등록과 같은 모양을 통째로 보낸다. 태그 · 영업시간 · 입장권은 보낸 것으로 바뀐다.
+         */
         put: operations["update_spot_api_admin_spots__spot_id__put"];
         post?: never;
-        /** [구현 전] 스팟 삭제 */
+        /**
+         * 스팟 삭제
+         * @description 트레이에 담긴 같은 장소는 남는다(큐레이션 밖 장소가 될 뿐).
+         */
         delete: operations["delete_spot_api_admin_spots__spot_id__delete"];
         options?: never;
         head?: never;
@@ -225,10 +240,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** [구현 전] 태그 목록 */
+        /** 태그 목록 */
         get: operations["list_tags_api_admin_tags_get"];
         put?: never;
-        /** [구현 전] 태그 추가 */
+        /** 태그 추가 */
         post: operations["create_tag_api_admin_tags_post"];
         delete?: never;
         options?: never;
@@ -246,11 +261,14 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** [구현 전] 태그 삭제 */
+        /**
+         * 태그 삭제
+         * @description 스팟에 붙어 있으면 409 — 스팟에서 조용히 빠지지 않게 먼저 떼게 한다.
+         */
         delete: operations["delete_tag_api_admin_tags__tag_id__delete"];
         options?: never;
         head?: never;
-        /** [구현 전] 태그 수정 */
+        /** 태그 수정 */
         patch: operations["update_tag_api_admin_tags__tag_id__patch"];
         trace?: never;
     };
@@ -1028,6 +1046,123 @@ export interface components {
              */
             place_id: string;
         };
+        /**
+         * AdminSpot
+         * @description 관리자 수정 화면의 스팟 전체.
+         */
+        AdminSpot: {
+            /** Admission Note */
+            admission_note?: string | null;
+            /** Area Id */
+            area_id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /**
+             * Description
+             * @description 한 줄 소개
+             */
+            description?: string | null;
+            /**
+             * Dwell Min
+             * @description 기본 체류시간(분)
+             */
+            dwell_min?: number | null;
+            /**
+             * Fee Status
+             * @default unknown
+             * @enum {string}
+             */
+            fee_status: "unknown" | "free" | "paid";
+            /**
+             * Hours
+             * @description 어느 줄에도 없는 요일은 정기휴무
+             */
+            hours?: components["schemas"]["OpeningHours"][];
+            /**
+             * Hours Checked At
+             * @description 영업시간을 확인한 날
+             */
+            hours_checked_at?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Name Ja
+             * @description 현지 간판과 맞춰 보기용
+             */
+            name_ja: string;
+            /** Name Ko */
+            name_ko: string;
+            /** Notice Url */
+            notice_url?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /**
+             * Parking
+             * @default unknown
+             * @enum {string}
+             */
+            parking: "yes" | "no" | "unknown";
+            /** @description 직접 촬영 또는 Wikimedia Commons 만 */
+            photo?: components["schemas"]["Photo"] | null;
+            /**
+             * Place Id
+             * @description Google 장소 ID. 장소 검색으로 고른다
+             */
+            place_id: string;
+            /**
+             * Reservation Required
+             * @default false
+             */
+            reservation_required: boolean;
+            /**
+             * Spot Id
+             * Format: uuid
+             */
+            spot_id: string;
+            /** Tag Ids */
+            tag_ids?: number[];
+            /** Tickets */
+            tickets?: components["schemas"]["AdmissionTicket"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * AdminSpotListItem
+         * @description 관리 목록 한 줄.
+         */
+        AdminSpotListItem: {
+            /** Area Id */
+            area_id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /** Hours Checked At */
+            hours_checked_at?: string | null;
+            /**
+             * Hours Stale
+             * @description 영업시간을 확인한 지 1년이 지났거나 확인한 적 없음
+             */
+            hours_stale: boolean;
+            /** Name Ko */
+            name_ko: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Spot Id
+             * Format: uuid
+             */
+            spot_id: string;
+        };
         /** AdmissionTicket */
         AdmissionTicket: {
             /**
@@ -1068,6 +1203,21 @@ export interface components {
              * @description 화면에 보이는 이름. 한 줄 받아 적기도 이 이름으로 채운다
              */
             name: string;
+        };
+        /** AreaWriteRequest */
+        AreaWriteRequest: {
+            /**
+             * Latitude
+             * @description 착지 좌표(지역 중심)
+             */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /**
+             * Name Ko
+             * @description 화면에 보이는 이름(예: 교토). 겹치면 409
+             */
+            name_ko: string;
         };
         /** Category */
         Category: {
@@ -1637,6 +1787,39 @@ export interface components {
             url: string;
         };
         /**
+         * PlaceLabel
+         * @description 큐레이션 밖 장소에 채팅에서 붙은 이름. 모두에게 보이므로 틀리면 관리자가 고친다.
+         */
+        PlaceLabel: {
+            /** Name Ja */
+            name_ja: string;
+            /** Name Ko */
+            name_ko: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Source
+             * @description admin = 관리자가 고친 이름(덮지 않음)
+             * @enum {string}
+             */
+            source: "claude" | "admin";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** PlaceLabelUpdateRequest */
+        PlaceLabelUpdateRequest: {
+            /**
+             * Name Ja
+             * @description 비우면 그대로
+             */
+            name_ja?: string | null;
+            /** Name Ko */
+            name_ko: string;
+        };
+        /**
          * PlaceSearchResult
          * @description Google 장소 검색 결과. 이름은 약관상 저장하지 않는다 — 저장하는 것은 place_id 하나.
          */
@@ -1929,6 +2112,23 @@ export interface components {
             tickets?: components["schemas"]["AdmissionTicket"][];
         };
         /**
+         * SpotStat
+         * @description 많이 담긴 장소 — 큐레이션 추가 후보 찾기.
+         */
+        SpotStat: {
+            /** Is Curated */
+            is_curated: boolean;
+            /** Name */
+            name: string;
+            /** Place Id */
+            place_id: string;
+            /**
+             * Tray Count
+             * @description 이 장소를 담은 일정 수
+             */
+            tray_count: number;
+        };
+        /**
          * SpotSummary
          * @description 큐레이션 목록 카드.
          */
@@ -2003,6 +2203,85 @@ export interface components {
             photoUrl?: string | null;
         };
         /**
+         * SpotWriteRequest
+         * @description 스팟 등록 · 수정. 기본 정보 · 태그 · 계절별 영업시간 · 입장권을 한 번에 통째로 보낸다.
+         *     비 올 때 실내 판정은 「실내」 태그로 한다(박물관 · 실내 시설에는 꼭 붙인다).
+         */
+        SpotWriteRequest: {
+            /** Admission Note */
+            admission_note?: string | null;
+            /** Area Id */
+            area_id: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "sight" | "activity" | "shopping" | "restaurant" | "cafe" | "etc";
+            /**
+             * Description
+             * @description 한 줄 소개
+             */
+            description?: string | null;
+            /**
+             * Dwell Min
+             * @description 기본 체류시간(분)
+             */
+            dwell_min?: number | null;
+            /**
+             * Fee Status
+             * @default unknown
+             * @enum {string}
+             */
+            fee_status: "unknown" | "free" | "paid";
+            /**
+             * Hours
+             * @description 어느 줄에도 없는 요일은 정기휴무
+             */
+            hours?: components["schemas"]["OpeningHours"][];
+            /**
+             * Hours Checked At
+             * @description 영업시간을 확인한 날
+             */
+            hours_checked_at?: string | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Name Ja
+             * @description 현지 간판과 맞춰 보기용
+             */
+            name_ja: string;
+            /** Name Ko */
+            name_ko: string;
+            /** Notice Url */
+            notice_url?: string | null;
+            /** Official Url */
+            official_url?: string | null;
+            /**
+             * Parking
+             * @default unknown
+             * @enum {string}
+             */
+            parking: "yes" | "no" | "unknown";
+            /** @description 직접 촬영 또는 Wikimedia Commons 만 */
+            photo?: components["schemas"]["Photo"] | null;
+            /**
+             * Place Id
+             * @description Google 장소 ID. 장소 검색으로 고른다
+             */
+            place_id: string;
+            /**
+             * Reservation Required
+             * @default false
+             */
+            reservation_required: boolean;
+            /** Tag Ids */
+            tag_ids?: number[];
+            /** Tickets */
+            tickets?: components["schemas"]["AdmissionTicket"][];
+        };
+        /**
          * StartChatRequest
          * @description 착지 때 대화를 시작한다. 지역 · 날짜 · 이동수단은 일정에 이미 있어 서버가 읽는다.
          */
@@ -2069,6 +2348,25 @@ export interface components {
             tag_group: "scenery" | "season" | "facility" | "audience";
             /** Tag Id */
             tag_id: number;
+        };
+        /** TagWriteRequest */
+        TagWriteRequest: {
+            /**
+             * Name Ko
+             * @description 필터 칩에 보이는 이름. 겹치면 409
+             */
+            name_ko: string;
+            /**
+             * Sort Order
+             * @description 작을수록 앞
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Tag Group
+             * @enum {string}
+             */
+            tag_group: "scenery" | "season" | "facility" | "audience";
         };
         /** TrayItem */
         TrayItem: {
@@ -2359,11 +2657,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Area"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2380,7 +2687,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -2388,16 +2699,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Area"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 같은 이름의 지역 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2420,6 +2758,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 지역 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 그 지역에 스팟이 남아 있음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2427,15 +2801,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2449,7 +2814,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AreaWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2457,7 +2826,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Area"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 지역 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 같은 이름의 지역 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2467,15 +2872,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2496,6 +2892,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description 아직 구현 전 */
@@ -2527,6 +2941,24 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description 아직 구현 전 */
             501: {
                 headers: {
@@ -2555,6 +2987,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2596,6 +3046,24 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2631,11 +3099,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlaceLabel"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2654,7 +3131,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceLabelUpdateRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2662,7 +3143,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlaceLabel"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이름표가 없는 장소 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2674,20 +3182,16 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
         };
     };
     search_places_api_admin_places_search_get: {
         parameters: {
-            query?: never;
+            query: {
+                /** @description 검색어 */
+                q: string;
+                /** @description 주면 그 지역 근처를 먼저 */
+                area_id?: number | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2700,11 +3204,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlaceSearchResult"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 너무 잦음 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Google 키가 없거나 실패 */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2716,7 +3256,12 @@ export interface operations {
     };
     spot_stats_api_admin_spot_stats_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 최근 며칠에 만든 일정만 */
+                days?: number | null;
+                /** @description false 면 큐레이션 밖 장소만(추가 후보 찾기) */
+                curated?: boolean | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2729,16 +3274,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SpotStat"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2758,11 +3321,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AdminSpotListItem"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2779,7 +3351,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpotWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -2787,16 +3363,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AdminSpot"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 없는 지역 · 태그, 좌표 반쪽 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 이미 등록된 place_id */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2817,6 +3429,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description 아직 구현 전 */
@@ -2847,7 +3477,34 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AdminSpot"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 스팟 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2857,15 +3514,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2879,7 +3527,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpotWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2887,7 +3539,52 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AdminSpot"];
+                };
+            };
+            /** @description 없는 지역 · 태그, 좌표 반쪽 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 스팟 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 겹치는 place_id */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -2897,15 +3594,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2928,6 +3616,33 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 스팟 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2935,15 +3650,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2963,11 +3669,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Tag"][];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2984,7 +3699,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             201: {
@@ -2992,16 +3711,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Tag"];
                 };
             };
-            /** @description 아직 구현 전 */
-            501: {
+            /** @description 로그인 필요 */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 같은 이름의 태그 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3024,6 +3770,42 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 태그 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 스팟에 붙어 있는 태그 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -3031,15 +3813,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3053,7 +3826,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagWriteRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -3061,7 +3838,43 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Tag"];
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 없는 태그 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 같은 이름의 태그 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3071,15 +3884,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -3100,6 +3904,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description 로그인 필요 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 관리자가 아님 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description 아직 구현 전 */
