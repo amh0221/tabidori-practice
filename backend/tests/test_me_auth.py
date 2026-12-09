@@ -1,3 +1,4 @@
+import uuid
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -175,3 +176,32 @@ def test_리디렉션_URI_설정값이_있으면_그걸_쓴다(client: TestClien
     finally:
         app.dependency_overrides.clear()
     assert seen == ["https://tabidori.example/api/auth/google/callback"]
+
+
+def test_로그인하면_로그인_전에_만든_일정이_계정에_붙는다(
+    client: TestClient, db: Session, area_id: int
+):
+    plan = client.post("/api/plans", json={"area_id": area_id}).json()["plan_id"]
+    _login_flow(client, None)
+    client.post("/api/auth/logout")  # 익명 쿠키도 지워진다(#66)
+    assert client.get(f"/api/plans/{plan}").status_code == 404
+    _login_flow(client, None)  # 같은 계정으로 다시 로그인
+    assert client.get(f"/api/plans/{plan}").status_code == 200
+    assert [p["plan_id"] for p in client.get("/api/me/plans").json()["drafts"]] == [plan]
+
+
+def test_이미_다른_계정의_일정은_가져가지_않는다(client: TestClient, db: Session, area_id: int):
+    from app.domains.me.models import User
+    from app.domains.plans import service as plans_service
+    from app.domains.plans.models import Plan
+
+    plan = client.post("/api/plans", json={"area_id": area_id}).json()["plan_id"]
+    other = User(google_sub="g-other", email="other@example.com")
+    db.add(other)
+    db.commit()
+    db.get(Plan, uuid.UUID(plan)).owner_id = other.user_id  # 앞사람이 로그인해 붙여 둔 일정
+    db.commit()
+    _login_flow(client, None)  # 같은 브라우저(같은 익명 쿠키)로 다른 사람이 로그인
+    db.expire_all()
+    assert db.get(Plan, uuid.UUID(plan)).owner_id == other.user_id
+    assert plans_service.claim_anon_plans(db, None, other.user_id) == 0
