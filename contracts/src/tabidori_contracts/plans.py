@@ -73,6 +73,14 @@ class PlanResponse(BaseModel):
     last_verify: VerifySummary | None = Field(default=None, description="검증 전이면 비어 있다")
 
 
+class ReviseRequest(BaseModel):
+    """확정본을 고칠 때. 그 확정본의 수정 중인 초안이 이미 있을 때만 mode 를 보낸다."""
+
+    mode: Literal["continue", "restart"] | None = Field(
+        default=None, description="continue = 있던 초안 이어서 · restart = 지우고 처음부터"
+    )
+
+
 class MyPlanItem(BaseModel):
     plan_id: UUID
     stage: PlanStage
