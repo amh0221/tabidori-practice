@@ -1,4 +1,4 @@
-"""오래된 비로그인 일정 정리.
+"""정리 작업: 오래된 비로그인 일정 · 기한 지난 임시 보관.
 
 로그인하지 않고 만든 일정(owner_id 없음)은 마지막 활동 후 30일이 지나면 지운다.
 트레이는 외래키(ON DELETE CASCADE)로 같이 지워진다.
@@ -15,6 +15,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.domains.plans.models import Plan
+from app.domains.verify.models import SessionCache
 
 ANON_PLAN_DAYS = 30
 
@@ -25,5 +26,14 @@ def delete_old_anon_plans(db: Session, now: dt.datetime | None = None) -> int:
     cutoff = now - dt.timedelta(days=ANON_PLAN_DAYS)
     # plans_anon_cleanup_idx(last_active_at, owner_id IS NULL) 를 타는 조건 그대로
     result = db.execute(delete(Plan).where(Plan.owner_id.is_(None), Plan.last_active_at < cutoff))
+    db.commit()
+    return result.rowcount or 0
+
+
+def delete_expired_cache(db: Session, now: dt.datetime | None = None) -> int:
+    """기한(30분)이 지난 임시 보관(session_cache: 검증 결과 · Places 상세)을 지운다.
+    읽을 때도 기한을 보지만, 지우지 않으면 표에 계속 쌓인다. 지운 줄 수를 돌려준다."""
+    now = now or dt.datetime.now(dt.UTC)
+    result = db.execute(delete(SessionCache).where(SessionCache.expires_at <= now))
     db.commit()
     return result.rowcount or 0

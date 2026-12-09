@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.domains.me.models import User
 from app.domains.plans.models import Plan
 from app.domains.tray.models import TrayItemRow
+from app.domains.verify.models import SessionCache
 from app.jobs import backup, cleanup
 from app.jobs.__main__ import main
 
@@ -46,6 +47,23 @@ def test_30일_지난_비로그인_일정만_트레이와_함께_지운다(db: S
     left = set(db.scalars(select(Plan.plan_id)))
     assert left == {new_anon, old_mine}
     assert old_anon not in set(db.scalars(select(TrayItemRow.plan_id)))
+
+
+def test_기한이_지난_임시_보관만_지운다(db: Session):
+    plan = _plan(db, 1)
+    db.add_all(
+        [
+            SessionCache(
+                plan_id=plan, key="old", value={}, expires_at=NOW - dt.timedelta(minutes=1)
+            ),
+            SessionCache(
+                plan_id=plan, key="new", value={}, expires_at=NOW + dt.timedelta(minutes=29)
+            ),
+        ]
+    )
+    db.commit()
+    assert cleanup.delete_expired_cache(db, NOW) == 1
+    assert list(db.scalars(select(SessionCache.key))) == ["new"]
 
 
 def test_pg_dump_명령에_비밀번호를_넣지_않는다(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):

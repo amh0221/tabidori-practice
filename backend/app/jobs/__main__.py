@@ -11,7 +11,9 @@ USAGE = "사용법: python -m app.jobs [cleanup | backup | all]"
 def run_cleanup() -> None:
     with Session(get_engine()) as db:
         n = cleanup.delete_old_anon_plans(db)
+        cached = cleanup.delete_expired_cache(db)
     print(f"오래된 비로그인 일정 {n}개를 지웠어요")
+    print(f"기한이 지난 임시 보관 {cached}개를 지웠어요")
 
 
 def run_backup() -> None:
