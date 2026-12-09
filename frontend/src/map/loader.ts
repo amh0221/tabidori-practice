@@ -27,6 +27,8 @@ export interface LatLng {
 export interface MapPin {
   el: HTMLElement
   remove(): void
+  /** 펼친 카드의 핀을 다른 핀 위로. 핀마다 따로 쌓여서 CSS z-index 로는 못 올린다 */
+  front?(on: boolean): void
 }
 
 /** 지도를 가리는 화면 몫(px). 카메라를 맞출 때 이만큼 비켜 놓는다 */

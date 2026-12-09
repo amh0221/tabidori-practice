@@ -33,6 +33,8 @@ export default function SpotCard(p: {
         </div>
       )}
       <h3 className="part-card-name">{p.spot.name}</h3>
+      {/* 팀이 조사하지 않은 곳 — 영업시간 · 입장료를 우리가 확인하지 않았다는 표시 */}
+      {p.spot.aiPick && <span className="part-badge is-ai">AI 추천</span>}
       {/* 휴무 · 비는 코드가 채운 사실이다 — Claude 의 문장이 아니다 */}
       {p.closure && (
         <span className="part-badge is-violation">

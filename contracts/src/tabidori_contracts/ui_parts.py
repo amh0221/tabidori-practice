@@ -233,6 +233,11 @@ class SpotView(_Spec):
     # 좌표가 없는 스팟(큐레이션 좌표 미입력)은 카드가 대화 패널에 남는다
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
+    ai_pick: bool = Field(
+        default=False,
+        alias="aiPick",
+        description="큐레이션 밖에서 타비도리가 찾은 곳. 카드에 「AI 추천」을 붙인다",
+    )
 
 
 class Facts(_Spec):

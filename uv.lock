@@ -2509,6 +2509,7 @@ source = { editable = "agent" }
 dependencies = [
     { name = "a2ui-agent-sdk" },
     { name = "anthropic" },
+    { name = "httpx" },
     { name = "langchain-anthropic" },
     { name = "langgraph" },
     { name = "tabidori-contracts" },
@@ -2523,6 +2524,7 @@ dev = [
 requires-dist = [
     { name = "a2ui-agent-sdk", specifier = "==0.12.1" },
     { name = "anthropic", specifier = ">=2.11.0" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "langchain-anthropic", specifier = ">=1.7" },
     { name = "langgraph", specifier = ">=1.2" },
     { name = "tabidori-contracts", editable = "contracts" },

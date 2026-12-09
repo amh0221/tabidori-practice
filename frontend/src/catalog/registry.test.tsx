@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { sample } from './samples'
+import { SPOTS, sample } from './samples'
 import Screen from '../renderer/Screen'
 import { MapFocusContext } from './MapFocus/context'
 import { registry } from './registry'
@@ -52,6 +52,23 @@ describe('카탈로그 부품', () => {
     expect(screen.getByText('⚠ 이날 휴무')).toBeTruthy()
     // 잇포도는 실내라 ☂ 가 없고, 난젠지만 붙는다
     expect(screen.getAllByText('☂ 실외')).toHaveLength(1)
+  })
+
+  it('스팟 카드: 타비도리가 찾은 곳에만 「AI 추천」', () => {
+    const found = { name: '산넨자카', nameJa: '三年坂', indoor: false, aiPick: true }
+    draw(
+      sample(
+        [
+          { id: 'a', component: 'SpotCard', spotId: 'sannen', reason: '골목' },
+          { id: 'b', component: 'SpotCard', spotId: 'nanzenji', reason: '단풍' },
+        ],
+        {},
+        { ...SPOTS, sannen: found },
+      ),
+    )
+    // 견본의 큐레이션 스팟(난젠지)에는 붙지 않는다
+    expect(screen.getAllByText('AI 추천')).toHaveLength(1)
+    expect(screen.getByText('산넨자카').parentElement?.textContent).toContain('AI 추천')
   })
 
   it('스팟 카드: [담기]를 누르면 Claude 가 적은 이벤트가 간다', () => {

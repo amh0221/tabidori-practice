@@ -62,7 +62,12 @@ function fakeMap() {
       const el = document.createElement('div')
       document.body.append(el)
       slots.push(el)
-      return { el, remove: () => el.remove() }
+      // 펼친 카드의 핀만 앞으로 — 실제로는 마커의 zIndex, 여기서는 표시로 확인한다
+      return {
+        el,
+        remove: () => el.remove(),
+        front: (on: boolean) => el.toggleAttribute('data-front', on),
+      }
     }),
     fit: vi.fn(),
     setInteractive: vi.fn(),
@@ -336,9 +341,12 @@ describe('착지 직후 장면', () => {
     expect(slots[0]?.querySelector('.part-card')).not.toBeNull()
     const label = within(slots[1]!).getByRole('button', { name: '난젠지' })
     expect(slots[1]?.querySelector('.part-card')).toBeNull()
+    expect(slots.map((s) => s.hasAttribute('data-front'))).toEqual([true, false])
     fireEvent.click(label)
     expect(slots[1]?.querySelector('.part-card')).not.toBeNull()
     expect(within(slots[0]!).getByRole('button', { name: '에이칸도' })).toBeTruthy()
+    // 펼친 카드의 핀이 옆 핀의 꼬리표보다 위에 온다
+    expect(slots.map((s) => s.hasAttribute('data-front'))).toEqual([false, true])
     // 점을 눌러도 펼쳐진다
     fireEvent.click(slots[0]!.querySelector('.spot-pin-dot')!)
     expect(slots[0]?.querySelector('.part-card')).not.toBeNull()

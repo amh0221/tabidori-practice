@@ -534,8 +534,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * [구현 전] 초안 삭제
-         * @description 마이페이지에서 초안을 지운다. 채팅 스레드도 함께 지운다(스레드 먼저, 성공하면 DB).
+         * 초안 삭제
+         * @description 마이페이지에서 초안을 지운다. 트레이도 함께 지워진다.
          */
         delete: operations["delete_plan_api_plans__plan_id__delete"];
         options?: never;
@@ -688,11 +688,12 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * [견본] 필터 바꾸기
+         * 필터 바꾸기
          * @description 날짜 · 첫 스팟 도착 시각 · 마감 시각 · 이동수단 · 도시 필터. **보낸 칸만** 바꾼다.
          *
-         *     날짜가 바뀌면 트레이 스팟의 정기휴무를 다시 판정한다. 임시휴무 확인은 자동으로 시작하지 않고
-         *     화면이 [지금 확인]을 띄운다(비용).
+         *     트레이의 그날 휴무 배지는 트레이를 불러올 때 날짜로 다시 판정한다. 임시휴무 확인은 자동으로
+         *     시작하지 않고 화면이 [지금 확인]을 띄운다(비용). 결과 단계에서 시각 · 이동수단을 바꾸면
+         *     지난 검증으로는 확정할 수 없어 편집 단계로 돌아간다.
          */
         patch: operations["update_filters_api_plans__plan_id__filters_patch"];
         trace?: never;
@@ -750,9 +751,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * [구현 전] 확정 일정 수정하기
+         * 확정 일정 수정하기
          * @description 확정본을 복사해 새 초안(결과 단계)을 만든다. 확정본 하나당 수정 중인 초안은 하나 —
-         *     이미 있으면 「이어서 수정 / 처음부터 다시」를 고르게 한다.
+         *     이미 있으면 「이어서 수정(continue) / 처음부터 다시(restart)」를 고르게 한다.
+         *     새 초안을 확정하면 원래 확정본을 대신한다.
          */
         post: operations["revise_plan_api_plans__plan_id__revise_post"];
         delete?: never;
@@ -1952,6 +1954,17 @@ export interface components {
             tray_version: number;
         };
         /**
+         * ReviseRequest
+         * @description 확정본을 고칠 때. 그 확정본의 수정 중인 초안이 이미 있을 때만 mode 를 보낸다.
+         */
+        ReviseRequest: {
+            /**
+             * Mode
+             * @description continue = 있던 초안 이어서 · restart = 지우고 처음부터
+             */
+            mode?: ("continue" | "restart") | null;
+        };
+        /**
          * RowComponent
          * @description 자식을 가로로 놓는다. 좁으면 줄을 바꾼다. 스팟 카드 2~3장을 나란히 둘 때.
          */
@@ -2180,6 +2193,12 @@ export interface components {
          * @description 카드 · 안내가 그리는 스팟 정보(`/spots/{id}`).
          */
         SpotView: {
+            /**
+             * Aipick
+             * @description 큐레이션 밖에서 타비도리가 찾은 곳. 카드에 「AI 추천」을 붙인다
+             * @default false
+             */
+            aiPick: boolean;
             /**
              * Indoor
              * @description 실내면 비 예보에도 ☂ 표시를 하지 않는다
@@ -4357,6 +4376,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 확정된 일정 · 검증 중 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4364,15 +4401,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4686,7 +4714,16 @@ export interface operations {
                     "application/json": components["schemas"]["PlanFilters"];
                 };
             };
-            /** @description 일정이 없거나 내 일정이 아님 */
+            /** @description 없는 여행 지역 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404 */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4695,7 +4732,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description 검증한 뒤(결과 · 확정)에 날짜를 바꾸려 함 */
+            /** @description 확정된 일정 · 검증 중 · 검증한 뒤에 날짜를 바꾸려 함 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4711,15 +4748,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -4844,15 +4872,37 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ReviseRequest"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PlanResponse"];
+                };
+            };
+            /** @description 일정이 없거나 내 일정이 아님 — 남의 일정이 있다는 것도 알리지 않게 404 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 확정되지 않은 일정 · 수정 중인 초안이 이미 있는데 mode 를 고르지 않음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4862,15 +4912,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description 아직 구현 전 */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
