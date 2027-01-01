@@ -5,7 +5,7 @@ description = "FastAPI 웹서버 — 로그인·트레이·검증 엔진·SSE �
 requires-python = ">=3.12"
 dependencies = [
   "tabidori-contracts",
-  "fastapi>=0.165",
+  "fastapi>=0.170.3",
   "uvicorn[standard]>=0.38",
   "pydantic-settings>=2.12",
   "sqlalchemy[asyncio]>=2.0",
